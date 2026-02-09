@@ -71,7 +71,7 @@ const Navbar = () => {
           width:'90px',
           padding:'10px 20px',
           color: '#DAD7CD',
-          height:'40px',
+          height:'39px',
           display:'flex',
           alignSelf:'center',
           justifyContent: 'center',
