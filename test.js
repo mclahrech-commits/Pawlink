@@ -1,1 +1,1 @@
-consol.log('hi');
+consol.log('hi this is just a test');
