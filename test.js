@@ -1,1 +1,1 @@
-consol.log('hi this is just a test');
+consol.log("hi i will delete this file soon");
