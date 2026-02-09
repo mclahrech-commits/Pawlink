@@ -68,15 +68,16 @@ const Navbar = () => {
           border: 'none',
           backgroundColor: '#588157',
           borderRadius:'50px',
-          width:'70px',
+          width:'90px',
           padding:'10px 20px',
           color: '#DAD7CD',
-          height:'30px',
+          height:'39px',
           display:'flex',
           alignSelf:'center',
           justifyContent: 'center',
           alignItems:'center',
           cursor:'pointer',
+          
 
         }}>Login</button>
 
