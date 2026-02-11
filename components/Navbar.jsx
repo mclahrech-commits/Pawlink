@@ -14,8 +14,9 @@ const Navbar = () => {
         padding: '0 20px',
         margin :'10px auto',
         position:'sticky',
-        top:'10px',
+        top:'50px',
         opacity: '80%',
+        zIndex:1000,
 
     }}>
         <img src='../images/logo.jpg' alt='logo' style={{
