@@ -7,11 +7,11 @@ const Hero = ({headerFont,header, paragraph,paragraphFont}) => {
     <div
   style={{
     
-    height: '600vh',
+    
     background: 'linear-gradient(180deg, #DAD7CD 0%, #DAD7CD 50%, rgba(218, 215, 205, 0.5) 100%)',
     display: 'grid',
     gridTemplateColumns: '1fr 1fr 1fr 1fr',
-          gridTemplateRows: '30vh auto 1fr',
+          gridTemplateRows: 'auto auto 1fr',
           
   }}
 >
