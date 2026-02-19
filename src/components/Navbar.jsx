@@ -19,7 +19,7 @@ const Navbar = () => {
         zIndex:1000,
 
     }}>
-        <img src='../images/logo.jpg' alt='logo' style={{
+        <img src='/logo.jpg' alt='logo' style={{
             height:'40px',
             width:'40px',
             margin : '5px',
