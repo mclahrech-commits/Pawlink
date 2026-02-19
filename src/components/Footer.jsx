@@ -84,6 +84,13 @@ const Footer = () => {
       {/* Bottom Section */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <p style={{ color: '#DAD7CD', fontSize: '13px', margin: 0 ,fontFamily:'inter', }}>© 2025 Pawlink. All rights reserved.</p>
+        <div style={{display:'flex',flexDirection:'row', gap:'10px'}}>
+        <a href='#' ><img src='/instagram.png' style={{border:'1px solid  white', borderRadius:'15px', padding:'10px',}}></img></a>
+        <a href='#' ><img src='/facebook.png' style={{border:'1px solid  white', borderRadius:'15px', padding:'10px',}}></img></a>
+        <a href='#' ><img src='/x.png' style={{border:'1px solid  white', borderRadius:'15px', padding:'10px',}}></img></a>
+        <a href='https://github.com/mchaibi-tech/SMNPA-SBA' ><img src='/github.png' style={{border:'1px solid  white', borderRadius:'15px', padding:'10px',}}></img></a>
+        </div>
+
         <p style={{ color: '#DAD7CD', fontSize: '13px', margin: 0 , fontFamily:'inter',}}>Powered by Paw Team</p>
       </div>
 
