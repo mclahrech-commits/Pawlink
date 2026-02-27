@@ -43,18 +43,34 @@ const HomePage = () => {
         body { scrollbar-width: none; overflow-x: hidden; }
       `}</style>
 
-      {/* Hero Section */}
-      <div style={{
-        width: '100%', minHeight: '400px', backgroundColor: '#DAD7CD',
-        display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
-        justifyContent: 'center', padding: '40px 60px', boxSizing: 'border-box',
-      }}>
-        <Hero header={'Pawlink'} headerFont={'sail'} paragraphFont={'inter'} paragraph={'more than pets, they are family'} />
-        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }}>
-          <Button text={"Adopt a Friend ->"} color={"#3A5A40"} textColor={'#DAD7CD'} />
-          <Button text={"Shop Essentials ->"} color={'#DAD7CD'} textColor={'#3A5A40'} />
-        </div>
-      </div>
+     {/* Hero Section */}
+<div style={{
+  width: '100%', minHeight: '400px', backgroundColor: '#DAD7CD',
+  display: 'flex', flexDirection: 'row', alignItems: 'center',
+  justifyContent: 'space-between', padding: '40px 60px', boxSizing: 'border-box',
+}}>
+  {/* Left - text and buttons */}
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
+    <Hero header={'Pawlink'} headerFont={'sail'} paragraphFont={'inter'} paragraph={'more than pets, they are family'} />
+    <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }}>
+      <Button text={"Adopt a Friend ->"} color={"#3A5A40"} textColor={'#DAD7CD'} />
+      <Button text={"Shop Essentials ->"} color={'#DAD7CD'} textColor={'#3A5A40'} />
+      
+    </div>
+  </div>
+
+  {/* Right - image */}
+  <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+    <img src='/SideHero.jpg' alt='hero' style={{
+      width: '100%',
+      maxWidth: '450px',
+      height: '400px',
+      objectFit: 'cover',
+      borderRadius: '20px',
+      marginTop:'20px',
+    }} />
+  </div>
+</div>
 
       {/* Social Proof */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '20px 60px' }}>
