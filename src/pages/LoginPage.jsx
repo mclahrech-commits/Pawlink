@@ -1,0 +1,214 @@
+import React, { useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeOff } from 'lucide-react'
+import {goog} from 'lucide-react'
+const schema = z.object({
+  email: z.string().email('Please enter a valid email'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+})
+
+const images = ['/slider1.jpg', '/slider2.jpg', '/slider3.jpg']
+
+const LoginPage = () => {
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(schema)
+  })
+  const [showPassword, setShowPassword] = useState(false)
+
+  const [currentIndex, setCurrentIndex] = useState(0)
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentIndex(prev => (prev + 1) % images.length)
+    }, 3000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const onSubmit = async (data) => {
+    try {
+      const response = await fetch('https://yourapi.com/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      })
+      if (response.ok) {
+        window.location.href = '/'
+      }
+    } catch (error) {
+      console.error('Login failed:', error)
+    }
+  }
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      backgroundColor: '#DAD7CD',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxSizing: 'border-box',
+    }}>
+      {/* Wrapper card that holds both halves */}
+      <div style={{
+        display: 'flex',
+        flexDirection: 'row',
+        borderRadius: '20px',
+        overflow: 'hidden',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+        width: '900px',
+        height: '560px',
+      }}>
+
+        {/* LEFT: Image Slider */}
+        <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
+          <div style={{
+            display: 'flex',
+            height: '100%',
+            transform: `translateX(-${currentIndex * 100}%)`,
+            transition: 'transform 0.5s ease-in-out',
+          }}>
+            {images.map((src, i) => (
+              <img
+                key={i}
+                src={src}
+                alt={`slide-${i}`}
+                style={{ minWidth: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ))}
+          </div>
+
+          {/* Dot indicators */}
+          <div style={{ position: 'absolute', bottom: '12px', width: '100%', display: 'flex', justifyContent: 'center', gap: '8px' }}>
+            {images.map((_, i) => (
+              <div
+                key={i}
+                onClick={() => setCurrentIndex(i)}
+                style={{
+                  width: '10px', height: '10px', borderRadius: '50%', cursor: 'pointer',
+                  backgroundColor: i === currentIndex ? '#3A5A40' : 'rgba(255,255,255,0.7)',
+                  transition: 'background-color 0.3s',
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT: Login Form */}
+        <div style={{
+          flex: 1,
+          backgroundColor: 'white',
+          padding: '40px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          overflowY: 'auto',
+        }}>
+          <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex',justifyContent:'center' }}>Welcome Back</h1>
+          <p style={{ textAlign: 'center', marginTop: '0px', color: '#666', fontSize: '14px' }}>
+            Don't have an account?{' '}
+            <a href='/register' style={{ color: '#3A5A40', fontWeight: 'bold', textDecoration: 'none' }}>Sign up</a>
+          </p>
+
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', color: '#3A5A40', fontWeight: 'bold', marginBottom: '8px' }}>Email</label>
+              <input
+                type='email'
+                placeholder='john.doe@example.com'
+                {...register('email')}
+                style={{
+                  width: '100%', padding: '12px 16px', borderRadius: '10px',
+                  border: errors.email ? '2px solid red' : '2px solid #DAD7CD',
+                  outline: 'none', fontSize: '14px', boxSizing: 'border-box',
+                }}
+              />
+              {errors.email && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.email.message}</p>}
+            </div>
+
+            <div style={{ marginBottom: '10px' }}>
+             <label style={{ display: 'block', color: '#3A5A40', fontWeight: 'bold', marginBottom: '8px' }}>Password</label>
+              <div style={{ position: 'relative' }}>
+               <input
+                type={showPassword ? 'text' : 'password'}
+                 placeholder='Enter your password'
+                {...register('password')}
+               style={{
+                 width: '100%', padding: '12px 16px', paddingRight: '44px', borderRadius: '10px',
+                  border: errors.password ? '2px solid red' : '2px solid #DAD7CD',
+                  outline: 'none', fontSize: '14px', boxSizing: 'border-box',
+                 }}
+              />
+    <button
+      type='button'
+      onClick={() => setShowPassword(prev => !prev)}
+      style={{
+        position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
+        background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+        display: 'flex', alignItems: 'center', color: '#888',
+      }}
+    >
+      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  </div>
+  {errors.password && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.password.message}</p>}
+</div>
+            <div
+            style={{
+              display:'flex',
+              flexDirection:'row',
+              gap: '10px',
+              alignItems: 'center',
+              marginBottom: '8px',
+            }}>
+             <input type="checkbox" style={{ transform: "scale(1.5)", accentColor: "#3A5A40",cursor:'pointer'}} />
+             <label style={{ display: 'flex', color: '#3A5A40', fontWeight: 'bold' , flexDirection: 'row'}}>Remember me?</label>
+            </div>
+
+            <button type='submit' style={{
+              width: '100%', padding: '14px', backgroundColor: '#3A5A40',
+              color: 'white', border: 'none', borderRadius: '10px',
+              fontSize: '16px', fontWeight: 'bold', cursor: 'pointer',
+            }}>
+              Login
+            </button>
+            <div style={{
+  display: "flex",
+  alignItems: "center",
+  margin: "20px 0"
+}}>
+  <div style={{
+    flex: 1,
+    height: "1px",
+    backgroundColor: "#588157"
+  }} />
+
+  <span style={{
+    padding: "0 10px",
+    color: "#588157",
+    fontWeight: "500"
+  }}>
+    Or Continue With
+  </span>
+
+  <div style={{
+    flex: 1,
+    height: "1px",
+    backgroundColor: "#588157"
+  }} />
+</div>
+          </form>
+
+        </div>
+
+      </div>
+      <div>
+        
+      </div>
+    </div>
+  )
+}
+
+export default LoginPage

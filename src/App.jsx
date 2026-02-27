@@ -1,16 +1,19 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import MainLayout from './components/MainLayout'
 import HomePage from './pages/HomePage'
-import Products from './pages/Products'
+import LoginPage from './pages/LoginPage'
 
 const App = () => {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Pages WITH navbar and footer */}
         <Route path='/' element={<MainLayout />}>
           <Route index element={<HomePage />} />
-          <Route path='product' element={<Products />} />
         </Route>
+
+        {/* Pages WITHOUT navbar and footer */}
+        <Route path='/login' element={<LoginPage />} />
       </Routes>
     </BrowserRouter>
   )
