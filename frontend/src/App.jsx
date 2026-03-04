@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import MainLayout from './components/MainLayout'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import SignUp from './pages/SignUp'
 
 const App = () => {
   return (
@@ -14,6 +15,7 @@ const App = () => {
 
         {/* Pages WITHOUT navbar and footer */}
         <Route path='/login' element={<LoginPage />} />
+        <Route path='/register' element={<SignUp />} />
       </Routes>
     </BrowserRouter>
   )

@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff } from 'lucide-react'
+
 const schema = z.object({
   email: z.string().email('Please enter a valid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
@@ -15,7 +16,6 @@ const LoginPage = () => {
     resolver: zodResolver(schema)
   })
   const [showPassword, setShowPassword] = useState(false)
-
   const [currentIndex, setCurrentIndex] = useState(0)
 
   useEffect(() => {
@@ -41,6 +41,22 @@ const LoginPage = () => {
     }
   }
 
+  const socialButtonStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '10px',
+    flex: 1,
+    padding: '11px 16px',
+    borderRadius: '10px',
+    border: '2px solid #DAD7CD',
+    backgroundColor: 'white',
+    fontSize: '14px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    color: '#333',
+  }
+
   return (
     <div style={{
       minHeight: '100vh',
@@ -50,7 +66,6 @@ const LoginPage = () => {
       justifyContent: 'center',
       boxSizing: 'border-box',
     }}>
-      {/* Wrapper card that holds both halves */}
       <div style={{
         display: 'flex',
         flexDirection: 'row',
@@ -105,10 +120,17 @@ const LoginPage = () => {
           justifyContent: 'center',
           overflowY: 'auto',
         }}>
-          <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex',justifyContent:'center' }}>Welcome Back</h1>
+          <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex', justifyContent: 'center' }}>Welcome Back</h1>
           <p style={{ textAlign: 'center', marginTop: '0px', color: '#666', fontSize: '14px' }}>
             Don't have an account?{' '}
-            <a href='/register' style={{ color: '#3A5A40', fontWeight: 'bold', textDecoration: 'none' }}>Sign up</a>
+            <a href='/register' onMouseEnter={e => { e.currentTarget.style.color = '#2d4431'
+              e.currentTarget.style.textDecoration = 'underline'
+            }} 
+             onMouseLeave={e => {
+      e.currentTarget.style.color = '#3A5A40'
+      e.currentTarget.style.textDecoration = 'none'
+    }}
+     style={{ color: '#3A5A40', fontWeight: 'bold', textDecoration: 'none' }}>Sign up</a>
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)}>
@@ -127,84 +149,81 @@ const LoginPage = () => {
               {errors.email && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.email.message}</p>}
             </div>
 
-            <div style={{ marginBottom: '10px' }}>
-             <label style={{ display: 'block', color: '#3A5A40', fontWeight: 'bold', marginBottom: '8px' }}>Password</label>
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', color: '#3A5A40', fontWeight: 'bold', marginBottom: '8px' }}>Password</label>
               <div style={{ position: 'relative' }}>
-               <input
-                type={showPassword ? 'text' : 'password'}
-                 placeholder='Enter your password'
-                {...register('password')}
-               style={{
-                 width: '100%', padding: '12px 16px', paddingRight: '44px', borderRadius: '10px',
-                  border: errors.password ? '2px solid red' : '2px solid #DAD7CD',
-                  outline: 'none', fontSize: '14px', boxSizing: 'border-box',
-                 }}
-              />
-    <button
-      type='button'
-      onClick={() => setShowPassword(prev => !prev)}
-      style={{
-        position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
-        background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-        display: 'flex', alignItems: 'center', color: '#888',
-      }}
-    >
-      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-    </button>
-  </div>
-  {errors.password && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.password.message}</p>}
-</div>
-            <div
-            style={{
-              display:'flex',
-              flexDirection:'row',
-              gap: '10px',
-              alignItems: 'center',
-              marginBottom: '8px',
-            }}>
-             <input type="checkbox" style={{ transform: "scale(1.5)", accentColor: "#3A5A40",cursor:'pointer'}} />
-             <label style={{ display: 'flex', color: '#3A5A40', fontWeight: 'bold' , flexDirection: 'row'}}>Remember me?</label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder='Enter your password'
+                  {...register('password')}
+                  style={{
+                    width: '100%', padding: '12px 16px', paddingRight: '44px', borderRadius: '10px',
+                    border: errors.password ? '2px solid red' : '2px solid #DAD7CD',
+                    outline: 'none', fontSize: '14px', boxSizing: 'border-box',
+                  }}
+                />
+                <button
+                  type='button'
+                  onClick={() => setShowPassword(prev => !prev)}
+                  style={{
+                    position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
+                    background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                    display: 'flex', alignItems: 'center', color: '#888',
+                  }}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.password.message}</p>}
             </div>
 
-            <button type='submit' style={{
-              width: '100%', padding: '14px', backgroundColor: '#3A5A40',
-              color: 'white', border: 'none', borderRadius: '10px',
-              fontSize: '16px', fontWeight: 'bold', cursor: 'pointer',
-            }}>
-              Login
-            </button>
-            <div style={{
-  display: "flex",
-  alignItems: "center",
-  margin: "20px 0"
-}}>
-  <div style={{
-    flex: 1,
-    height: "1px",
-    backgroundColor: "#588157"
-  }} />
-
-  <span style={{
-    padding: "0 10px",
-    color: "#588157",
-    fontWeight: "500"
+           <button
+  type='submit'
+  onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}
+  style={{
+    width: '100%', padding: '14px', backgroundColor: '#3A5A40',
+    color: 'white', border: 'none', borderRadius: '10px',
+    fontSize: '16px', fontWeight: 'bold', cursor: 'pointer',
+    transition: 'background-color 0.2s',
   }}>
-    Or Continue With
-  </span>
+  Login
+</button>
+            <div style={{ display: "flex", alignItems: "center", margin: "20px 0" }}>
+              <div style={{ flex: 1, height: "1px", backgroundColor: "#588157" }} />
+              <span style={{ padding: "0 10px", color: "#588157", fontWeight: "500" }}>
+                Or Continue With
+              </span>
+              <div style={{ flex: 1, height: "1px", backgroundColor: "#588157" }} />
+            </div>
 
-  <div style={{
-    flex: 1,
-    height: "1px",
-    backgroundColor: "#588157"
-  }} />
-</div>
+            {/* Social Login Buttons */}
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                type='button'
+                style={socialButtonStyle}
+                onMouseEnter={e => e.currentTarget.style.borderColor = '#3A5A40'}
+                onMouseLeave={e => e.currentTarget.style.borderColor = '#DAD7CD'}
+                onClick={() => console.log('Google login')}
+              >
+                <img src='/Google.svg'></img>
+                Google
+              </button>
+              <button
+                type='button'
+                style={socialButtonStyle}
+                onMouseEnter={e => e.currentTarget.style.borderColor = '#1877F2'}
+                onMouseLeave={e => e.currentTarget.style.borderColor = '#DAD7CD'}
+                onClick={() => console.log('Facebook login')}
+              >
+                <img src='/Facebook2.svg'></img>
+                Facebook
+              </button>
+            </div>
+
           </form>
-
         </div>
 
-      </div>
-      <div>
-        
       </div>
     </div>
   )

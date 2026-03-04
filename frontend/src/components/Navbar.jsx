@@ -22,15 +22,35 @@ const Navbar = () => {
     }}>
       <img src='/logo.jpg' alt='logo' style={{ height: '40px', width: '40px', margin: '5px', borderRadius: '50px' }} />
       
-      <p style={{ fontFamily: 'inter', fontWeight: 'bold', color: '#DAD7CD', margin: '0 10px 0 0' }}>Pawlink</p>
+      <a href='/'
+  onMouseEnter={e => e.currentTarget.style.color = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.color = '#DAD7CD'}
+  style={{
+    fontFamily: 'inter',
+    fontWeight: 'bold',
+    color: '#DAD7CD',
+    margin: '0 10px 0 0',
+    textDecoration: 'none',
+    transition: 'color 0.2s',
+    cursor: 'pointer',
+  }}
+>
+  Pawlink
+</a>
 
-      <a href='/' style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>Home</a>
-      <a href='/about' style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>About</a>
-      <a href='/services' style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>Services</a>
-      <a href='/shop' style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>Shop</a>
+      <a href='/Pets' onMouseEnter={e => e.currentTarget.style.color = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.color = '#DAD7CD'} 
+  style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>Pets</a>
+      <a href='/Vets'onMouseEnter={e => e.currentTarget.style.color = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.color = '#DAD7CD'}  style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>Vets</a>
+      <a href='/shop' onMouseEnter={e => e.currentTarget.style.color = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.color = '#DAD7CD'}  style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>Shop</a>
+      <a href='/about' onMouseEnter={e => e.currentTarget.style.color = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.color = '#DAD7CD'}  style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>About</a>
 
       <a href='/login' style={{ textDecoration: 'none', marginLeft: 'auto' }}>
-        <button style={{
+        <button  onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.backgroundColor = '#588157'}style={{
           border: 'none',
           backgroundColor: '#588157',
           borderRadius: '50px',
