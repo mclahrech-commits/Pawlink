@@ -34,6 +34,8 @@ const LoginPage = () => {
         body: JSON.stringify(data),
       })
       if (response.ok) {
+        const { token } = await response.json()
+       localStorage.setItem('token', token)
         window.location.href = '/'
       }
     } catch (error) {

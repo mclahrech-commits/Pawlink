@@ -3,7 +3,7 @@ import MainLayout from './components/MainLayout'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import SignUp from './pages/SignUp'
-
+import UserProfile from './pages/UserProfile'
 const App = () => {
   return (
     <BrowserRouter>
@@ -11,6 +11,7 @@ const App = () => {
         {/* Pages WITH navbar and footer */}
         <Route path='/' element={<MainLayout />}>
           <Route index element={<HomePage />} />
+          <Route path='/profile' element={<UserProfile />}/>
         </Route>
 
         {/* Pages WITHOUT navbar and footer */}
