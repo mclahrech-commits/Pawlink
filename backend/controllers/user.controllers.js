@@ -28,7 +28,7 @@ const createUser = async (req, res) => {
         const user = await User.create(req.body);
         res.status(201).json({ success: true, data: user });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: error.message });
     }
 
 };
