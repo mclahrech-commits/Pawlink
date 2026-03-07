@@ -48,7 +48,7 @@ const Post = ({ tag, name, price, description, discount = 0, image }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {hasDiscount && (
               <span style={{ textDecoration: 'line-through', color: 'gray', fontSize: '13px' }}>
-                ${price}
+                DZD{price}
               </span>
             )}
             <span style={{ color: '#3A5A40', fontWeight: 'bold' }}>${finalPrice}</span>
