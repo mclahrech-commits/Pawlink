@@ -1,4 +1,4 @@
-const User = require("./User");
+const User = require("./user.model");
 const mongoose = require("mongoose");
 
 const petShopSchema = new mongoose.Schema({

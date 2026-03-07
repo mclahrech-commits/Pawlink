@@ -17,13 +17,11 @@ const userSchema = new mongoose.Schema(
     },
     facebookId: {
       type: String,
-      default: null,
       unique: true,
       sparse: true,
     },
     googleId: {
       type: String,
-      default: null,
       unique: true,
       sparse: true,
     },
@@ -44,7 +42,7 @@ const userSchema = new mongoose.Schema(
   {
     timestamps: true,
     discriminatorKey: "role",
-  }
+  },
 );
 
 userSchema.methods.register = function () {};

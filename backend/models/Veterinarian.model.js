@@ -1,27 +1,29 @@
-const User = require("./User");
+const User = require("./user.model");
 const mongoose = require("mongoose");
 
-const appointmentSchema = new mongoose.Schema(
-  {
-    animal: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Animal",
-    },
-    date: {
-      type: Date,
-      required: true,
-    },
-    details: {
-      type: String,
-      default: "",
-    },
-    accepted: {
-      type: Boolean,
-      default: false,
-    },
+const appointmentSchema = new mongoose.Schema({
+  animal: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Animal",
   },
-  { _id: false }
-);
+  date: {
+    type: Date,
+    required: true,
+  },
+  details: {
+    type: String,
+    default: "",
+  },
+  accepted: {
+    type: Boolean,
+    default: false,
+  },
+  type: {
+    type: String,
+    enum: ["regular", "vaccine", "operation", "checkup"],
+    required: true,
+  },
+});
 
 const veterinarianSchema = new mongoose.Schema({
   licenseNumber: {
