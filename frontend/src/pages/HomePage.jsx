@@ -6,6 +6,7 @@ import Button from '../components/Button'
 import TestimonialCard from '../components/TestimonialCard'
 import Card from '../components/Card'
 import Post from '../components/Post'
+import { fadeIn } from '../utils/animations'
 
 const products = [
   { tag: "New", name: "Organic Dog Food", price: 29.99, description: "All-natural grain-free formula for adult dogs.", discount: 0, image: "/dogfood.jpg" },
@@ -38,6 +39,10 @@ const HomePage = () => {
   return (
     <>
       <style>{`
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
   .hide-scrollbar::-webkit-scrollbar { display: none; }
   body::-webkit-scrollbar { display: none; }
   body { scrollbar-width: none; overflow-x: hidden; }
@@ -52,8 +57,7 @@ const HomePage = () => {
 `}</style>
 
      {/* Hero Section */}
-<div style={{
-  width: '100%', minHeight: '400px', backgroundColor: '#DAD7CD',
+<div style={{ ...fadeIn(0), width: '100%', minHeight: '400px', backgroundColor: '#DAD7CD',
   display: 'flex', flexDirection: 'row', alignItems: 'center',
   justifyContent: 'space-between', padding: '40px 60px', boxSizing: 'border-box',
 }}>
@@ -63,31 +67,25 @@ const HomePage = () => {
     <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }}>
       <Button text={"Adopt a Friend →"} color={"#3A5A40"} textColor={'#DAD7CD'} />
       <Button text={"Shop Essentials →"} color={'#DAD7CD'} textColor={'#3A5A40'}  />
-      
     </div>
   </div>
-
   {/* Right - image */}
   <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
     <img src='/SideHero.jpg' alt='hero' style={{
-      width: '100%',
-      maxWidth: '450px',
-      height: '400px',
-      objectFit: 'cover',
-      borderRadius: '20px',
-      marginTop:'20px',
+      width: '100%', maxWidth: '450px', height: '400px',
+      objectFit: 'cover', borderRadius: '20px', marginTop:'20px',
     }} />
   </div>
 </div>
 
       {/* Social Proof */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '20px 60px' }}>
+      <div style={{ ...fadeIn(0.15), display: 'flex', alignItems: 'center', gap: '10px', margin: '20px 60px' }}>
         <img src='/animals.png' alt='animals' style={{ width: '80px', height: '80px', objectFit: 'contain', mixBlendMode: 'multiply' }} />
         <p style={{ color: '#3A5A40', margin: 0 }}>Join 2,400+ happy families</p>
       </div>
 
       {/* Testimonial Cards */}
-      <div className="hide-scrollbar" style={{ display: 'flex', gap: '24px', overflowX: 'auto', padding: '20px 60px', marginTop: '20px', scrollbarWidth: 'none' }}>
+      <div className="hide-scrollbar" style={{ ...fadeIn(0.25), display: 'flex', gap: '24px', overflowX: 'auto', padding: '20px 60px', marginTop: '20px', scrollbarWidth: 'none' }}>
         {testimonials.map((item, index) => (
           <div key={index} style={{ flex: '0 0 auto' }}>
             <TestimonialCard {...item} />
@@ -96,7 +94,7 @@ const HomePage = () => {
       </div>
 
       {/* Our Mission Section */}
-      <div style={{ padding: '20px 60px' }}>
+      <div style={{ ...fadeIn(0.35), padding: '20px 60px' }}>
         <button onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
   onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}
   style={{ backgroundColor: '#3A5A40', padding: '12px 24px', borderRadius: '20px', border: 'none', color: 'white', fontFamily: 'inter', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', transition: 'background-color 0.2s', }}>
@@ -116,7 +114,7 @@ const HomePage = () => {
       </div>
 
       {/* What We Offer */}
-      <div style={{ padding: '40px 60px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+      <div style={{ ...fadeIn(0.45), padding: '40px 60px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
         <button
   onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
   onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}
@@ -128,22 +126,14 @@ const HomePage = () => {
       </div>
 
       {/* Offerings Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', padding: '0 60px 60px 60px' }}>
+      <div style={{ ...fadeIn(0.5), display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', padding: '0 60px 60px 60px' }}>
         {offerings.map((item, index) => (
           <Card key={index} {...item} />
         ))}
       </div>
 
       {/* Essential Pet Supplies Header */}
-      <div style={{
-        backgroundColor: 'white',
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '20px 60px',
-        marginTop: '10px',
-      }}>
+      <div style={{ ...fadeIn(0.55), backgroundColor: 'white', display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '20px 60px', marginTop: '10px' }}>
         <h1 style={{ color: '#3A5A40', margin: 0, fontSize: '60px', fontWeight: 'bold' }}>
           Essential Pet Supplies
         </h1>
@@ -153,57 +143,32 @@ const HomePage = () => {
       </div>
 
       {/* Products Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px', padding: '20px 60px 60px 60px', backgroundColor: 'white' }}>
+      <div style={{ ...fadeIn(0.6), display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px', padding: '20px 60px 60px 60px', backgroundColor: 'white' }}>
   {products.slice(0, 8).map((item, index) => (
     <div key={index} className="post-card">
       <Post {...item} />
     </div>
   ))}
 </div>
-      {/* Family Banner */}
-      <div style={{ position: 'relative', width: '100%', height: '400px', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-        <div style={{
-          position: 'absolute',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundImage: "url('/family.jpg')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          opacity: 0.6,
-        }} />
 
+      {/* Family Banner */}
+      <div style={{ ...fadeIn(0.65), position: 'relative', width: '100%', height: '400px', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundImage: "url('/family.jpg')",
+          backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6,
+        }} />
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '0 60px', flex: 1 }}>
           <h2 style={{ color: 'white', fontSize: '3rem', fontWeight: 'bold', margin: '0 0 20px 0', textShadow: '0 2px 8px rgba(0,0,0,0.4)', lineHeight: '1.2' }}>
             Ready to Welcome a<br />New Family Member?
           </h2>
           <a href='/home' style={{ textDecoration: 'none' }}>
-            <div style={{
-              backgroundColor: 'white',
-              color: '#3A5A40',
-              padding: '15px 20px',
-              fontFamily: 'inter',
-              borderRadius: '30px',
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: '20px',
-              cursor: 'pointer',
-            }}>
+            <div style={{ backgroundColor: 'white', color: '#3A5A40', padding: '15px 20px', fontFamily: 'inter', borderRadius: '30px', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '20px', cursor: 'pointer' }}>
               <p style={{ margin: 0 }}>Start Your Journey</p>
-              <span style={{
-                backgroundColor: 'black',
-                color: 'white',
-                borderRadius: '50%',
-                width: '30px',
-                height: '30px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '16px',
-              }}>→</span>
+              <span style={{ backgroundColor: 'black', color: 'white', borderRadius: '50%', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>→</span>
             </div>
           </a>
         </div>
-
         <div style={{ position: 'relative', zIndex: 1, flex: 1, padding: '0 60px', display: 'flex', justifyContent: 'flex-end' }}>
           <p style={{ color: 'white', fontSize: '1.2rem', textShadow: '0 2px 8px rgba(0,0,0,0.4)', maxWidth: '300px', lineHeight: '1.6' }}>
             Free consultation • Home visit • Lifetime support
