@@ -210,9 +210,11 @@ const UserProfile = () => {
             </button>
           ) : (
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button style={{ backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '20px', padding: '10px 20px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <MessageCircle size={14} /> Message
-              </button>
+              <button
+                  onClick={() => window.open(`https://t.me/${shop.telegram}`, '_blank')}
+                  style={{ flex: 1, backgroundColor: '#598158', color: 'white', border: 'none', borderRadius: '12px', padding: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                 <Send size={13} /> Telegram
+                </button>
               <button style={{ backgroundColor: 'transparent', color: '#888', border: '1px solid #ddd', borderRadius: '20px', padding: '10px 20px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <UserX size={14} /> Block
               </button>
