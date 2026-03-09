@@ -52,7 +52,7 @@ const HomePage = () => {
   }
   .post-card:hover {
     transform: scale(1.05);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+   
   }
 `}</style>
 

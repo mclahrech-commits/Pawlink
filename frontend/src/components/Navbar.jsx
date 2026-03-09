@@ -116,7 +116,6 @@ const Navbar = () => {
         onMouseEnter={e => e.currentTarget.style.color = '#2d4431'}
         onMouseLeave={e => e.currentTarget.style.color = '#DAD7CD'}
         style={{ fontFamily: 'inter', color: '#DAD7CD', textDecoration: 'none', padding: '10px' }}>About</a>
-
       {/* Right side */}
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
 
