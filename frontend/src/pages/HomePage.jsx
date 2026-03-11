@@ -38,10 +38,18 @@ const HomePage = () => {
   return (
     <>
       <style>{`
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-        body::-webkit-scrollbar { display: none; }
-        body { scrollbar-width: none; overflow-x: hidden; }
-      `}</style>
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  body::-webkit-scrollbar { display: none; }
+  body { scrollbar-width: none; overflow-x: hidden; }
+  .post-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+  }
+  .post-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+`}</style>
 
      {/* Hero Section */}
 <div style={{
@@ -53,8 +61,8 @@ const HomePage = () => {
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
     <Hero header={'Pawlink'} headerFont={'sail'} paragraphFont={'inter'} paragraph={'more than pets, they are family'} />
     <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }}>
-      <Button text={"Adopt a Friend ->"} color={"#3A5A40"} textColor={'#DAD7CD'} />
-      <Button text={"Shop Essentials ->"} color={'#DAD7CD'} textColor={'#3A5A40'} />
+      <Button text={"Adopt a Friend →"} color={"#3A5A40"} textColor={'#DAD7CD'} />
+      <Button text={"Shop Essentials →"} color={'#DAD7CD'} textColor={'#3A5A40'}  />
       
     </div>
   </div>
@@ -89,7 +97,9 @@ const HomePage = () => {
 
       {/* Our Mission Section */}
       <div style={{ padding: '20px 60px' }}>
-        <button style={{ backgroundColor: '#3A5A40', padding: '12px 24px', borderRadius: '20px', border: 'none', color: 'white', fontFamily: 'inter', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer' }}>
+        <button onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}
+  style={{ backgroundColor: '#3A5A40', padding: '12px 24px', borderRadius: '20px', border: 'none', color: 'white', fontFamily: 'inter', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', transition: 'background-color 0.2s', }}>
           Our Mission
         </button>
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '60px', marginTop: '20px' }}>
@@ -107,9 +117,12 @@ const HomePage = () => {
 
       {/* What We Offer */}
       <div style={{ padding: '40px 60px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-        <button style={{ backgroundColor: '#3A5A40', padding: '12px 24px', borderRadius: '20px', border: 'none', color: 'white', fontFamily: 'inter', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer' }}>
-          What We Offer
-        </button>
+        <button
+  onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
+  onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}
+  style={{ backgroundColor: '#3A5A40', padding: '12px 24px', borderRadius: '20px', border: 'none', color: 'white', fontFamily: 'inter', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', transition: 'background-color 0.2s' }}>
+  What We Offer
+</button>
         <p style={{ color: '#3A5A40', fontSize: '3rem', fontWeight: 'bolder', margin: '20px 0 0 0', lineHeight: '1.2' }}>Complete Care & Support</p>
         <p style={{ color: '#3A5A40', fontSize: '1rem', margin: '16px 0 0 0', lineHeight: '1.6', maxWidth: '600px' }}>Everything your pet needs, all in one place.</p>
       </div>
@@ -141,11 +154,12 @@ const HomePage = () => {
 
       {/* Products Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px', padding: '20px 60px 60px 60px', backgroundColor: 'white' }}>
-        {products.map((item, index) => (
-          <Post key={index} {...item} />
-        ))}
-      </div>
-
+  {products.slice(0, 8).map((item, index) => (
+    <div key={index} className="post-card">
+      <Post {...item} />
+    </div>
+  ))}
+</div>
       {/* Family Banner */}
       <div style={{ position: 'relative', width: '100%', height: '400px', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
         <div style={{

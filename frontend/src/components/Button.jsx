@@ -4,6 +4,14 @@ import '@fontsource/inter'
 const Button = ({ text, color, textColor }) => {
   return (
     <button
+      onMouseEnter={e => {
+        e.currentTarget.style.backgroundColor = textColor
+        e.currentTarget.style.color = color
+      }}
+      onMouseLeave={e => {
+        e.currentTarget.style.backgroundColor = color
+        e.currentTarget.style.color = textColor
+      }}
       style={{
         backgroundColor: color,
         fontFamily: 'inter',
@@ -15,6 +23,7 @@ const Button = ({ text, color, textColor }) => {
         padding: '10px 20px',
         color: textColor,
         fontWeight: 'bold',
+        transition: 'background-color 0.2s, color 0.2s',
       }}
     >
       {text}
