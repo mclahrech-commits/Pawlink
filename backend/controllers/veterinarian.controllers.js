@@ -3,7 +3,7 @@ const Veterinarian = require("../models/Veterinarian.model");
 // CRUD operations for Veterinarian
 const getAllVeterinarians = async (req, res) => {
   try {
-    const veterinarians = await Veterinarian.find();
+    const veterinarians = await Veterinarian.find().select("-password");
     res.status(200).json({ success: true, data: veterinarians });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -12,7 +12,7 @@ const getAllVeterinarians = async (req, res) => {
 
 const getVeterinarianById = async (req, res) => {
   try {
-    const veterinarian = await Veterinarian.findById(req.params.id);
+    const veterinarian = await Veterinarian.findById(req.params.id).select("-password");
     if (!veterinarian) {
       return res
         .status(404)
@@ -24,22 +24,28 @@ const getVeterinarianById = async (req, res) => {
   }
 };
 
-const createVeterinarian = async (req, res) => {
-  try {
-    const veterinarian = await Veterinarian.create(req.body);
-    res.status(201).json({ success: true, data: veterinarian });
-  } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-};
-
 const updateVeterinarian = async (req, res) => {
   try {
+    // Ownership check — vet can only update their own profile
+    if (req.params.id !== req.user.id && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only update your own profile",
+      });
+    }
+
+    // Whitelist allowed fields only
+    const { address, licenseNumber } = req.body;
+    const updates = {};
+    if (address) updates.address = address;
+    if (licenseNumber) updates.licenseNumber = licenseNumber;
+
     const veterinarian = await Veterinarian.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true },
-    );
+    ).select("-password");
+
     if (!veterinarian) {
       return res
         .status(404)
@@ -77,7 +83,16 @@ const bookAppointment = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Veterinarian not found" });
     }
-    vet.appointments.push(req.body);
+
+    // Whitelist appointment fields only
+    const { animal, date, details, type } = req.body;
+    if (!date || !type) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Date and type are required" });
+    }
+
+    vet.appointments.push({ animal, date, details, type });
     await vet.save();
     res.status(200).json({ success: true, data: vet });
   } catch (error) {
@@ -150,7 +165,6 @@ const declineAppointment = async (req, res) => {
 module.exports = {
   getAllVeterinarians,
   getVeterinarianById,
-  createVeterinarian,
   updateVeterinarian,
   deleteVeterinarian,
   bookAppointment,
