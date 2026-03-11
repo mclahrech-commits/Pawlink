@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import '@fontsource/inter'
-import { Pencil, MapPin, Calendar, Heart, ShieldCheck, ShoppingBag, Bookmark, PawPrint, ChevronRight, Plus, Clock, Scissors, Stethoscope, X, MessageCircle, UserX } from 'lucide-react'
+import { Pencil, MapPin, Calendar, Heart, ShieldCheck, ShoppingBag, Bookmark, PawPrint, ChevronRight, Plus, Clock, Scissors, Stethoscope, X, UserX ,Send} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+
 
 
 const yearJoined = (dateString) => {
@@ -93,9 +95,11 @@ const UserProfile = () => {
   const [loading, setLoading] = useState(true)
   const { id } = useParams()
   const isOwnProfile = !id
+   const navigate = useNavigate()
 
   useEffect(() => {
     const token = localStorage.getItem('token')
+   
 
     if (id) {
       // Viewing someone else's profile — fetch their public data
@@ -205,9 +209,11 @@ const UserProfile = () => {
             <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><Heart size={14} /> {wishlist.length} Saved Items</span>
           </div>
           {isOwnProfile ? (
-            <button style={{ backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '20px', padding: '10px 20px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            
+            <button style={{ backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '20px', padding: '10px 20px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }} onClick={()=> navigate('/edit')}>
               <Pencil size={14} /> Edit Profile
             </button>
+            
           ) : (
             <div style={{ display: 'flex', gap: '10px' }}>
               <button

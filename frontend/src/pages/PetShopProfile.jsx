@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { Pencil, Share2, PawPrint, Package, BarChart2, Star, ChevronRight, ShieldCheck, Check, CheckCircle, XCircle, MapPin, Calendar, MessageCircle, Send } from 'lucide-react'
 import { id } from 'zod/v4/locales'
-
+import { useNavigate } from 'react-router-dom'
 const MOCK_SHOP = {
   name: 'Pawlink Pet Shop',
   role: 'PetShop',
@@ -96,6 +96,7 @@ const PetShopProfile = () => {
   const [submitted, setSubmitted] = useState(false)
   const { id } = useParams()
   const isOwnProfile = !id
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (id) {
@@ -208,7 +209,7 @@ const PetShopProfile = () => {
 
             {isOwnProfile ? (
               <div style={{ display: 'flex', gap: '10px' }}>
-                <button style={{ flex: 1, backgroundColor: '#598158', color: 'white', border: 'none', borderRadius: '12px', padding: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                <button style={{ flex: 1, backgroundColor: '#598158', color: 'white', border: 'none', borderRadius: '12px', padding: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={()=>navigate('/edit')}>
                   <Pencil size={13} /> Edit Profile
                 </button>
                 <button onClick={handleShare} title='Copy profile link' style={{ width: '40px', backgroundColor: copied ? '#D4EDDA' : 'rgba(255,255,255,0.4)', border: `1px solid ${copied ? '#3A5A40' : 'rgba(255,255,255,0.5)'}`, borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Pencil, Share2, Check, Calendar, Users, FileText, Star, ArrowRight, Activity, MessageSquare, ClipboardList, TrendingUp, TrendingDown, MessageCircle, Send } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
+import { useNavigate } from 'react-router-dom'
 
 const MOCK_VET = {
   name: 'Dr. Mosfa',
@@ -114,6 +115,8 @@ const VetProfile = () => {
   const [submitting, setSubmitting] = useState(false)
   const { id } = useParams()
   const isOwnProfile = !id
+     const navigate = useNavigate()
+  
 
   useEffect(() => {
     if (id) {
@@ -198,7 +201,7 @@ const VetProfile = () => {
             <div style={{ display: 'flex', gap: '12px' }}>
               {isOwnProfile ? (
                 <>
-                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '100px', padding: '10px 22px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '100px', padding: '10px 22px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }} onClick={()=> navigate('/edit')}>
                     <Pencil size={13} /> Edit Profile
                   </button>
                   <button onClick={handleShare} style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'transparent', color: '#588157', border: '1.5px solid #588157', borderRadius: '100px', padding: '10px 22px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>

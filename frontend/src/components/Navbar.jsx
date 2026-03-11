@@ -74,6 +74,14 @@ const Navbar = () => {
   }
 
   return (
+    <>
+    <style>{`
+  @keyframes dropDown {
+    from { opacity: 0; transform: translateY(-40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+`}</style>
+
     <div style={{
       display: 'flex',
       backgroundColor: '#3A5A40',
@@ -90,6 +98,7 @@ const Navbar = () => {
       zIndex: 1000,
       alignItems: 'center',
       gap: '4px',
+      animation: 'dropDown 1s ease forwards',
     }}>
       <img src='/logo.jpg' alt='logo' style={{ height: '40px', width: '40px', margin: '5px', borderRadius: '50px' }} />
 
@@ -215,6 +224,7 @@ const Navbar = () => {
       </div>
 
     </div>
+    </>
   )
 }
 

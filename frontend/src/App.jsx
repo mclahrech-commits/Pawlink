@@ -10,22 +10,26 @@ import VetProfile from './pages/VetProfile'
 import VetPatients from './pages/Vetpatients'
 import VetReviews from './pages/Vetreviews'
 import { VetSchedule } from './pages/VetSchedule'
+import EditProfile from './pages/Editprofile'
+import {UserProvider} from './components/UserContex'
 
 const App = () => {
   return (
+    <UserProvider>
     <BrowserRouter>
       <Routes>
         {/* Pages WITH navbar and footer */}
         <Route path='/' element={<MainLayout />}>
           <Route index element={<HomePage />} />
-          <Route path='/profile' element={<ProtectedRoutes><UserProfile /></ProtectedRoutes>} />
+          <Route path='/profile' element={<UserProfile />} />
           <Route path='/profile/:id' element={<UserProfile />} />
+          <Route path='/edit' element={<EditProfile />} />
 
           {/* Petshop routes */}
          <Route path='/petshop/profile' element={
-           <ProtectedRoutes allowedRoles={['Petshop']}>
+           
             <PetShopProfile />
-           </ProtectedRoutes>
+           
           } />
           <Route path='/petshop/:id' element={<PetShopProfile />} />
           {/* Vet routes */}
@@ -42,6 +46,7 @@ const App = () => {
         <Route path='/register' element={<SignUp />} />
       </Routes>
     </BrowserRouter>
+    </UserProvider>
   )
 }
 
