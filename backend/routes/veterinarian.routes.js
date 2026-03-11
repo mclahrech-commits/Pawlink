@@ -1,18 +1,44 @@
-const exprees = require("express");
-const router = exprees.Router();
+const express = require("express");
+const router = express.Router();
 const veterinarianController = require("../controllers/veterinarian.controllers");
+const auth = require("../middlewares/auth.middleware");
+const role = require("../middlewares/role.middleware");
 
 //veterinarian routes:
 router.get("/", veterinarianController.getAllVeterinarians);
 router.get("/:id", veterinarianController.getVeterinarianById);
-router.post("/", veterinarianController.createVeterinarian);
-router.put("/:id", veterinarianController.updateVeterinarian);
-router.delete("/:id", veterinarianController.deleteVeterinarian);
+router.put(
+  "/:id",
+  auth,
+  role("veterinarian", "admin"),
+  veterinarianController.updateVeterinarian,
+);
+router.delete(
+  "/:id",
+  auth,
+  role("admin"),
+  veterinarianController.deleteVeterinarian,
+);
 
 //appointments routes:
-router.post("/:id/appointments", veterinarianController.bookAppointment);
-router.get("/:id/appointments", veterinarianController.getAppointments);
-router.put("/:id/appointments/:appointmentId/accept",veterinarianController.acceptAppointment,);
-router.put("/:id/appointments/:appointmentId/decline",veterinarianController.declineAppointment,);
+router.post("/:id/appointments", auth, veterinarianController.bookAppointment);
+router.get(
+  "/:id/appointments",
+  auth,
+  role("veterinarian", "admin"),
+  veterinarianController.getAppointments,
+);
+router.put(
+  "/:id/appointments/:appointmentId/accept",
+  auth,
+  role("veterinarian"),
+  veterinarianController.acceptAppointment,
+);
+router.put(
+  "/:id/appointments/:appointmentId/decline",
+  auth,
+  role("veterinarian"),
+  veterinarianController.declineAppointment,
+);
 
 module.exports = router;
