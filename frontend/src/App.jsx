@@ -11,7 +11,9 @@ import VetPatients from './pages/Vetpatients'
 import VetReviews from './pages/Vetreviews'
 import { VetSchedule } from './pages/VetSchedule'
 import EditProfile from './pages/Editprofile'
-import {UserProvider} from './components/UserContex'
+import {UserProvider} from './components/UserContext'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminReports from './pages/AdminRports'
 
 const App = () => {
   return (
@@ -44,6 +46,9 @@ const App = () => {
         {/* Pages WITHOUT navbar and footer */}
         <Route path='/login' element={<LoginPage />} />
         <Route path='/register' element={<SignUp />} />
+          {/*Admin */}
+          <Route path='/admin' element={<AdminDashboard />} />
+          <Route path='/admin/reports' element={<AdminReports/>}/>
       </Routes>
     </BrowserRouter>
     </UserProvider>

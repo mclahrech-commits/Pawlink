@@ -1,9 +1,9 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Save, ChevronDown, Check } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
-import { useUser } from '../components/UserContex'
+import { useUser, MOCK_USERS } from '../components/UserContext'
 
 const cardStyle = {
   backgroundColor: 'rgba(255,255,255,0.75)',
@@ -27,31 +27,38 @@ const inputStyle = {
   transition: 'border-color 0.2s',
 }
 
-// Mock saved profiles — replace with localStorage tokens when backend is ready
-const MOCK_PROFILES = [
-  { id: 'user',    role: 'User',    name: 'Nasro Ben',   photo: '/default-avatar.jpg',  active: true  },
-  { id: 'vet',     role: 'Vet',     name: 'Dr. Mosfa',   photo: '/vet-default.jpg',     active: false },
-]
-
 const roleBadgeColor = { User: '#588157', Vet: '#3A5A40', PetShop: '#D4830A' }
 const roleRoute = { User: '/profile', Vet: '/vet/profile', PetShop: '/petshop/profile' }
 
 const EditProfile = () => {
-  const { user, updateUser, logout,switchUser } = useUser()
+  const { user, updateUser, logout, switchUser } = useUser()
   const navigate = useNavigate()
 
+  const getDisplayName = (u) => u.firstName
+    ? u.firstName + (u.lastName ? " " + u.lastName : "")
+    : u.name || ""
+
   const [form, setForm] = useState({
-    displayName: user.firstName + (user.lastName ? ' ' + user.lastName : ''),
-    location: user.location || '',
-    jobTitle: user.jobTitle || '',
-    bio: user.bio || '',
+    displayName: getDisplayName(user),
+    location: user.location || "",
+    jobTitle: user.jobTitle || user.specialty || "",
+    bio: user.bio || "",
   })
   const [photo, setPhoto] = useState(user.profilePhoto || null)
+
+  useEffect(() => {
+    setForm({
+      displayName: getDisplayName(user),
+      location: user.location || "",
+      jobTitle: user.jobTitle || user.specialty || "",
+      bio: user.bio || "",
+    })
+    setPhoto(user.profilePhoto || null)
+  }, [user.id])
   const [activeNav, setActiveNav] = useState('Personal Info')
   const [idFile, setIdFile] = useState(null)
   const [saved, setSaved] = useState(false)
   const [showSwitcher, setShowSwitcher] = useState(false)
-  const [profiles, setProfiles] = useState(MOCK_PROFILES)
   const photoRef = useRef()
   const idRef = useRef()
   const switcherRef = useRef()
@@ -84,20 +91,10 @@ const EditProfile = () => {
   }
 
   const switchProfile = (profile) => {
-    // TODO: localStorage.setItem('activeProfile', profile.id)
-    // TODO: load the matching token and refresh user context
-     switchUser(profile.id)   // 🔥 change the global user
-
-  setProfiles(prev =>
-    prev.map(p => ({ ...p, active: p.id === profile.id }))
-  )
-
-  setShowSwitcher(false)
-
-  navigate(roleRoute[profile.role])
+    switchUser(profile.id)
+    setShowSwitcher(false)
+    navigate(roleRoute[profile.role])
   }
-
-  const activeProfile = profiles.find(p => p.active)
 
   const sideNavItems = [
     { icon: <User size={16} />, label: 'Personal Info' },
@@ -151,29 +148,29 @@ const EditProfile = () => {
             <div ref={switcherRef} style={{ position: 'relative', marginBottom: '16px' }}>
               <button onClick={() => setShowSwitcher(p => !p)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '12px', border: '1px solid rgba(88,129,87,0.2)', backgroundColor: 'rgba(88,129,87,0.05)', cursor: 'pointer', fontFamily: 'Manrope, sans-serif' }}>
-                <img src={activeProfile?.photo || '/default-avatar.jpg'} alt='' style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(88,129,87,0.3)', flexShrink: 0 }} />
+                <img src={user.profilePhoto || '/default-avatar.jpg'} alt='' style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(88,129,87,0.3)', flexShrink: 0 }} />
                 <div style={{ flex: 1, textAlign: 'left' }}>
-                  <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: '#2d3a2e', lineHeight: 1.2 }}>{activeProfile?.name}</p>
-                  <p style={{ margin: 0, fontSize: '10px', color: '#888' }}>{activeProfile?.role}</p>
+                  <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: '#2d3a2e', lineHeight: 1.2 }}>{user.firstName ? user.firstName + ' ' + (user.lastName || '') : user.name}</p>
+                  <p style={{ margin: 0, fontSize: '10px', color: '#888' }}>{user.role}</p>
                 </div>
                 <ChevronDown size={14} color='#888' style={{ transform: showSwitcher ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s' }} />
               </button>
 
               {showSwitcher && (
                 <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, backgroundColor: 'white', borderRadius: '14px', border: '1px solid rgba(88,129,87,0.15)', boxShadow: '0 8px 24px rgba(0,0,0,0.1)', zIndex: 100, overflow: 'hidden', animation: 'slideDown 0.2s ease forwards' }}>
-                  {profiles.map(profile => (
+                  {MOCK_USERS.map(profile => (
                     <button key={profile.id} className='profile-row' onClick={() => switchProfile(profile)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', border: 'none', backgroundColor: 'transparent', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', transition: 'background-color 0.15s' }}>
                       <div style={{ position: 'relative', flexShrink: 0 }}>
-                        <img src={profile.photo} alt='' style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
-                        {profile.active && (
+                        <img src={profile.profilePhoto || '/default-avatar.jpg'} alt='' style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
+                        {user.id === profile.id && (
                           <div style={{ position: 'absolute', bottom: '-1px', right: '-1px', width: '12px', height: '12px', backgroundColor: '#588157', borderRadius: '50%', border: '2px solid white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <Check size={7} color='white' />
                           </div>
                         )}
                       </div>
                       <div style={{ flex: 1, textAlign: 'left' }}>
-                        <p style={{ margin: 0, fontSize: '12px', fontWeight: profile.active ? '700' : '500', color: '#2d3a2e', lineHeight: 1.2 }}>{profile.name}</p>
+                        <p style={{ margin: 0, fontSize: '12px', fontWeight: user.id === profile.id ? '700' : '500', color: '#2d3a2e', lineHeight: 1.2 }}>{profile.firstName ? profile.firstName + ' ' + (profile.lastName || '') : profile.name}</p>
                         <span style={{ fontSize: '9px', fontWeight: '700', padding: '1px 6px', borderRadius: '20px', backgroundColor: roleBadgeColor[profile.role], color: 'white', letterSpacing: '0.5px' }}>{profile.role.toUpperCase()}</span>
                       </div>
                     </button>
