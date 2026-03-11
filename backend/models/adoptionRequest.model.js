@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 const adoptionRequestSchema = new mongoose.Schema(
   {
-    user: {
+    requester: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: [true, "User reference is required"],
@@ -15,7 +15,7 @@ const adoptionRequestSchema = new mongoose.Schema(
     petShop: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "PetShop",
-      required: [true, "PetShop reference is required"],
+      required: false, // petshop is determined by the animal's owner, not set manually
     },
     status: {
       type: String,

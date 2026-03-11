@@ -22,6 +22,15 @@ const petShopSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  verificationStatus: {
+    type: String,
+    enum: ["pending", "approved", "rejected"],
+    default: "pending",
+  },
+  rejectionReason: {
+    type: String,
+    default: null,
+  },
   products: [
     {
       type: mongoose.Schema.Types.ObjectId,
