@@ -34,6 +34,11 @@ const veterinarianSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  verificationStatus: {
+    type: String,
+    enum: ["pending", "approved", "rejected"],
+    default: "pending",
+  },
   address: {
     type: String,
     default: null,
@@ -41,6 +46,10 @@ const veterinarianSchema = new mongoose.Schema({
   appointments: {
     type: [appointmentSchema],
     default: [],
+  },
+  rejectionReason: {
+    type: String,
+    default: null,
   },
   healthApprovedAnimals: {
     type: [mongoose.Schema.Types.ObjectId],

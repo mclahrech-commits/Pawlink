@@ -20,15 +20,17 @@ const postSchema = new mongoose.Schema(
       default: [],
     },
     likes: {
-      type: Number,
-      default: 0,
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "User",
+      default: [],
     },
+    // to get the count on frontend: post.likes.length
     isPublished: {
       type: Boolean,
       default: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Post", postSchema);

@@ -4,16 +4,20 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: true,
+      required: [true, "Name is required"],
+      trim: true,
     },
     email: {
       type: String,
-      required: true,
+      required: [true, "Email is required"],
       unique: true,
+      lowercase: true,
+      trim: true,
     },
     password: {
       type: String,
       default: null,
+      select: false,
     },
     facebookId: {
       type: String,
@@ -27,7 +31,8 @@ const userSchema = new mongoose.Schema(
     },
     contact: {
       type: String,
-      required: true,
+      required: [true, "Contact is required"],
+      trim: true,
     },
     image: {
       type: [String],
@@ -38,15 +43,20 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "admin", "veterinarian", "petshop"],
       default: "user",
     },
+    verified: {
+      type: Boolean,
+      default: false,
+    },
+    isBanned: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
     discriminatorKey: "role",
   },
 );
-
-userSchema.methods.register = function () {};
-userSchema.methods.login = function () {};
 
 const User = mongoose.model("User", userSchema);
 

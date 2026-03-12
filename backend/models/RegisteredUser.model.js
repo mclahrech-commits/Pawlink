@@ -12,11 +12,19 @@ const registeredUserSchema = new mongoose.Schema({
     ref: "Post",
     default: [],
   },
-  shoppingCart: {
-    type: [mongoose.Schema.Types.ObjectId],
-    ref: "Product",
-    default: [],
-  },
+  shoppingCart: [
+    {
+      product: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Product",
+      },
+      quantity: {
+        type: Number,
+        default: 1,
+        min: 1,
+      },
+    },
+  ],
   posts: {
     type: [mongoose.Schema.Types.ObjectId],
     ref: "Post",

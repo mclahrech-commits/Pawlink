@@ -21,7 +21,8 @@ const animalSchema = new mongoose.Schema(
     },
     adoptionStatus: {
       type: String,
-      required: true,
+      enum: ["available", "pending", "adopted"],
+      default: "available",
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
@@ -41,9 +42,15 @@ const animalSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
-    isPublished: {
-      type: Boolean,
-      default: true,
+    listingStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+    },
+    // Optional: reason when admin rejects
+    rejectionReason: {
+      type: String,
+      default: null,
     },
   },
   { timestamps: true },
