@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Loader } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 const schema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -19,14 +20,14 @@ const LoginPage = () => {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
-
+  
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentIndex(prev => (prev + 1) % images.length)
     }, 3000)
     return () => clearInterval(interval)
   }, [])
-
+  
   const onSubmit = async (data) => {
     setSubmitting(true)
     setSubmitError(null)
@@ -50,6 +51,31 @@ const LoginPage = () => {
       setSubmitting(false)
     }
   }
+  const navigate = useNavigate()
+  useEffect(() => {
+    const pressed = new Set()
+
+  const onDown = (e) => {
+    pressed.add(e.key.toLowerCase())
+    if (
+      pressed.has('control') &&
+      pressed.has('a') &&
+      pressed.has('d') 
+    ) {
+       e.preventDefault()
+      navigate('/admin/login')
+    }
+  }
+
+  const onUp = (e) => pressed.delete(e.key.toLowerCase())
+
+  window.addEventListener('keydown', onDown)
+  window.addEventListener('keyup', onUp)
+  return () => {
+    window.removeEventListener('keydown', onDown)
+    window.removeEventListener('keyup', onUp)
+  }
+}, [])
 
   const socialButtonStyle = {
     display: 'flex', alignItems: 'center', justifyContent: 'center',

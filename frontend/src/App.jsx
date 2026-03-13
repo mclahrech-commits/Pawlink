@@ -14,6 +14,8 @@ import EditProfile from './pages/Editprofile'
 import {UserProvider} from './components/UserContext'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminReports from './pages/AdminRports'
+import AdminLogin from './pages/AdminLogin'
+import AdminGuard from './pages/AdminGuard'
 
 const App = () => {
   return (
@@ -47,6 +49,7 @@ const App = () => {
         <Route path='/login' element={<LoginPage />} />
         <Route path='/register' element={<SignUp />} />
           {/*Admin */}
+          <Route path='/admin/login' element={<AdminLogin />} />
           <Route path='/admin' element={<AdminDashboard />} />
           <Route path='/admin/reports' element={<AdminReports/>}/>
       </Routes>

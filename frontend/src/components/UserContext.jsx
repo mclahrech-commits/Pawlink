@@ -18,7 +18,7 @@ export const MOCK_USERS = [
     name: 'Dr. Mosfa',
     role: 'Vet',
     specialty: 'Small mammals, internal medicine & preventive wellness',
-    bio: 'Compassionate care for your furry family members.',
+    bio: 'Compassionate care for your furry family members. Specializing in small mammals, internal medicine, and preventive wellness for pets.',
     profilePhoto: null,
     isOnline: true,
     telegram: 'drmosfa',
@@ -41,6 +41,12 @@ export const MOCK_USERS = [
     rating: 4.3,
     monthlyVisits: 843,
   },
+  {
+    id: 'admin',
+    name: 'Mosfa Admin',
+    role: 'Admin',
+    profilePhoto: null,
+  },
 ]
 
 const UserContext = createContext(null)
@@ -56,6 +62,13 @@ export const UserProvider = ({ children }) => {
   const updateUser = (fields) => setUser(prev => ({ ...prev, ...fields }))
 
   const logout = () => setUser(null)
+
+  // TODO: replace the above with backend version when API is ready:
+  // - useState(null) as initial user
+  // - useEffect: fetch('/api/me') with Bearer token on mount
+  // - updateUser: PATCH /api/me
+  // - logout: localStorage.removeItem('token') + setUser(null)
+  // - add loading state
 
   return (
     <UserContext.Provider value={{ user, updateUser, switchUser, logout }}>
