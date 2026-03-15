@@ -3,6 +3,7 @@ const router = express.Router();
 const adminController = require("../controllers/admin.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
+const productController = require("../controllers/product.controllers");
 
 const adminOnly = [auth, role("admin")];
 
@@ -21,6 +22,9 @@ router.get(
   ...adminOnly,
   adminController.getPendingListings,
 );
+
+router.get("/products", ...adminOnly, productController.getAdminProducts);
+
 router.put(
   "/listings/:id/approve",
   ...adminOnly,
