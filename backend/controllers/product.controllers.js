@@ -33,17 +33,28 @@ const getProductById = async (req, res) => {
   }
 };
 
+// GET all products for admin with owner info
+const getAdminProducts = async (req, res) => {
+  try {
+    const products = await Product.find().populate(
+      "owner",
+      "name shopName email",
+    );
+    res.status(200).json({ success: true, data: products });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // CREATE product — petshop only
 const createProduct = async (req, res) => {
   try {
     const { name, quantity, description, price, category } = req.body;
     if (!name || !price || quantity === undefined) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Name, price and quantity are required",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "Name, price and quantity are required",
+      });
     }
 
     const image = req.file?.path || null;
@@ -79,12 +90,10 @@ const updateProduct = async (req, res) => {
         .json({ success: false, message: "Product not found" });
 
     if (product.owner.toString() !== req.user.id) {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "Forbidden - You can only update your own products",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only update your own products",
+      });
     }
 
     const { name, quantity, description, price, category } = req.body;
@@ -115,18 +124,16 @@ const deleteProduct = async (req, res) => {
         .json({ success: false, message: "Product not found" });
 
     if (product.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "Forbidden - You can only delete your own products",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only delete your own products",
+      });
     }
 
     await product.deleteOne();
 
     // Remove from petshop's products array
-    await PetShop.findByIdAndUpdate(req.user.id, {
+    await PetShop.findByIdAndUpdate(product.owner, {
       $pull: { products: product._id },
     });
 
@@ -144,4 +151,5 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
+  getAdminProducts,
 };

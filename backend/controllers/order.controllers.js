@@ -2,6 +2,18 @@ const Order = require("../models/order.model");
 const Product = require("../models/product.model");
 const RegisteredUser = require("../models/RegisteredUser.model");
 
+// GET all orders — admin only
+const getAllOrders = async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate("user", "name email")
+      .populate("products.product", "name price image");
+    res.status(200).json({ success: true, data: orders });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 // GET my orders — regular user
 const getMyOrders = async (req, res) => {
   try {
@@ -10,31 +22,33 @@ const getMyOrders = async (req, res) => {
       "name price image",
     );
     res.status(200).json({ success: true, data: orders });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
 // GET single order
 const getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id).populate(
-      "products.product",
-      "name price image",
-    );
+    const order = await Order.findById(req.params.id)
+      .populate("user", "name email")
+      .populate("products.product", "name price image");
     if (!order)
       return res
         .status(404)
         .json({ success: false, message: "Order not found" });
 
-    // Only the order owner or admin can view it
-    if (order.user.toString() !== req.user.id && req.user.role !== "admin") {
+    // Only owner or admin can view
+    if (
+      order.user._id.toString() !== req.user.id &&
+      req.user.role !== "admin"
+    ) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
     res.status(200).json({ success: true, data: order });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -62,12 +76,37 @@ const createOrder = async (req, res) => {
         .json({ success: false, message: "Your cart is empty" });
     }
 
-    // Build order products from cart
-    const orderProducts = user.shoppingCart.map((item) => ({
-      product: item.product._id,
-      quantity: item.quantity,
-      unitPrice: item.product.price, // snapshot price at time of order
-    }));
+    // Validate stock and build order products
+    const orderProducts = [];
+    for (const item of user.shoppingCart) {
+      const product = await Product.findById(item.product._id);
+      if (!product) {
+        return res
+          .status(404)
+          .json({
+            success: false,
+            message: `Product ${item.product.name} not found`,
+          });
+      }
+      if (product.quantity < item.quantity) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: `Not enough stock for ${product.name}`,
+          });
+      }
+
+      orderProducts.push({
+        product: product._id,
+        quantity: item.quantity,
+        unitPrice: product.price, // snapshot price at time of order
+      });
+
+      // Reduce stock
+      product.quantity -= item.quantity;
+      await product.save();
+    }
 
     const order = await Order.create({
       user: req.user.id,
@@ -75,13 +114,58 @@ const createOrder = async (req, res) => {
       shippingAddress,
     });
 
-    // Clear the cart after order is placed
+    // Clear cart after order placed
     user.shoppingCart = [];
     await user.save();
 
     res.status(201).json({ success: true, data: order });
-  } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+// CANCEL order — owner only, only if pending
+const cancelOrder = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order)
+      return res
+        .status(404)
+        .json({ success: false, message: "Order not found" });
+
+    const isOwner = order.user.toString() === req.user.id;
+    const isAdmin = req.user.role === "admin";
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
+
+    if (order.status === "delivered") {
+      return res
+        .status(400)
+        .json({ success: false, message: "Cannot cancel a delivered order" });
+    }
+    if (order.status === "cancelled") {
+      return res
+        .status(400)
+        .json({ success: false, message: "Order already cancelled" });
+    }
+
+    // Restore stock
+    for (const item of order.products) {
+      const product = await Product.findById(item.product);
+      if (product) {
+        product.quantity += item.quantity;
+        await product.save();
+      }
+    }
+
+    order.status = "cancelled";
+    await order.save();
+    res
+      .status(200)
+      .json({ success: true, message: "Order cancelled", data: order });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -105,50 +189,17 @@ const updateOrderStatus = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Order not found" });
-
     res.status(200).json({ success: true, data: order });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// CANCEL order — owner only, only if pending
-const cancelOrder = async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-    if (!order)
-      return res
-        .status(404)
-        .json({ success: false, message: "Order not found" });
-
-    if (order.user.toString() !== req.user.id) {
-      return res.status(403).json({ success: false, message: "Forbidden" });
-    }
-
-    if (order.status !== "pending") {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Only pending orders can be cancelled",
-        });
-    }
-
-    order.status = "cancelled";
-    await order.save();
-
-    res
-      .status(200)
-      .json({ success: true, message: "Order cancelled", data: order });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
 module.exports = {
+  getAllOrders,
   getMyOrders,
   getOrderById,
   createOrder,
-  updateOrderStatus,
   cancelOrder,
+  updateOrderStatus,
 };
