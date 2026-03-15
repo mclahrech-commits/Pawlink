@@ -12,7 +12,9 @@ const getAllVeterinarians = async (req, res) => {
 
 const getVeterinarianById = async (req, res) => {
   try {
-    const veterinarian = await Veterinarian.findById(req.params.id).select("-password");
+    const veterinarian = await Veterinarian.findById(req.params.id).select(
+      "-password",
+    );
     if (!veterinarian) {
       return res
         .status(404)
@@ -92,7 +94,14 @@ const bookAppointment = async (req, res) => {
         .json({ success: false, message: "Date and type are required" });
     }
 
-    vet.appointments.push({ animal, date, details, type });
+    vet.appointments.push({
+      animal,
+      date,
+      details,
+      type,
+      bookedBy: req.user.id,
+    });
+
     await vet.save();
     res.status(200).json({ success: true, data: vet });
   } catch (error) {

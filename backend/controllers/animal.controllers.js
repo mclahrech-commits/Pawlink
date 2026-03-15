@@ -29,6 +29,8 @@ const createAnimal = async (req, res) => {
     const {
       name,
       species,
+      gender,
+      breed,
       age,
       healthStatus,
       adoptionStatus,
@@ -39,6 +41,8 @@ const createAnimal = async (req, res) => {
     const animal = await Animal.create({
       name,
       species,
+      gender,
+      breed,
       age,
       healthStatus,
       adoptionStatus,
@@ -73,6 +77,8 @@ const updateAnimal = async (req, res) => {
     const updates = {};
     if (name) updates.name = name;
     if (species) updates.species = species;
+    if (gender) updates.gender = gender;
+    if (breed) updates.breed = breed;
     if (age) updates.age = age;
     if (healthStatus !== undefined) updates.healthStatus = healthStatus;
     if (description) updates.description = description;
@@ -100,12 +106,10 @@ const deleteAnimal = async (req, res) => {
     }
     // Only owner or admin can delete
     if (animal.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "Forbidden - You can only delete your own listings",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only delete your own listings",
+      });
     }
     await animal.deleteOne();
     res

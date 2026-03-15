@@ -41,6 +41,7 @@ const updateUser = async (req, res) => {
     if (contact) updates.contact = contact;
     if (image) updates.image = image;
     if (email) updates.email = email;
+    if (bio) updates.bio = bio;
 
     // Hash password if they're updating it
     if (password) {
