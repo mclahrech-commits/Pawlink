@@ -4,20 +4,62 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import SignUp from './pages/SignUp'
 import UserProfile from './pages/UserProfile'
+import PetShopProfile from './pages/PetShopProfile'
+import VetProfile from './pages/VetProfile'
+import VetPatients from './pages/Vetpatients'
+import VetReviews from './pages/Vetreviews'
+import { VetSchedule } from './pages/VetSchedule'
+import EditProfile from './pages/Editprofile'
+import { UserProvider } from './components/UserContext'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminReports from './pages/AdminRports'
+import AdminLogin from './pages/AdminLogin'
+import AdminGuard from './pages/AdminGuard'
+import PetsPage from './pages/PetsPage'
+import AdoptPage from './pages/AdoptPage'
+import ShopPage from './pages/ShopPage'
+import ProductPage from './pages/ProductPage'
+import CheckoutPage from './pages/CheckoutPage'
+
 const App = () => {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Pages WITH navbar and footer */}
-        <Route path='/' element={<MainLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path='/profile' element={<UserProfile />}/>
-        </Route>
+      <UserProvider>
+        <Routes>
+          {/* Pages WITH navbar and footer */}
+          <Route path='/' element={<MainLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path='/profile'     element={<UserProfile />} />
+            <Route path='/profile/:id' element={<UserProfile />} />
+            <Route path='/edit'        element={<EditProfile />} />
+            <Route path='/pets'        element={<PetsPage />} />
+            <Route path='/adopt/:id'   element={<AdoptPage />} />
+            <Route path='/shop'        element={<ShopPage />} />
+            <Route path='/product/:id' element={<ProductPage />} />
+            <Route path='/checkout'    element={<CheckoutPage />} />
 
-        {/* Pages WITHOUT navbar and footer */}
-        <Route path='/login' element={<LoginPage />} />
-        <Route path='/register' element={<SignUp />} />
-      </Routes>
+            {/* PetShop routes */}
+            <Route path='/petshop/profile' element={<PetShopProfile />} />
+            <Route path='/petshop/:id'     element={<PetShopProfile />} />
+
+            {/* Vet routes */}
+            <Route path='/vet/profile'  element={<VetProfile />} />
+            <Route path='/vet/reviews'  element={<VetReviews />} />
+            <Route path='/vet/schedule' element={<VetSchedule />} />
+            <Route path='/vet/patients' element={<VetPatients />} />
+            <Route path='/vet/:id'      element={<VetProfile />} />
+          </Route>
+
+          {/* Pages WITHOUT navbar and footer */}
+          <Route path='/login'    element={<LoginPage />} />
+          <Route path='/register' element={<SignUp />} />
+
+          {/* Admin */}
+          <Route path='/admin/login'   element={<AdminLogin />} />
+          <Route path='/admin'         element={<AdminDashboard />} />
+          <Route path='/admin/reports' element={<AdminReports />} />
+        </Routes>
+      </UserProvider>
     </BrowserRouter>
   )
 }

@@ -7,7 +7,7 @@ const Post = ({ tag, name, price, description, discount = 0, image }) => {
     : price.toFixed(2);
 
   return (
-    <a href='/product' style={{ textDecoration: 'none' }}>
+    <a href='/product/:id' style={{ textDecoration: 'none' }}>
       <div style={{
         width: '250px',
         minHeight: '350px',
@@ -26,7 +26,7 @@ const Post = ({ tag, name, price, description, discount = 0, image }) => {
 
         {/* tag as span, not <a> */}
         <span
-          onClick={(e) => { e.preventDefault(); window.location.href = '/tags' }}
+          onClick={(e) => { e.preventDefault(); window.location.href = '/product/tag' }}
           style={{
             backgroundColor: '#3A5A40',
             color: 'white',
@@ -48,10 +48,10 @@ const Post = ({ tag, name, price, description, discount = 0, image }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {hasDiscount && (
               <span style={{ textDecoration: 'line-through', color: 'gray', fontSize: '13px' }}>
-                ${price}
+                DZD {price}
               </span>
             )}
-            <span style={{ color: '#3A5A40', fontWeight: 'bold' }}>${finalPrice}</span>
+            <span style={{ color: '#3A5A40', fontWeight: 'bold' }}>DZD {finalPrice}</span>
           </div>
           <img src='/shopping-cart.png' alt='add to cart' style={{
             width: '24px',
