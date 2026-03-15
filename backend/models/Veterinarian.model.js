@@ -23,6 +23,11 @@ const appointmentSchema = new mongoose.Schema({
     enum: ["regular", "vaccine", "operation", "checkup"],
     required: true,
   },
+  bookedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
 });
 
 const veterinarianSchema = new mongoose.Schema({

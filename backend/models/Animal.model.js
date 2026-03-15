@@ -10,14 +10,28 @@ const animalSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    breed: {
+      type: String,
+      default: "",
+    },
+    gender: {
+      type: String,
+      enum: ["male", "female", "unknown"],
+      default: "unknown",
+    },
     age: {
       type: Number,
       required: true,
       min: 0,
     },
     healthStatus: {
-      type: Boolean,
-      default: true,
+      type: String,
+      enum: ["healthy", "sick", "under_treatment", "unknown"],
+      default: "unknown",
+    },
+    healthNotes: {
+      type: String,
+      default: "",
     },
     adoptionStatus: {
       type: String,

@@ -16,6 +16,10 @@ const orderSchema = new mongoose.Schema(
       enum: ["pending", "shipped", "delivered", "cancelled"],
       default: "pending",
     },
+    shippingAddress: {
+      type: String,
+      required: [true, "Shipping address is required"],
+    },
     products: [
       {
         product: {

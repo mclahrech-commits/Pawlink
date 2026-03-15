@@ -2,16 +2,24 @@ const User = require("./user.model");
 const mongoose = require("mongoose");
 
 const registeredUserSchema = new mongoose.Schema({
-  favoritesAnimals: {
+  favoritesVets: {
     type: [mongoose.Schema.Types.ObjectId],
-    ref: "Animal",
+    ref: "User",
     default: [],
   },
-  favoritesPosts: {
+  favoritesPetShops: {
     type: [mongoose.Schema.Types.ObjectId],
-    ref: "Post",
+    ref: "User",
     default: [],
   },
+  wishlist: [
+    {
+      product: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Product",
+      },
+    },
+  ],
   shoppingCart: [
     {
       product: {
@@ -25,11 +33,6 @@ const registeredUserSchema = new mongoose.Schema({
       },
     },
   ],
-  posts: {
-    type: [mongoose.Schema.Types.ObjectId],
-    ref: "Post",
-    default: [],
-  },
 });
 
 registeredUserSchema.methods.updateProfile = function () {};

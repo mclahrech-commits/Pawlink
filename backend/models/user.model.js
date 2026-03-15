@@ -31,8 +31,14 @@ const userSchema = new mongoose.Schema(
     },
     contact: {
       type: String,
-      required: [true, "Contact is required"],
+      required: false,
+      default: "",
       trim: true,
+    },
+    bio: {
+      type: String,
+      default: "",
+      maxlength: [300, "Bio cannot exceed 300 characters"],
     },
     image: {
       type: [String],
@@ -51,6 +57,24 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Favourites — available to all roles
+    favoritesAnimals: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "Animal",
+      default: [],
+    },
+    favoritesPosts: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "Post",
+      default: [],
+    },
+
+    // Posts — available to all roles
+    posts: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "Post",
+      default: [],
+    },
   },
   {
     timestamps: true,
@@ -59,5 +83,4 @@ const userSchema = new mongoose.Schema(
 );
 
 const User = mongoose.model("User", userSchema);
-
 module.exports = User;
