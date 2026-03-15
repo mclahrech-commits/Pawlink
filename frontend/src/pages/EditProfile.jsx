@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Save, ChevronDown, Check } from 'lucide-react'
 import '@fontsource/manrope'
@@ -28,40 +28,49 @@ const inputStyle = {
 }
 
 const roleBadgeColor = { User: '#588157', Vet: '#3A5A40', PetShop: '#D4830A' }
-const roleRoute = { User: '/profile', Vet: '/vet/profile', PetShop: '/petshop/profile' }
+const roleRoute = { User: '/profile', Vet: '/vet/profile', PetShop: '/petshop/profile', Admin: '/admin' }
 
 const EditProfile = () => {
   const { user, updateUser, logout, switchUser } = useUser()
   const navigate = useNavigate()
 
   const getDisplayName = (u) => u.firstName
-    ? u.firstName + (u.lastName ? " " + u.lastName : "")
-    : u.name || ""
+    ? u.firstName + (u.lastName ? ' ' + u.lastName : '')
+    : u.name || ''
 
   const [form, setForm] = useState({
     displayName: getDisplayName(user),
-    location: user.location || "",
-    jobTitle: user.jobTitle || user.specialty || "",
-    bio: user.bio || "",
+    location: user.location || '',
+    jobTitle: user.jobTitle || user.specialty || '',
+    bio: user.bio || '',
   })
-  const [photo, setPhoto] = useState(user.profilePhoto || null)
+  const [photo, setPhoto]           = useState(user.profilePhoto || null)
+  const [activeNav, setActiveNav]   = useState('Personal Info')
+  const [idFile, setIdFile]         = useState(null)
+  const [saved, setSaved]           = useState(false)
+  const [showSwitcher, setShowSwitcher] = useState(false)
+  const photoRef   = useRef()
+  const idRef      = useRef()
+  const switcherRef = useRef()
 
   useEffect(() => {
     setForm({
       displayName: getDisplayName(user),
-      location: user.location || "",
-      jobTitle: user.jobTitle || user.specialty || "",
-      bio: user.bio || "",
+      location: user.location || '',
+      jobTitle: user.jobTitle || user.specialty || '',
+      bio: user.bio || '',
     })
     setPhoto(user.profilePhoto || null)
   }, [user.id])
-  const [activeNav, setActiveNav] = useState('Personal Info')
-  const [idFile, setIdFile] = useState(null)
-  const [saved, setSaved] = useState(false)
-  const [showSwitcher, setShowSwitcher] = useState(false)
-  const photoRef = useRef()
-  const idRef = useRef()
-  const switcherRef = useRef()
+
+  // Close switcher on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target)) setShowSwitcher(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   const handleChange = (field) => (e) => setForm(prev => ({ ...prev, [field]: e.target.value }))
 
@@ -93,12 +102,12 @@ const EditProfile = () => {
   const switchProfile = (profile) => {
     switchUser(profile.id)
     setShowSwitcher(false)
-    navigate(roleRoute[profile.role])
+    navigate(roleRoute[profile.role] || '/profile')
   }
 
   const sideNavItems = [
-    { icon: <User size={16} />, label: 'Personal Info' },
-    { icon: <Plus size={16} />, label: 'Add Profile' },
+    { icon: <User size={16} />,   label: 'Personal Info' },
+    { icon: <Plus size={16} />,   label: 'Add Profile' },
     { icon: <LogOut size={16} />, label: 'Log Out', danger: true },
   ]
 
@@ -122,42 +131,48 @@ const EditProfile = () => {
       fontFamily: 'Manrope, sans-serif',
     }}>
       <style>{`
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(16px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-8px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
+        @keyframes fadeUp   { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
         input:focus, textarea:focus { border-color: #588157 !important; }
-        .nav-item:hover { background-color: rgba(88,129,87,0.08) !important; }
-        .save-btn:hover { background-color: #3A5A40 !important; }
-        .id-btn:hover { background-color: rgba(88,129,87,0.12) !important; }
+        .nav-item:hover  { background-color: rgba(88,129,87,0.08) !important; }
+        .save-btn:hover  { background-color: #3A5A40 !important; }
+        .id-btn:hover    { background-color: rgba(88,129,87,0.12) !important; }
         .profile-row:hover { background-color: rgba(88,129,87,0.08) !important; }
       `}</style>
 
       <div style={{ maxWidth: '860px', margin: '0 auto', display: 'grid', gridTemplateColumns: '200px 1fr', gap: '20px', animation: 'fadeUp 0.5s ease forwards' }}>
 
-        {/* SIDEBAR */}
+        {/* SIDEBAR — overflow visible so dropdown can escape */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div style={{ ...cardStyle, padding: '20px' }}>
+
+          <div style={{ ...cardStyle, padding: '20px', overflow: 'visible' }}>
             <h2 style={{ margin: '0 0 20px', fontSize: '1.5rem', fontWeight: '400', color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic' }}>Settings</h2>
 
-            {/* Profile Switcher */}
+            {/* Profile Switcher — rendered via portal-like fixed positioning trick */}
             <div ref={switcherRef} style={{ position: 'relative', marginBottom: '16px' }}>
               <button onClick={() => setShowSwitcher(p => !p)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '12px', border: '1px solid rgba(88,129,87,0.2)', backgroundColor: 'rgba(88,129,87,0.05)', cursor: 'pointer', fontFamily: 'Manrope, sans-serif' }}>
                 <img src={user.profilePhoto || '/default-avatar.jpg'} alt='' style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(88,129,87,0.3)', flexShrink: 0 }} />
                 <div style={{ flex: 1, textAlign: 'left' }}>
-                  <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: '#2d3a2e', lineHeight: 1.2 }}>{user.firstName ? user.firstName + ' ' + (user.lastName || '') : user.name}</p>
+                  <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: '#2d3a2e', lineHeight: 1.2 }}>{getDisplayName(user)}</p>
                   <p style={{ margin: 0, fontSize: '10px', color: '#888' }}>{user.role}</p>
                 </div>
-                <ChevronDown size={14} color='#888' style={{ transform: showSwitcher ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s' }} />
+                <ChevronDown size={14} color='#888' style={{ transform: showSwitcher ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s', flexShrink: 0 }} />
               </button>
 
               {showSwitcher && (
-                <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, backgroundColor: 'white', borderRadius: '14px', border: '1px solid rgba(88,129,87,0.15)', boxShadow: '0 8px 24px rgba(0,0,0,0.1)', zIndex: 100, overflow: 'hidden', animation: 'slideDown 0.2s ease forwards' }}>
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  left: 0, right: 0,
+                  backgroundColor: 'white',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(88,129,87,0.15)',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                  zIndex: 9999,
+                  overflow: 'hidden',
+                  animation: 'slideDown 0.2s ease forwards',
+                }}>
                   {MOCK_USERS.map(profile => (
                     <button key={profile.id} className='profile-row' onClick={() => switchProfile(profile)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', border: 'none', backgroundColor: 'transparent', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', transition: 'background-color 0.15s' }}>
@@ -170,8 +185,12 @@ const EditProfile = () => {
                         )}
                       </div>
                       <div style={{ flex: 1, textAlign: 'left' }}>
-                        <p style={{ margin: 0, fontSize: '12px', fontWeight: user.id === profile.id ? '700' : '500', color: '#2d3a2e', lineHeight: 1.2 }}>{profile.firstName ? profile.firstName + ' ' + (profile.lastName || '') : profile.name}</p>
-                        <span style={{ fontSize: '9px', fontWeight: '700', padding: '1px 6px', borderRadius: '20px', backgroundColor: roleBadgeColor[profile.role], color: 'white', letterSpacing: '0.5px' }}>{profile.role.toUpperCase()}</span>
+                        <p style={{ margin: 0, fontSize: '12px', fontWeight: user.id === profile.id ? '700' : '500', color: '#2d3a2e', lineHeight: 1.2 }}>
+                          {profile.firstName ? profile.firstName + ' ' + (profile.lastName || '') : profile.name}
+                        </p>
+                        <span style={{ fontSize: '9px', fontWeight: '700', padding: '1px 6px', borderRadius: '20px', backgroundColor: roleBadgeColor[profile.role] || '#888', color: 'white', letterSpacing: '0.5px' }}>
+                          {profile.role.toUpperCase()}
+                        </span>
                       </div>
                     </button>
                   ))}
@@ -204,10 +223,6 @@ const EditProfile = () => {
             </div>
           </div>
 
-          <div style={{ ...cardStyle, padding: '16px', backgroundColor: 'rgba(163,177,138,0.25)' }}>
-            <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '700', color: '#588157', letterSpacing: '1px', textTransform: 'uppercase' }}>Pro Tip</p>
-            <p style={{ margin: 0, fontSize: '12px', color: '#5a6a5c', lineHeight: '1.6' }}>Complete your profile to increase visibility to pet owners in your area.</p>
-          </div>
         </div>
 
         {/* MAIN CONTENT */}
@@ -233,28 +248,20 @@ const EditProfile = () => {
           {(user.role === 'Vet' || user.role === 'PetShop') && (
             <div style={{
               display: 'flex', alignItems: 'flex-start', gap: '12px',
-              padding: '14px 16px', borderRadius: '14px', marginBottom: '8px',
-              backgroundColor: user.verificationStatus === 'approved'
-                ? 'rgba(88,129,87,0.1)' : user.verificationStatus === 'rejected'
-                ? 'rgba(192,57,43,0.08)' : 'rgba(212,131,10,0.08)',
-              border: `1px solid ${user.verificationStatus === 'approved'
-                ? 'rgba(88,129,87,0.3)' : user.verificationStatus === 'rejected'
-                ? 'rgba(192,57,43,0.25)' : 'rgba(212,131,10,0.25)'}`,
+              padding: '14px 16px', borderRadius: '14px', marginBottom: '24px',
+              backgroundColor: user.verificationStatus === 'approved' ? 'rgba(88,129,87,0.1)' : user.verificationStatus === 'rejected' ? 'rgba(192,57,43,0.08)' : 'rgba(212,131,10,0.08)',
+              border: `1px solid ${user.verificationStatus === 'approved' ? 'rgba(88,129,87,0.3)' : user.verificationStatus === 'rejected' ? 'rgba(192,57,43,0.25)' : 'rgba(212,131,10,0.25)'}`,
             }}>
               <span style={{ fontSize: '18px', flexShrink: 0 }}>
                 {user.verificationStatus === 'approved' ? '✅' : user.verificationStatus === 'rejected' ? '❌' : '⏳'}
               </span>
               <div>
                 <p style={{ margin: '0 0 2px', fontSize: '13px', fontWeight: '700', color: '#2d3a2e' }}>
-                  {user.verificationStatus === 'approved' ? 'Account Verified'
-                    : user.verificationStatus === 'rejected' ? 'Verification Rejected'
-                    : 'Pending Verification'}
+                  {user.verificationStatus === 'approved' ? 'Account Verified' : user.verificationStatus === 'rejected' ? 'Verification Rejected' : 'Pending Verification'}
                 </p>
                 <p style={{ margin: 0, fontSize: '12px', color: '#6a7a6c', lineHeight: '1.5' }}>
-                  {user.verificationStatus === 'approved'
-                    ? 'Your account is fully verified. All features are unlocked.'
-                    : user.verificationStatus === 'rejected'
-                    ? 'Your documents were rejected. Please re-upload valid documents below.'
+                  {user.verificationStatus === 'approved' ? 'Your account is fully verified. All features are unlocked.'
+                    : user.verificationStatus === 'rejected' ? 'Your documents were rejected. Please re-upload valid documents below.'
                     : 'Your documents are under review. Booking and posting will be unlocked once approved.'}
                 </p>
               </div>

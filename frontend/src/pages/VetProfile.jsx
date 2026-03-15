@@ -152,6 +152,7 @@ const AdminModal = ({ modal, vet, adminReason, setAdminReason, adminDone, onConf
 // ── Main Component ─────────────────────────────────────────────────────────────
 const VetProfile = () => {
   const { user } = useUser()
+  const navigate = useNavigate()
   const [vet, setVet]               = useState(null)
   const [reviews, setReviews]       = useState(MOCK_REVIEWS)
   const [loading, setLoading]       = useState(true)
@@ -175,10 +176,12 @@ const VetProfile = () => {
     if (id) {
       setVet(MOCK_PUBLIC_VETS[id] || { name: 'Unknown Vet', bio: '', profilePhoto: null, rating: null, totalReviews: 0, totalPatients: 0, isOnline: false })
     } else {
-      setVet(MOCK_VET)
+      // Own profile — use context user so edits and switches are reflected
+      // Fall back to MOCK_VET if context user is not a Vet
+      setVet(user?.role === 'Vet' ? { ...MOCK_VET, ...user } : MOCK_VET)
     }
     setLoading(false)
-  }, [id])
+  }, [id, user])
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -274,7 +277,7 @@ const VetProfile = () => {
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {isOwnProfile ? (
                 <>
-                  <button style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '100px', padding: '10px 22px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                  <button onClick={() => navigate('/edit')} style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#588157', color: 'white', border: 'none', borderRadius: '100px', padding: '10px 22px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
                     <Pencil size={13} /> Edit Profile
                   </button>
                   <button onClick={handleShare} style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'transparent', color: '#588157', border: '1.5px solid #588157', borderRadius: '100px', padding: '10px 22px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>

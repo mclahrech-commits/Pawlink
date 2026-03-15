@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import AdoptionRequestModal from '../components/AdoptionRequestModal'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Pencil, Share2, PawPrint, Package, BarChart2, Star, ChevronRight, ShieldCheck, Check, CheckCircle, XCircle, MapPin, Calendar, Send, Flag, ShieldAlert, AlertTriangle, Trash2, Ban, X } from 'lucide-react'
 import { useUser } from '../components/UserContext'
@@ -17,11 +18,11 @@ const MOCK_PETS = [
 ]
 
 const MOCK_ORDERS = [
-  { id: 1, ref: '#REQ-8291', type: 'Adoption: Bella (Golden)',  status: 'Pending',    statusColor: '#D4830A', statusBg: '#FFF3CD', time: '2h ago',    read: false, isAdoption: true,  requester: { id: '12', name: 'Nasro Ben',    photo: '/dog1.jpg', location: 'Djelfa',  memberSince: '2023' } },
+  { id: 1, ref: '#REQ-8291', type: 'Adoption: Bella (Golden)',  status: 'Pending',    statusColor: '#D4830A', statusBg: '#FFF3CD', time: '2h ago',    read: false, isAdoption: true,  requester: { id: '12', name: 'Nasro Ben',    photo: '/dog1.jpg', location: 'Djelfa',  memberSince: '2023' }, details: { phone: '0540856949', housing: 'House', hasGarden: 'Yes', experience: 'Some experience', hasPets: 'No', message: 'We recently lost our senior Golden and our home feels empty. We have a large fenced backyard and live near a park. My partner and I work from home most days and are looking for a companion for our daily walks.' } },
   { id: 2, ref: '#ORD-1022', type: 'Premium Kibble x3',         status: 'Processing', statusColor: '#2563EB', statusBg: '#DBEAFE', time: '5h ago',    read: false, isAdoption: false },
-  { id: 3, ref: '#REQ-8288', type: 'Adoption: Luna (Calico)',   status: 'Finalized',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: 'Yesterday', read: true,  isAdoption: true,  requester: { id: '7',  name: 'Sara Meziane', photo: '/dog2.jpg', location: 'Oran',    memberSince: '2022' } },
+  { id: 3, ref: '#REQ-8288', type: 'Adoption: Luna (Calico)',   status: 'Finalized',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: 'Yesterday', read: true,  isAdoption: true,  requester: { id: '7',  name: 'Sara Meziane', photo: '/dog2.jpg', location: 'Oran',    memberSince: '2022' }, details: { phone: '0550123456', housing: 'Apartment', hasGarden: 'No', experience: 'Very experienced', hasPets: 'Yes', petDetails: 'One tabby cat, 4 years old', message: 'I have been a cat lover my whole life. Luna would have a calm loving home with lots of attention.' } },
   { id: 4, ref: '#ORD-1019', type: 'Cat Litter Box x2',         status: 'Delivered',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: '2 days ago',read: true,  isAdoption: false },
-  { id: 5, ref: '#REQ-8271', type: 'Adoption: Milo (Siamese)',  status: 'Finalized',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: '3 days ago',read: true,  isAdoption: true,  requester: { id: '3',  name: 'Yacine Bouri', photo: '/dog3.jpg', location: 'Algiers', memberSince: '2024' } },
+  { id: 5, ref: '#REQ-8271', type: 'Adoption: Milo (Siamese)',  status: 'Finalized',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: '3 days ago',read: true,  isAdoption: true,  requester: { id: '3',  name: 'Yacine Bouri', photo: '/dog3.jpg', location: 'Algiers', memberSince: '2024' }, details: { phone: '0661234567', housing: 'Villa', hasGarden: 'Yes', experience: 'Very experienced', hasPets: 'No', message: 'Big fan of Siamese cats. I have a spacious villa and work from home full time so Milo will never be alone.' } },
 ]
 
 const MOCK_REVIEWS = [
@@ -125,6 +126,7 @@ const PetShopProfile = () => {
   const [comment, setComment]       = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted]   = useState(false)
+  const [selectedRequest, setSelectedRequest] = useState(null)
   const [adminModal, setAdminModal] = useState(null)
   const [adminReason, setAdminReason] = useState('')
   const [adminDone, setAdminDone]   = useState(null)
@@ -329,7 +331,7 @@ const PetShopProfile = () => {
                   {['Reference','Type','Status','Date'].map(h => <span key={h} style={{ fontSize: '12px', fontWeight: '700', color: '#4a5a4c' }}>{h}</span>)}
                 </div>
                 {visibleOrders.map((order, i) => (
-                  <div key={i} style={{ borderRadius: '12px', overflow: 'hidden', marginBottom: '6px', borderLeft: !order.read ? '3px solid #D4830A' : '3px solid transparent', backgroundColor: !order.read ? 'rgba(255,220,150,0.15)' : i % 2 === 0 ? 'rgba(255,255,255,0.2)' : 'transparent' }}>
+                  <div key={i} onClick={() => order.isAdoption && setSelectedRequest(order)} style={{ borderRadius: '12px', overflow: 'hidden', marginBottom: '6px', borderLeft: !order.read ? '3px solid #D4830A' : '3px solid transparent', backgroundColor: !order.read ? 'rgba(255,220,150,0.15)' : i % 2 === 0 ? 'rgba(255,255,255,0.2)' : 'transparent', cursor: order.isAdoption ? 'pointer' : 'default' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1.5fr 1fr', gap: '8px', padding: '10px 12px', alignItems: 'center' }}>
                       <span style={{ fontSize: '12px', color: '#3A5A40', fontWeight: '600' }}>{order.ref}</span>
                       <span style={{ fontSize: '12px', color: '#2d3a2e' }}>{order.type}</span>
@@ -403,6 +405,13 @@ const PetShopProfile = () => {
           </div>
         </div>
       </div>
+      {/* Adoption Request Modal */}
+      <AdoptionRequestModal
+        request={selectedRequest}
+        onClose={() => setSelectedRequest(null)}
+        onAccept={(id) => { handleAccept(id); setSelectedRequest(null) }}
+        onDeny={(id) => { handleDeny(id); setSelectedRequest(null) }}
+      />
     </div>
   )
 }
