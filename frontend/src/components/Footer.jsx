@@ -14,31 +14,7 @@ const Footer = () => {
             <img src='/logo.png' alt='logo' style={{ width: '30px', height: '30px', borderRadius: '50%' }} />
             <span style={{ color: 'white', fontSize: '20px', fontWeight: 'bold', fontFamily:'inter', }}>Pawlink</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              type='email'
-              placeholder='Enter your email'
-              style={{
-                padding: '10px 14px',
-                borderRadius: '20px',
-                border: '2px solid white',
-                outline: 'none',
-                fontSize: '13px',
-                fontFamily:'inter',
-                width: '300px',
-              }}
-            />
-            <img src='/mail.png' style={{
-              backgroundColor: '#588157',
-              border: 'none',
-              borderRadius: '50%',
-              width: '36px',
-              height: '36px',
-              color: 'white',
-              cursor: 'pointer',
-              fontSize: '16px',
-            }}></img>
-          </div>
+         
           <p style={{ color: '#DAD7CD', fontSize: '30px', fontStyle: 'italic', margin: 0,fontFamily:'sail', }}>
             Connecting hearts, one paw at a time
           </p>
