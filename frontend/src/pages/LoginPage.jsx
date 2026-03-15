@@ -25,23 +25,25 @@ const LoginPage = () => {
     return () => clearInterval(interval)
   }, [])
 
-  const onSubmit = async (data) => {
-    try {
-      const response = await fetch('https://yourapi.com/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data),
-      })
-      if (response.ok) {
-        const { token } = await response.json()
-       localStorage.setItem('token', token)
-        window.location.href = '/'
-      }
-    } catch (error) {
-      console.error('Login failed:', error)
+const onSubmit = async (data) => {
+  try {
+    const response = await fetch('http://localhost:3000/api/auth/login', { // ✅ fixed URL
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data), // ✅ removed credentials: 'include'
+    })
+    const result = await response.json() // ✅ always parse response
+    if (response.ok) {
+      localStorage.setItem('token', result.token) // ✅ save token
+      window.location.href = '/'
+    } else {
+      alert(result.message) // ✅ show error to user
     }
+  } catch (error) {
+    console.error('Login failed:', error)
+    alert('Something went wrong. Please try again.')
   }
+}
 
   const socialButtonStyle = {
     display: 'flex',

@@ -28,21 +28,25 @@ const SignUp = () => {
     return () => clearInterval(interval)
   }, [])
 
-  const onSubmit = async (data) => {
-    try {
-      const response = await fetch('https://yourapi.com/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data),
-      })
-      if (response.ok) {
-        window.location.href = '/'
-      }
-    } catch (error) {
-      console.error('Sign up failed:', error)
+const onSubmit = async (data) => {
+  try {
+    const response = await fetch('http://localhost:3000/api/auth/register', { // ✅ fixed URL
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data), // ✅ removed credentials: 'include'
+    })
+    const result = await response.json() // ✅ always parse response
+    if (response.ok) {
+      alert(result.message) // ✅ tell user to check email
+      window.location.href = '/login'
+    } else {
+      alert(result.message) // ✅ show error to user
     }
+  } catch (error) {
+    console.error('Sign up failed:', error)
+    alert('Something went wrong. Please try again.')
   }
+}
 
   const inputStyle = (hasError) => ({
     width: '100%', padding: '12px 16px', borderRadius: '10px',
