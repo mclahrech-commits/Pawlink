@@ -1,9 +1,12 @@
 const Veterinarian = require("../models/Veterinarian.model");
+const Review = require("../models/Review.model");
 
 // CRUD operations for Veterinarian
 const getAllVeterinarians = async (req, res) => {
   try {
-    const veterinarians = await Veterinarian.find().select("-password");
+    const veterinarians = await Veterinarian.find({
+      verificationStatus: "approved",
+    }).select("-password");
     res.status(200).json({ success: true, data: veterinarians });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -29,7 +32,7 @@ const getVeterinarianById = async (req, res) => {
 const updateVeterinarian = async (req, res) => {
   try {
     // Ownership check — vet can only update their own profile
-    if (req.params.id !== req.user.id && req.user.role !== "admin") {
+    if (req.params.id !== req.user.id.toString() && req.user.role !== "admin") {
       return res.status(403).json({
         success: false,
         message: "Forbidden - You can only update your own profile",
@@ -37,10 +40,27 @@ const updateVeterinarian = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const { address, licenseNumber } = req.body;
+    const {
+      address,
+      licenseNumber,
+      specialty,
+      telegram,
+      phone,
+      availability,
+      name,
+      contact,
+      bio,
+    } = req.body;
     const updates = {};
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
+    if (specialty) updates.specialty = specialty;
+    if (telegram) updates.telegram = telegram;
+    if (phone) updates.phone = phone;
+    if (availability) updates.availability = availability;
+    if (name) updates.name = name;
+    if (contact) updates.contact = contact;
+    if (bio) updates.bio = bio;
 
     const veterinarian = await Veterinarian.findByIdAndUpdate(
       req.params.id,
@@ -86,24 +106,44 @@ const bookAppointment = async (req, res) => {
         .json({ success: false, message: "Veterinarian not found" });
     }
 
+    // only approved vets can be booked
+    if (vet.verificationStatus !== "approved") {
+      return res.status(403).json({
+        success: false,
+        message: "This veterinarian is not yet approved",
+      });
+    }
+
     // Whitelist appointment fields only
-    const { animal, date, details, type } = req.body;
+    const { animal = null, date, notes = "", type } = req.body;
     if (!date || !type) {
       return res
         .status(400)
         .json({ success: false, message: "Date and type are required" });
     }
 
-    vet.appointments.push({
-      animal,
+    // Prevent booking in the past
+    if (new Date(date) < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot book an appointment in the past",
+      });
+    }
+
+    const newAppointment = {
+      animal: animal || null,
       date,
-      details,
+      notes: notes || "",
       type,
       bookedBy: req.user.id,
-    });
+      status: "pending",
+    };
 
+    vet.appointments.push(newAppointment);
     await vet.save();
-    res.status(200).json({ success: true, data: vet });
+
+    const created = vet.appointments[vet.appointments.length - 1];
+    res.status(201).json({ success: true, data: created });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
   }
@@ -111,15 +151,22 @@ const bookAppointment = async (req, res) => {
 
 const getAppointments = async (req, res) => {
   try {
-    const vet = await Veterinarian.findById(req.params.id);
+    const vet = await Veterinarian.findById(req.params.id)
+      .select("appointments")
+      .populate("appointments.bookedBy", "name email")
+      .populate("appointments.animal", "name species");
+
     if (!vet) {
       return res
         .status(404)
         .json({ success: false, message: "Veterinarian not found" });
     }
-    const now = new Date();
-    const upcomingAppointments = vet.appointments.filter((a) => a.date > now);
-    res.status(200).json({ success: true, data: upcomingAppointments });
+
+    const sorted = [...vet.appointments].sort(
+      (a, b) => new Date(a.date) - new Date(b.date),
+    );
+
+    res.status(200).json({ success: true, data: sorted });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -128,6 +175,7 @@ const getAppointments = async (req, res) => {
 const acceptAppointment = async (req, res) => {
   try {
     const vet = await Veterinarian.findById(req.params.id);
+    
     if (!vet) {
       return res
         .status(404)
@@ -139,7 +187,17 @@ const acceptAppointment = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Appointment not found" });
     }
-    appointment.accepted = true;
+
+    if (appointment.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot accept an appointment with status "${appointment.status}"`,
+      });
+    }
+
+    appointment.status = "accepted";
+
+    vet.totalPatients += 1;
     await vet.save();
     res.status(200).json({ success: true, data: appointment });
   } catch (error) {
@@ -161,11 +219,103 @@ const declineAppointment = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Appointment not found" });
     }
-    appointment.deleteOne();
+
+    // Guard: can only decline a pending appointment
+    if (appointment.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot decline an appointment with status "${appointment.status}"`,
+      });
+    }
+
+    appointment.status = "declined";
     await vet.save();
-    res
-      .status(200)
-      .json({ success: true, message: "Appointment declined successfully" });
+    res.status(200).json({
+      success: true,
+      message: "Appointment declined successfully",
+      data: appointment,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+//new functinality: cancel appointment
+const cancelAppointment = async (req, res) => {
+  try {
+    const vet = await Veterinarian.findById(req.params.id);
+    if (!vet) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Veterinarian not found" });
+    }
+
+    const appointment = vet.appointments.id(req.params.appointmentId);
+    if (!appointment) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Appointment not found" });
+    }
+
+    // Only the user who booked it (or admin) can cancel
+    if (
+      appointment.bookedBy.toString() !== req.user.id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only cancel your own appointments",
+      });
+    }
+
+    // Can only cancel pending or accepted appointments
+    if (!["pending", "accepted"].includes(appointment.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot cancel an appointment with status "${appointment.status}"`,
+      });
+    }
+
+    appointment.status = "cancelled";
+    appointment.cancelledBy = req.user.id;
+
+    await vet.save();
+    res.status(200).json({
+      success: true,
+      message: "Appointment cancelled",
+      data: appointment,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+//lets a user fetch their own appointments across all vets
+const getMyAppointments = async (req, res) => {
+  try {
+    const vets = await Veterinarian.find({
+      "appointments.bookedBy": req.user.id,
+    })
+      .select("name appointments")
+      .populate("appointments.animal", "name species");
+
+    // Flatten all matching appointments and attach vet info
+    const myAppointments = [];
+    vets.forEach((vet) => {
+      vet.appointments.forEach((appt) => {
+        if (appt.bookedBy.toString() === req.user.id.toString()) {
+          myAppointments.push({
+            ...appt.toObject(),
+            vet: { _id: vet._id, name: vet.name },
+          });
+        }
+      });
+    });
+
+    // Sort by date ascending
+    myAppointments.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    res.status(200).json({ success: true, data: myAppointments });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -180,4 +330,6 @@ module.exports = {
   getAppointments,
   acceptAppointment,
   declineAppointment,
+  cancelAppointment,
+  getMyAppointments,
 };
