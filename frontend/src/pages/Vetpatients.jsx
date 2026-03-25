@@ -15,12 +15,15 @@ const MOCK_PATIENTS = [
 
 const DEFAULT_AVATAR = "/default-avatar.jpg"
 
-const statusConfig = {
-  confirmed: { label: 'Confirmed', color: '#2563EB', bg: '#DBEAFE', icon: <AlertCircle size={12} /> },
-  completed: { label: 'Completed', color: '#3A5A40', bg: '#D4EDDA', icon: <CheckCircle size={12} /> },
-  canceled:  { label: 'Canceled',  color: '#888',    bg: '#EAE7E0', icon: <XCircle size={12} /> },
-}
 
+// RAFIK SEE YOU WORK WITH THE COLORS !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+const statusConfig = {
+  pending:   { label: 'Pending',   color: '#D4830A', bg: '#FFF3CD', icon: <AlertCircle size={12} /> },
+  accepted:  { label: 'Accepted',  color: '#2563EB', bg: '#DBEAFE', icon: <CheckCircle size={12} /> },
+  declined:  { label: 'Declined',  color: '#c0392b', bg: '#F8D7DA', icon: <XCircle size={12} /> },
+  cancelled: { label: 'Cancelled', color: '#888',    bg: '#EAE7E0', icon: <XCircle size={12} /> },
+}
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 const formatDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const formatTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 
@@ -105,7 +108,7 @@ const VetPatients = () => {
             />
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            {['all', 'confirmed', 'completed', 'canceled'].map(f => (
+            {['all', 'pending', 'accepted', 'declined', 'cancelled'].map(f => (
               <button key={f} onClick={() => setFilter(f)}
                 style={{ padding: '8px 16px', borderRadius: '100px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: '600', fontFamily: 'Manrope, sans-serif', backgroundColor: filter === f ? '#588157' : 'rgba(88,129,87,0.1)', color: filter === f ? 'white' : '#588157', transition: 'all 0.2s' }}>
                 {f.charAt(0).toUpperCase() + f.slice(1)}
