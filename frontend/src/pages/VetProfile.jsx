@@ -404,7 +404,7 @@ const handleAdminConfirm = async (action) => {
         <div style={{ ...cardStyle, padding: '32px', display: 'flex', gap: '28px', alignItems: 'center', animation: 'fadeUp 0.5s ease forwards', opacity: 0 }}>
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <div style={{ width: '110px', height: '110px', borderRadius: '50%', overflow: 'hidden', border: '4px solid rgba(88,129,87,0.3)' }}>
-              <img src={Array.isArray(vet.image) ? vet.image[0] : vet.profilePhoto || DEFAULT_AVATAR} alt={vet.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={vet.image || vet.profilePhoto || DEFAULT_AVATAR} alt={vet.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             {vet.isOnline && <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', backgroundColor: '#4CAF50', borderRadius: '50%', border: '2px solid white' }} />}
           </div>
