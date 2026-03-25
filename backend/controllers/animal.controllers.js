@@ -2,7 +2,19 @@ const Animal = require("../models/Animal.model");
 
 const getAllAnimals = async (req, res) => {
   try {
-    const animals = await Animal.find();
+    const { species, status, gender, owner } = req.query;
+
+    // Build filter dynamically — only add fields that were sent
+    const filter = {};
+    if (species) filter.species = species;
+    if (status) filter.adoptionStatus = status;
+    if (gender) filter.gender = gender;
+    if (owner) filter.owner = owner;
+
+    const animals = await Animal.find(filter)
+      .populate("owner", "name shopName")
+      .populate("approvedByVet", "name");
+
     res.status(200).json({ success: true, data: animals });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
