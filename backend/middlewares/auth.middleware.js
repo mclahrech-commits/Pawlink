@@ -13,11 +13,31 @@ module.exports = (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
+    // Check JWT secret
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Server misconfiguration",
+      });
+    }
+
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     // Add user to request
-    req.user = decoded;
+    req.user = {
+      id: decoded.id,
+      role: decoded.role,
+      banned: decoded.banned || false, // safety
+    };
+
+    // security improvement
+    if (req.user.banned) {
+      return res.status(403).json({
+        success: false,
+        message: "Account is banned",
+      });
+    }
 
     next();
   } catch (error) {
