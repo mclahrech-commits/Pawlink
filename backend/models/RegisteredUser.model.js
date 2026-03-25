@@ -35,11 +35,7 @@ const registeredUserSchema = new mongoose.Schema({
   ],
 });
 
-registeredUserSchema.methods.updateProfile = function () {};
-registeredUserSchema.methods.verifyLogin = function () {};
-registeredUserSchema.methods.sendAdoptionRequest = function () {};
-registeredUserSchema.methods.addFavorites = function () {};
-registeredUserSchema.methods.addWishlist = function () {};
+
 
 const RegisteredUser = User.discriminator("user", registeredUserSchema);
 
