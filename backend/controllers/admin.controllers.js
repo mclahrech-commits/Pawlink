@@ -1,5 +1,5 @@
 const User = require("../models/user.model");
-const Animal = require("../models/animal.model");
+const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
@@ -312,9 +312,17 @@ const getAnalytics = async (req, res) => {
       status: "approved",
     });
     const totalVets = await Veterinarian.countDocuments();
+    const totalPetShops = await PetShop.countDocuments();
+
     res.status(200).json({
       success: true,
-      data: { totalUsers, totalAnimals, totalAdoptions, totalVets },
+      data: {
+        totalUsers,
+        totalAnimals,
+        totalAdoptions,
+        totalVets,
+        totalPetShops,
+      },
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -419,5 +427,5 @@ module.exports = {
   getPendingPetShops,
   approvePetShop,
   rejectPetShop,
-  getPetShopStats
+  getPetShopStats,
 };
