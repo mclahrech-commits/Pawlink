@@ -1,5 +1,5 @@
 const AdoptionRequest = require("../models/adoptionRequest.model");
-const Animal = require("../models/animal.model");
+const Animal = require("../models/Animal.model");
 
 // GET ALL ADOPTION REQUESTS
 // Admins see everything
