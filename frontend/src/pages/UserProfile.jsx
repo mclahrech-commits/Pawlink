@@ -9,13 +9,7 @@ const yearJoined = (dateString) => {
   return new Date(dateString).getFullYear()
 }
 
-const MOCK_ORDERS = [
-  { id: 1, name: 'Premium Kibble 10kg',  date: 'Oct 28', price: 500,  status: 'Delivered',  image: '/dogfood.jpg'  },
-  { id: 2, name: 'Squeaky Plush Toy',    date: 'Oct 30', price: 300,  status: 'In Transit',  image: '/toys.jpg'     },
-  { id: 3, name: 'Cat Litter Box',       date: 'Nov 1',  price: 350,  status: 'Processing',  image: '/litterbox.jpg'},
-  { id: 4, name: 'Pet Carrier Bag',      date: 'Nov 5',  price: 400,  status: 'Delivered',   image: '/carrier.jpg'  },
-  { id: 5, name: 'Dog Collar & Leash',   date: 'Nov 8',  price: 250,  status: 'Delivered',   image: '/collar.jpg'   },
-]
+
 
 const MOCK_PETS = [
   { id: 1, name: 'Cooper', breed: 'Golden Retriever', age: '3 yrs', image: '/dog1.jpg', status: 'Healthy'          },
@@ -29,18 +23,6 @@ const MOCK_APPOINTMENTS = [
   { id: 3, type: 'Checkup',  title: 'Vaccination - Rocky',       clinic: 'City Pet Hospital',               scheduledAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString() },
 ]
 
-const MOCK_WISHLIST = [
-  { id: 1, name: 'Orthopedic Dog Bed',   price: 8000, image: '/carrier.jpg'       },
-  { id: 2, name: 'Modern Cat Tree',      price: 5000, image: '/scratchingpost.jpg' },
-  { id: 3, name: 'Pet Grooming Kit',     price: 4500, image: '/grooming.jpg'       },
-  { id: 4, name: 'Vitamin Supplements',  price: 1799, image: '/vitamins.jpg'       },
-]
-
-const MOCK_PUBLIC_USER = {
-  firstName: 'sea', lastName: 'salt', role: 'User',
-  bio: 'viltrumite lover from gda.', location: 'gda',
-  memberSince: '2022-01-01T00:00:00Z', profilePhoto: '/default-avatar.jpg', telegram: '',
-}
 
 const statusStyle = (s) => {
   if (s === 'Delivered')  return { color: '#3A5A40', fontWeight: 'bold' }
@@ -139,41 +121,196 @@ const UserProfile = () => {
   const isOwnProfile = !id
   const navigate = useNavigate()
 
-  // Works with mock context (role:'Admin') or real token
-  const isAdmin = contextUser?.role === 'Admin' || !!localStorage.getItem('adminToken')
+  const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
+  const isAdmin = savedUser?.role === 'admin' || contextUser?.role === 'Admin'
 
-  useEffect(() => {
-    if (id) {
-      setProfileUser(MOCK_PUBLIC_USER)
-      setPets(MOCK_PETS)
-      setLoading(false)
-    } else {
-      setProfileUser(contextUser)
-      setOrders(MOCK_ORDERS)
-      setPets(MOCK_PETS)
-      setAppointments(MOCK_APPOINTMENTS.filter(a => isUpcoming(a.scheduledAt)))
-      setWishlist(MOCK_WISHLIST)
+
+
+useEffect(() => {
+  const loadProfile = async () => {
+    setLoading(true)
+    try {
+      // Get token from localStorage — saved during login
+      const token = localStorage.getItem('token')
+
+      // ── SECURITY: if no token and viewing own profile → redirect to login ──
+      if (!token && !id) {
+        navigate('/login')
+        return
+      }
+
+      if (id) {
+        // ── PUBLIC PROFILE VIEW (viewing someone else's profile) ──
+        // Fetch the target user's public info from backend
+        const res = await fetch(`http://localhost:3000/api/users/${id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+
+        // ── SECURITY: if token expired or invalid → redirect to login ──
+        if (res.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login')
+          return
+        }
+
+        const data = await res.json()
+        if (data.success) {
+          setProfileUser(data.data)
+          // TODO: fetch this user's public pets when pet ownership is implemented
+          // GET /api/animals?owner=id
+          setPets([]) // no pets for public view yet
+        }
+      } else {
+        // ── OWN PROFILE VIEW (viewing your own profile) ──
+        // Get user info from localStorage (saved during login)
+        const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
+
+        // ── SECURITY: if no saved user → redirect to login ──
+        if (!savedUser?.id) {
+          navigate('/login')
+          return
+        }
+
+        setProfileUser(savedUser)
+
+        // Fetch real orders from backend
+        const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+
+        // ── SECURITY: if token expired → clear storage and redirect ──
+        if (ordersRes.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login')
+          return
+        }
+
+        const ordersData = await ordersRes.json()
+        if (ordersData.success) setOrders(ordersData.data)
+
+        // Fetch real wishlist from backend
+        const wishlistRes = await fetch(`http://localhost:3000/api/users/${savedUser.id}/wishlist`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        const wishlistData = await wishlistRes.json()
+        if (wishlistData.success) setWishlist(wishlistData.data)
+
+        // TODO: fetch real appointments when vet appointment system is connected
+        // GET /api/veterinarians/:vetId/appointments
+        setAppointments(MOCK_APPOINTMENTS.filter(a => isUpcoming(a.scheduledAt)))
+
+        // TODO: fetch real pets when animal ownership is connected
+        // GET /api/animals?owner=savedUser.id
+        setPets(MOCK_PETS)
+      }
+    } catch (err) {
+      console.error('Failed to load profile:', err)
+    } finally {
       setLoading(false)
     }
-  }, [id, contextUser])
+  }
 
-  const removeFromWishlist = (itemId) => setWishlist(prev => prev.filter(item => item.id !== itemId))
+  loadProfile()
+}, [id])
+
+ const removeFromWishlist = async (itemId) => {
+  const token = localStorage.getItem('token')
+  const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
+
+  // ── SECURITY: no token or user → redirect to login ──
+  if (!token || !savedUser?.id) {
+    navigate('/login')
+    return
+  }
+
+  try {
+    const res = await fetch(`http://localhost:3000/api/users/${savedUser.id}/wishlist/${itemId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    // ── SECURITY: token expired → clear and redirect ──
+    if (res.status === 401) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      navigate('/login')
+      return
+    }
+
+    // Update UI only after successful backend delete
+    setWishlist(prev => prev.filter(item => item._id !== itemId))
+  } catch (err) {
+    console.error('Failed to remove from wishlist:', err)
+  }
+}
 
   const visibleOrders       = showAllOrders       ? orders       : orders.slice(0, 2)
   const visibleAppointments = showAllAppointments ? appointments : appointments.slice(0, 2)
   const visibleWishlist     = showAllWishlist     ? wishlist     : wishlist.slice(0, 4)
 
-  const handleAdminConfirm = async (action) => {
-    if (!adminReason.trim()) return
-    // TODO:
-    // ban:    PATCH  /api/admin/users/:id/ban  { reason }
-    // warn:   POST   /api/admin/users/:id/warn { message }
-    // delete: DELETE /api/admin/users/:id
-    // report: POST   /api/reports { targetId: id, targetType: 'user', reason }
-    await new Promise(r => setTimeout(r, 700))
-    setAdminDone(action)
-    setTimeout(() => { setAdminModal(null); setAdminReason(''); setAdminDone(null) }, 1800)
+const handleAdminConfirm = async (action) => {
+  if (!adminReason.trim()) return
+
+  const token = localStorage.getItem('token')
+  const targetId = id
+
+  // ── SECURITY: no token → redirect to login ──
+  if (!token) {
+    navigate('/login')
+    return
   }
+
+  try {
+    if (action === 'ban') {
+      const res = await fetch(`http://localhost:3000/api/admin/users/${targetId}/ban`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ reason: adminReason })
+      })
+      // ── SECURITY: if not admin or token expired ──
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        navigate('/login')
+        return
+      }
+    } else if (action === 'delete') {
+      const res = await fetch(`http://localhost:3000/api/admin/users/${targetId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      // ── SECURITY: if not admin or token expired ──
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        navigate('/login')
+        return
+      }
+    } else if (action === 'warn') {
+      // TODO: warning system not built yet on backend
+      // POST /api/admin/users/:id/warn { message: adminReason }
+      console.log('warn not implemented yet')
+    } else if (action === 'report') {
+      // TODO: reports system not built yet on backend
+      // POST /api/reports { targetId, targetType: 'user', reason: adminReason }
+      console.log('report not implemented yet')
+    }
+
+    setAdminDone(action)
+    setTimeout(() => {
+      setAdminModal(null)
+      setAdminReason('')
+      setAdminDone(null)
+    }, 1800)
+  } catch (err) {
+    console.error('Admin action failed:', err)
+  }
+}
 
   const closeModal = () => { setAdminModal(null); setAdminReason('') }
 
@@ -225,7 +362,7 @@ const UserProfile = () => {
       <div style={{ minHeight:'318px', maxWidth:'1120px', boxShadow:'0 8px 30px rgba(0,0,0,0.25)', backgroundColor:'#F5F2EC', borderRadius:'16px', border:'1px solid #E0DDD6', padding:'24px', marginBottom:'24px', display:'flex', alignItems:'center', gap:'24px', animation:'fadeUp 0.5s ease forwards', animationDelay:'0s', opacity:0 }}>
         <div style={{ position:'relative', width:'90px', height:'90px', flexShrink:0 }}>
           <div style={{ width:'90px', height:'90px', borderRadius:'50%', backgroundColor:'#DAD7CD', border:'3px solid white', overflow:'hidden' }}>
-            <img src={user.profilePhoto || '/default-avatar.jpg'} alt='profile'
+            <img src={Array.isArray(user.image) ? user.image[0] : user.profilePhoto || '/default-avatar.jpg'} alt='profile'
               onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
               onMouseLeave={e => e.currentTarget.style.opacity = '1'}
               style={{ width:'100%', height:'100%', objectFit:'cover', transition:'opacity 0.2s' }} />
@@ -244,7 +381,7 @@ const UserProfile = () => {
           </div>
           <p style={{ margin:'0 0 12px', color:'#666', fontSize:'14px', lineHeight:'1.6' }}>{user.bio || 'No bio yet.'}</p>
           <div style={{ display:'flex', gap:'20px', color:'#888', fontSize:'13px', marginBottom:'16px' }}>
-            <span style={{ display:'flex', alignItems:'center', gap:'5px' }}><Calendar size={14} /> Member since {yearJoined(user.memberSince)}</span>
+            <span style={{ display:'flex', alignItems:'center', gap:'5px' }}><Calendar size={14} /> Member since {yearJoined(user.createdAt || user.memberSince)}</span>
             <span style={{ display:'flex', alignItems:'center', gap:'5px' }}><MapPin size={14} /> {user.location || 'Location'}</span>
             {isOwnProfile && <span style={{ display:'flex', alignItems:'center', gap:'5px' }}><Heart size={14} /> {wishlist.length} Saved Items</span>}
           </div>
@@ -358,18 +495,31 @@ const UserProfile = () => {
             <div style={{ backgroundColor:'#F5F2EC', borderRadius:'16px', border:'1px solid #E0DDD6', padding:'20px', animation:'fadeUp 0.5s ease forwards', animationDelay:'0.2s', opacity:0 }}>
               <h3 style={{ margin:'0 0 16px', color:'#3A5A40', fontSize:'1rem', display:'flex', alignItems:'center', gap:'5px' }}><ShoppingBag size={16} /> Recent Orders</h3>
               <div style={{ display:'flex', flexDirection:'column', gap:'10px' }}>
-                {visibleOrders.map(order => (
-                  <div key={order.id} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px' }}>
-                    <img src={order.image} alt={order.name} style={{ width:'40px', height:'40px', borderRadius:'8px', objectFit:'cover', flexShrink:0 }} />
-                    <div style={{ flex:1 }}>
-                      <p style={{ margin:0, fontWeight:'600', fontSize:'13px', color:'#3A5A40' }}>{order.name}</p>
-                      <p style={{ margin:0, fontSize:'11px', color:'#888' }}>{order.date}</p>
-                    </div>
-                    <span style={{ fontSize:'11px', ...statusStyle(order.status) }}>{order.status}</span>
-                    <span style={{ fontSize:'13px', fontWeight:'bold', color:'#3A5A40', marginLeft:'8px' }}>{order.price} DA</span>
-                    <ChevronRight size={14} color='#888' />
-                  </div>
-                ))}
+  {visibleOrders.map(order => (
+  <div key={order._id} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px' }}>
+    {/* Show first product image or fallback */}
+    <img 
+      src={order.products[0]?.product?.image || '/dogfood.jpg'} 
+      alt='order' 
+      style={{ width:'40px', height:'40px', borderRadius:'8px', objectFit:'cover', flexShrink:0 }} 
+    />
+    <div style={{ flex:1 }}>
+      {/* Show first product name or number of items */}
+      <p style={{ margin:0, fontWeight:'600', fontSize:'13px', color:'#3A5A40' }}>
+        {order.products[0]?.product?.name || `Order #${order._id?.slice(-6) || 'N/A'}`}
+      </p>
+      {/* Show formatted date */}
+      <p style={{ margin:0, fontSize:'11px', color:'#888' }}>
+        {new Date(order.createdAt).toLocaleDateString('en-GB', { day:'numeric', month:'short' })}
+      </p>
+    </div>
+    <span style={{ fontSize:'11px', ...statusStyle(order.status) }}>{order.status}</span>
+    <span style={{ fontSize:'13px', fontWeight:'bold', color:'#3A5A40', marginLeft:'8px' }}>
+      {order.totalPrice} DA
+    </span>
+    <ChevronRight size={14} color='#888' />
+  </div>
+))}
               </div>
               {orders.length > 2 && (
                 <p onClick={() => setShowAllOrders(p => !p)} style={{ textAlign:'center', color:'#3A5A40', fontSize:'13px', cursor:'pointer', margin:'12px 0 0' }}>
@@ -387,14 +537,14 @@ const UserProfile = () => {
                 <>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px' }}>
                     {visibleWishlist.map(item => (
-                      <div key={item.id} style={{ position:'relative', backgroundColor:'#EAE7E0', borderRadius:'12px', overflow:'hidden' }}>
-                        <button onClick={() => removeFromWishlist(item.id)} style={{ position:'absolute', top:'6px', right:'6px', width:'20px', height:'20px', borderRadius:'50%', backgroundColor:'rgba(0,0,0,0.3)', border:'none', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1 }}>
+                      <div key={item._id || item.id} style={{ position:'relative', backgroundColor:'#EAE7E0', borderRadius:'12px', overflow:'hidden' }}>
+                        <button onClick={() => removeFromWishlist(item.product?._id || item._id ||item.id)} style={{ position:'absolute', top:'6px', right:'6px', width:'20px', height:'20px', borderRadius:'50%', backgroundColor:'rgba(0,0,0,0.3)', border:'none', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1 }}>
                           <X size={10} color='white' />
                         </button>
-                        <img src={item.image} alt={item.name} style={{ width:'100%', height:'100px', objectFit:'cover' }} />
+                        <img src={item.product?.image || item.image} alt={item.product?.name || item.name} style={{ width:'100%', height:'100px', objectFit:'cover' }} />
                         <div style={{ padding:'8px 10px' }}>
-                          <p style={{ margin:0, fontSize:'12px', fontWeight:'600', color:'#3A5A40' }}>{item.name}</p>
-                          <p style={{ margin:0, fontSize:'12px', color:'#588157', fontWeight:'bold' }}>{item.price.toLocaleString()} DA</p>
+                          <p style={{ margin:0, fontSize:'12px', fontWeight:'600', color:'#3A5A40' }}>{item.product?.name || item.name}</p>
+                          <p style={{ margin:0, fontSize:'12px', color:'#588157', fontWeight:'bold' }}>{(item.product?.price || item.price || 0).toLocaleString()} DA</p>
                         </div>
                       </div>
                     ))}
