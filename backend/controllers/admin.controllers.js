@@ -1,8 +1,63 @@
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const User = require("../models/user.model");
 const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
+
+// ADMIN LOGIN
+const adminLogin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Email and password are required" });
+    }
+
+    const admin = await User.findOne({ email }).select("+password");
+    if (!admin) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
+
+    // ── SECURITY: must be admin role ──
+    if (admin.role !== "admin") {
+      return res
+        .status(403)
+        .json({ success: false, message: "Access denied — not an admin" });
+    }
+
+    // ── SECURITY: check password ──
+    const isMatch = await bcrypt.compare(password, admin.password);
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
+
+    const token = jwt.sign(
+      { id: admin._id, role: admin.role },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE },
+    );
+
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 // USERS
 const getAllUsers = async (req, res) => {
@@ -60,6 +115,38 @@ const unbanUser = async (req, res) => {
       .json({ success: true, message: "User unbanned", data: user });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// WARN USER
+const warnUser = async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Warning message is required" });
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+
+    user.warnings = user.warnings || [];
+    user.warnings.push({
+      message,
+      issuedBy: req.user.id,
+      issuedAt: new Date(),
+    });
+    await user.save();
+
+    res
+      .status(200)
+      .json({ success: true, message: "Warning sent successfully" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -404,6 +491,7 @@ const getUserStats = async (req, res) => {
 };
 
 module.exports = {
+  adminLogin,
   getAllUsers,
   getUserById,
   banUser,
@@ -428,4 +516,5 @@ module.exports = {
   approvePetShop,
   rejectPetShop,
   getPetShopStats,
+  warnUser,
 };
