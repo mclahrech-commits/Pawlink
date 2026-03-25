@@ -1,20 +1,12 @@
 const express = require("express");
-const router = express.Router({ mergeParams: true }); // allows access to :id from veterinarians
+const router = express.Router({ mergeParams: true });
 const reviewController = require("../controllers/review.controllers");
 const auth = require("../middlewares/auth.middleware");
-const role = require("../middlewares/role.middleware");
 
-// ─── Public ──────────────────────────────────────────────
+// GET /api/veterinarians/:id/reviews — public
+router.get("/", reviewController.getReviews);
 
-router.get("/:id/reviews", reviewController.getReviews);
-
-// ─── Authenticated ───────────────────────────────────────
-
-router.post(
-  "/:id/reviews",
-  auth,
-  role("user", "admin"),
-  reviewController.createReview,
-);
+// POST /api/veterinarians/:id/reviews — authenticated users only
+router.post("/", auth, reviewController.createReview);
 
 module.exports = router;
