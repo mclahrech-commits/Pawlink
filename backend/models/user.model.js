@@ -68,6 +68,13 @@ const userSchema = new mongoose.Schema(
       ref: "Post",
       default: [],
     },
+    warnings: [
+      {
+        message: { type: String, required: true },
+        issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        issuedAt: { type: Date, default: Date.now },
+      },
+    ],
 
     // Posts — available to all roles
     posts: {
