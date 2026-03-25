@@ -362,7 +362,7 @@ const handleAdminConfirm = async (action) => {
       <div style={{ minHeight:'318px', maxWidth:'1120px', boxShadow:'0 8px 30px rgba(0,0,0,0.25)', backgroundColor:'#F5F2EC', borderRadius:'16px', border:'1px solid #E0DDD6', padding:'24px', marginBottom:'24px', display:'flex', alignItems:'center', gap:'24px', animation:'fadeUp 0.5s ease forwards', animationDelay:'0s', opacity:0 }}>
         <div style={{ position:'relative', width:'90px', height:'90px', flexShrink:0 }}>
           <div style={{ width:'90px', height:'90px', borderRadius:'50%', backgroundColor:'#DAD7CD', border:'3px solid white', overflow:'hidden' }}>
-            <img src={Array.isArray(user.image) ? user.image[0] : user.profilePhoto || '/default-avatar.jpg'} alt='profile'
+            <img src={user.image || user.profilePhoto || '/default-avatar.jpg'} alt='profile'
               onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
               onMouseLeave={e => e.currentTarget.style.opacity = '1'}
               style={{ width:'100%', height:'100%', objectFit:'cover', transition:'opacity 0.2s' }} />
