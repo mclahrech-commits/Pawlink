@@ -1,4 +1,4 @@
-const Animal = require("../models/animal.model");
+const Animal = require("../models/Animal.model");
 
 const getAllAnimals = async (req, res) => {
   try {
@@ -73,7 +73,17 @@ const updateAnimal = async (req, res) => {
     }
 
     // Whitelist fields only
-    const { name, species, age, healthStatus, description, image } = req.body;
+    const {
+      name,
+      species,
+      gender,
+      breed,
+      age,
+      healthStatus,
+      adoptionStatus,
+      description,
+      image,
+    } = req.body;
     const updates = {};
     if (name) updates.name = name;
     if (species) updates.species = species;
@@ -83,6 +93,8 @@ const updateAnimal = async (req, res) => {
     if (healthStatus !== undefined) updates.healthStatus = healthStatus;
     if (description) updates.description = description;
     if (image) updates.image = image;
+    if (adoptionStatus !== undefined) updates.adoptionStatus = adoptionStatus;
+
     // adoptionStatus and listingStatus are NOT updatable directly by owner
     // adoptionStatus changes via adoption flow, listingStatus via admin
 
