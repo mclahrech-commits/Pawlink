@@ -277,7 +277,7 @@ const cancelAppointment = async (req, res) => {
     }
 
     appointment.status = "cancelled";
-    appointment.cancelledBy = req.user.id;
+
 
     await vet.save();
     res.status(200).json({
