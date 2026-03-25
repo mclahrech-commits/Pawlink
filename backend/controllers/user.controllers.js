@@ -34,7 +34,7 @@ const updateUser = async (req, res) => {
       });
     }
 
-    const { name, contact, image, password, email } = req.body; // only these fields allowed
+    const { name, contact, image, password, email , bio} = req.body; // only these fields allowed
 
     const updates = {};
     if (name) updates.name = name;
