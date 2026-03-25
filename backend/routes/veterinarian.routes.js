@@ -21,6 +21,11 @@ router.delete(
 );
 
 //appointments routes:
+router.get(
+  "/appointments/mine",
+  auth,
+  veterinarianController.getMyAppointments,
+);
 router.post("/:id/appointments", auth, veterinarianController.bookAppointment);
 router.get(
   "/:id/appointments",
@@ -39,6 +44,11 @@ router.put(
   auth,
   role("veterinarian"),
   veterinarianController.declineAppointment,
+);
+router.put(
+  "/:id/appointments/:appointmentId/cancel",
+  auth,
+  veterinarianController.cancelAppointment,
 );
 
 module.exports = router;
