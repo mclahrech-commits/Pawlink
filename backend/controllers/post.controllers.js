@@ -1,4 +1,4 @@
-const Post = require("../models/post.model");
+const Post = require("../models/Post.model");
 const User = require("../models/user.model");
 
 // GET all posts — public
