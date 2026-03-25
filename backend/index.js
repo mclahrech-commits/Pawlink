@@ -27,6 +27,7 @@ const adminRoutes = require("./routes/admin.routes");
 const postRoutes = require("./routes/post.routes");
 const productRoutes = require("./routes/product.routes");
 const orderRoutes = require("./routes/order.routes");
+const reviewRoutes = require("./routes/review.routes");
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/veterinarians", reviewRoutes);
 
 // Multer specific error handler
 app.use((err, req, res, next) => {
