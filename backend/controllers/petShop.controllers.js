@@ -34,11 +34,13 @@ const updatePetShop = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const { shopName, address, licenseNumber } = req.body;
+    const { shopName, address, licenseNumber , name ,bio } = req.body;
     const updates = {};
     if (shopName) updates.shopName = shopName;
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
+    if (name) updates.name = name
+    if (bio) updates.bio = bio
 
     const updatedPetShop = await PetShop.findByIdAndUpdate(
       req.params.id,

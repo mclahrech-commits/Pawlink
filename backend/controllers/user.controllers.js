@@ -34,7 +34,7 @@ const updateUser = async (req, res) => {
       });
     }
 
-    const { name, contact, image, password, email , bio} = req.body; // only these fields allowed
+    const { name, contact, image, password, email , bio , location} = req.body; // only these fields allowed
 
     const updates = {};
     if (name) updates.name = name;
@@ -42,7 +42,8 @@ const updateUser = async (req, res) => {
     if (image) updates.image = image;
     if (email) updates.email = email;
     if (bio) updates.bio = bio;
-
+    if (location) updates.location = location
+    
     // Hash password if they're updating it
     if (password) {
       updates.password = await bcrypt.hash(password, 10);

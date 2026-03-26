@@ -10,7 +10,7 @@ const getReviews = async (req, res) => {
     const reviews = await Review.find({
       target: vetId,
       targetModel: "Veterinarian",
-    });
+    }).populate("reviewer", "name image");
 
     res.status(200).json({ success: true, data: reviews });
   } catch (error) {
@@ -62,16 +62,17 @@ const createReview = async (req, res) => {
     });
 
     // Recalculate vet rating
-    const reviews = await Review.find({
+    const allReviews = await Review.find({
       target: vetId,
       targetModel: "Veterinarian",
     });
-    const total = reviews.length;
-    const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
-    vet.rating = sum / total;
+    const total = allReviews.length;
+    const sum = allReviews.reduce((acc, r) => acc + r.rating, 0);
+    vet.rating = parseFloat((sum / total).toFixed(2));
     vet.totalReviews = total;
     await vet.save();
 
+    const populated = await review.populate("reviewer", "name image");
     res.status(201).json({ success: true, data: review });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

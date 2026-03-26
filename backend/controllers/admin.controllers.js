@@ -159,7 +159,7 @@ const updateUserRole = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { role },
-      { new: true },
+      { new: true , strict: false }, // strict: false allows updating the discriminator key
     ).select("-password");
     if (!user)
       return res
@@ -187,7 +187,7 @@ const deleteUser = async (req, res) => {
 // LISTINGS
 const getAllListings = async (req, res) => {
   try {
-    const { status } = req.query; // optional ?status=pending/approved/rejected
+    const { status } = req.query; 
     const filter = status ? { listingStatus: status } : {};
     const animals = await Animal.find(filter).populate("owner", "name email");
     res.status(200).json({ success: true, data: animals });
@@ -198,7 +198,7 @@ const getAllListings = async (req, res) => {
 
 const getPendingListings = async (req, res) => {
   try {
-    // Now clearly filters by pending status only
+    // filters by pending status only
     const animals = await Animal.find({ listingStatus: "pending" }).populate(
       "owner",
       "name email",

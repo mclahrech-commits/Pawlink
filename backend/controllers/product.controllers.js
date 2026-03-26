@@ -66,7 +66,7 @@ const createProduct = async (req, res) => {
       price,
       category,
       image,
-      owner: req.user.id, // always from token
+      owner: req.user.id, 
     });
 
     // Add product to petshop's products array

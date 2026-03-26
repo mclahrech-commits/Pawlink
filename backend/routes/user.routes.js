@@ -76,11 +76,22 @@ router.delete(
 );
 
 // FAVOURITES — Vets
-router.get("/:id/favourites/vets", auth, favouritesController.getFavouriteVets);
-router.post("/:id/favourites/vets", auth, favouritesController.addFavouriteVet);
+router.get(
+  "/:id/favourites/vets",
+  auth,
+  role("user"),
+  favouritesController.getFavouriteVets,
+);
+router.post(
+  "/:id/favourites/vets",
+  auth,
+  role("user"),
+  favouritesController.addFavouriteVet,
+);
 router.delete(
   "/:id/favourites/vets/:vetId",
   auth,
+  role("user"),
   favouritesController.removeFavouriteVet,
 );
 
@@ -88,16 +99,19 @@ router.delete(
 router.get(
   "/:id/favourites/petshops",
   auth,
+  role("user"),
   favouritesController.getFavouritePetShops,
 );
 router.post(
   "/:id/favourites/petshops",
   auth,
+  role("user"),
   favouritesController.addFavouritePetShop,
 );
 router.delete(
   "/:id/favourites/petshops/:petShopId",
   auth,
+  role("user"),
   favouritesController.removeFavouritePetShop,
 );
 

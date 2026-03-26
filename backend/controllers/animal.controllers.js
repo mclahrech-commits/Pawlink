@@ -4,7 +4,6 @@ const getAllAnimals = async (req, res) => {
   try {
     const { species, status, gender, owner } = req.query;
 
-    // Build filter dynamically — only add fields that were sent
     const filter = {};
     if (species) filter.species = species;
     if (status) filter.adoptionStatus = status;
@@ -37,7 +36,6 @@ const getAnimalById = async (req, res) => {
 
 const createAnimal = async (req, res) => {
   try {
-    // Whitelist fields — owner taken from JWT, not req.body
     const {
       name,
       species,
@@ -60,7 +58,7 @@ const createAnimal = async (req, res) => {
       adoptionStatus,
       description,
       image,
-      owner: req.user.id, // always set from token, never from req.body
+      owner: req.user.id, 
     });
     res.status(201).json({ success: true, data: animal });
   } catch (error) {
@@ -105,10 +103,7 @@ const updateAnimal = async (req, res) => {
     if (healthStatus !== undefined) updates.healthStatus = healthStatus;
     if (description) updates.description = description;
     if (image) updates.image = image;
-    if (adoptionStatus !== undefined) updates.adoptionStatus = adoptionStatus;
-
     // adoptionStatus and listingStatus are NOT updatable directly by owner
-    // adoptionStatus changes via adoption flow, listingStatus via admin
 
     const updated = await Animal.findByIdAndUpdate(req.params.id, updates, {
       new: true,

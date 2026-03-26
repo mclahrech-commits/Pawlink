@@ -8,7 +8,7 @@ const getAllPosts = async (req, res) => {
     const filter = category ? { category, isPublished: true } : { isPublished: true };
     const posts = await Post.find(filter)
       .populate("owner", "name image role")
-      .sort({ createdAt: -1 }); // newest first
+      .sort({ createdAt: -1 }); 
     res.status(200).json({ success: true, data: posts });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -42,7 +42,7 @@ const createPost = async (req, res) => {
       content,
       category,
       images,
-      owner: req.user.id, // always from token
+      owner: req.user.id, 
     });
 
     // Add post to user's posts array
