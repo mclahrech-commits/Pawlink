@@ -83,18 +83,19 @@ const getMyAdoptionRequests = async (req, res) => {
 
 const createAdoptionRequest = async (req, res) => {
   try {
-    const { animalId } = req.body;
+    const { animal, animalId } = req.body;
+    const targetAnimalId = animal || animalId;
 
     //  Make sure the animal exists
-    const animal = await Animal.findById(animalId);
-    if (!animal) {
+    const animalDoc = await Animal.findById(targetAnimalId);
+    if (!animalDoc) {
       return res
         .status(404)
         .json({ success: false, message: "Animal not found" });
     }
 
     //  Make sure the animal is still available for adoption
-    if (animal.adoptionStatus !== "available") {
+    if (animalDoc.adoptionStatus !== "available") {
       return res.status(400).json({
         success: false,
         message: "This animal is not available for adoption",
@@ -103,7 +104,7 @@ const createAdoptionRequest = async (req, res) => {
 
     // Prevent duplicate pending requests from the same user
     const existing = await AdoptionRequest.findOne({
-      animal: animalId,
+      animal: targetAnimalId,
       requester: req.user.id,
       status: "pending",
     });
@@ -115,7 +116,7 @@ const createAdoptionRequest = async (req, res) => {
     }
 
     const adoptionRequest = await AdoptionRequest.create({
-      animal: animalId,
+      animal: targetAnimalId,
       requester: req.user.id,
     });
 

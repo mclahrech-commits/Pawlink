@@ -6,6 +6,9 @@ const role = require("../middlewares/role.middleware");
 const favouritesController = require("../controllers/favourites.controllers");
 const wishlistController = require("../controllers/wishlist.controllers");
 const cartController = require("../controllers/cart.controllers");
+const createUploader = require("../middlewares/upload.middleware");
+
+
 
 router.get("/", auth, role("admin"), userController.getAllUsers);
 
@@ -116,7 +119,16 @@ router.delete(
 );
 
 router.get("/:id", auth, userController.getUserById);
-router.put("/:id", auth, userController.updateUser);
+const upload = createUploader("users");
+router.put(
+  "/:id",
+  auth,
+  upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "idFile", maxCount: 1 },
+  ]),
+  userController.updateUser
+);
 router.delete("/:id", auth, role("admin"), userController.deleteUser);
 
 module.exports = router;
