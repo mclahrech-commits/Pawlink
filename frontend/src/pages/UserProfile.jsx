@@ -122,7 +122,7 @@ const UserProfile = () => {
   const navigate = useNavigate()
 
   const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
-  const isAdmin = savedUser?.role === 'admin' || contextUser?.role === 'Admin'
+  const isAdmin = savedUser?.role === 'admin' || contextUser?.role === 'admin'
 
 
 
@@ -167,7 +167,8 @@ useEffect(() => {
         const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
 
         // ── SECURITY: if no saved user → redirect to login ──
-        if (!savedUser?.id) {
+        const userId = savedUser?._id || savedUser?.id
+        if (!userId) {
           navigate('/login')
           return
         }
@@ -191,7 +192,7 @@ useEffect(() => {
         if (ordersData.success) setOrders(ordersData.data)
 
         // Fetch real wishlist from backend
-        const wishlistRes = await fetch(`http://localhost:3000/api/users/${savedUser.id}/wishlist`, {
+        const wishlistRes = await fetch(`http://localhost:3000/api/users/${userId}/wishlist`, {
           headers: { Authorization: `Bearer ${token}` }
         })
         const wishlistData = await wishlistRes.json()
@@ -218,15 +219,15 @@ useEffect(() => {
  const removeFromWishlist = async (itemId) => {
   const token = localStorage.getItem('token')
   const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
-
+  const userId = savedUser?._id || savedUser?.id
   // ── SECURITY: no token or user → redirect to login ──
-  if (!token || !savedUser?.id) {
+  if (!token || !userId) {
     navigate('/login')
     return
   }
 
   try {
-    const res = await fetch(`http://localhost:3000/api/users/${savedUser.id}/wishlist/${itemId}`, {
+    const res = await fetch(`http://localhost:3000/api/users/${userId}/wishlist/${itemId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` }
     })
