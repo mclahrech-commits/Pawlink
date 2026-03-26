@@ -30,11 +30,7 @@ const MOCK_ACTIVITY = [
   { id: 3, icon: 'message',     title: 'Message from Mrs. Higgins',         subtitle: 'Regarding dietary follow-up • Yesterday, 04:30 PM' },
 ]
 
-const MOCK_REVIEWS = [
-  { id: 1, name: 'Sara Meziane', photo: '/dog2.jpg', date: 'March 2025',    review: 'Dr. Mosfa is incredibly caring and thorough. My cat recovered so quickly!', rating: 5 },
-  { id: 2, name: 'Yacine Bouri', photo: '/dog3.jpg', date: 'February 2025', review: 'Very professional and knowledgeable. Explained everything clearly.',           rating: 5 },
-  { id: 3, name: 'Amira Khelif', photo: '/dog1.jpg', date: 'January 2025',  review: 'Wonderful vet, my dog loves coming here. Highly recommend.',                   rating: 4 },
-]
+
 
 const DEFAULT_AVATAR = '/vet-default.jpg'
 
@@ -69,19 +65,29 @@ const ActivityIcon = ({ type }) => {
   )
 }
 
-const TestimonialCard = ({ image, name, date, review, rating }) => (
+const TestimonialCard = ({ review: r }) => (
   <div style={{ backgroundColor: '#A3B18A', borderRadius: '16px', padding: '20px', boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-      <img src={image} alt={name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }} />
+      <img
+        src={r.reviewer?.image || DEFAULT_AVATAR}  
+        alt={r.reviewer?.name || 'Reviewer'}
+        style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }}
+      />
       <div>
-        <p style={{ margin: 0, fontWeight: '700', fontSize: '14px', color: '#2d3a2e' }}>{name}</p>
-        <p style={{ margin: 0, fontSize: '12px', color: '#5a6a5c' }}>{date}</p>
+        <p style={{ margin: 0, fontWeight: '700', fontSize: '14px', color: '#2d3a2e' }}>
+          {r.reviewer?.name || 'Anonymous'}
+        </p>
+        <p style={{ margin: 0, fontSize: '12px', color: '#5a6a5c' }}>
+          {r.createdAt
+            ? new Date(r.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+            : ''}
+        </p>
       </div>
     </div>
-    <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#3a4a3c', lineHeight: '1.6' }}>"{review}"</p>
+    <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#3a4a3c', lineHeight: '1.6' }}>"{r.comment}"</p>
     <div style={{ display: 'flex', gap: '2px' }}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <span key={i} style={{ color: i < rating ? '#588157' : '#ccc', fontSize: '15px' }}>★</span>
+        <span key={i} style={{ color: i < r.rating ? '#588157' : '#ccc', fontSize: '15px' }}>★</span>
       ))}
     </div>
   </div>
@@ -203,9 +209,11 @@ useEffect(() => {
         if (data.success) setVet(data.data)
 
         // Fetch reviews for this vet
-        // TODO: reviews system not built yet on backend
+        // TODO: reviews system not built yet on backend  DONE YA 7ABIBI BY MAHDI
         // GET /api/veterinarians/:id/reviews
-        setReviews(MOCK_REVIEWS)
+         const reviewsRes = await fetch(`http://localhost:3000/api/veterinarians/${id}/reviews`)
+        const reviewsData = await reviewsRes.json()
+        if (reviewsData.success) setReviews(reviewsData.data)
 
       } else {
         // ── OWN PROFILE VIEW ──
@@ -237,8 +245,13 @@ useEffect(() => {
         // TODO: fetch real patients count
         // GET /api/veterinarians/:id/patients
 
-        setReviews(MOCK_REVIEWS)
-      }
+        const reviewsRes = await fetch(
+        `http://localhost:3000/api/veterinarians/${savedUser.id}/reviews`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      const reviewsData = await reviewsRes.json()
+      if (reviewsData.success) setReviews(reviewsData.data)
+    }
     } catch (err) {
       console.error('Failed to load vet profile:', err)
     } finally {
@@ -266,27 +279,52 @@ const handleSubmitReview = async () => {
   // ── SECURITY: must be logged in to review ──
   if (!token) {
     navigate('/login')
+    setSubmitting(false)
+    return
+  }
+
+  // can't review your own profile
+  if (isOwnProfile) {
+    setSubmitting(false)
     return
   }
 
   try {
-    // TODO: reviews not built yet on backend
-    // POST /api/veterinarians/:id/reviews { rating: selectedRating, comment }
-    // For now — optimistic UI update
-    setReviews(prev => [{
-      id: Date.now(),
-      name: 'You',
-      photo: DEFAULT_AVATAR,
-      date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-      review: comment.trim(),
-      rating: selectedRating
-    }, ...prev])
-    setComment('')
-    setSelectedRating(0)
+    const res = await fetch(`http://localhost:3000/api/veterinarians/${id}/reviews`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ rating: selectedRating, comment }),
+    })
+
+    const data = await res.json()
+
+    if (res.status === 401) {
+      // token expired
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      navigate('/login')
+      return
+    }
+
+    if (res.status === 400 && data.message?.includes('already reviewed')) {
+      // user already reviewed this vet 
+      alert('You have already reviewed this veterinarian.')
+      return
+    }
+
+    if (res.ok && data.success) {
+      setReviews((prev) => [data.data, ...prev])
+      setComment('')
+      setSelectedRating(0)
+    }
+
   } catch (err) {
     console.error('Failed to submit review:', err)
   } finally {
-    setSubmitting(false)
+    setSubmitting(false)  
   }
 }
 
@@ -522,7 +560,7 @@ const handleAdminConfirm = async (action) => {
               <div style={{ ...cardStyle, padding: '24px' }}>
                 <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '600', color: '#2d3a2e' }}>Reviews ({reviews.length})</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {reviews.map(r => <TestimonialCard key={r.id} image={r.photo} name={r.name} date={r.date} review={r.review} rating={r.rating} />)}
+                  {reviews.map( r => <TestimonialCard key={r._id} review={r} />)}
                 </div>
               </div>
             </div>
