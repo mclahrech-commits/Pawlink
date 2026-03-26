@@ -22,7 +22,7 @@ const SignUp = () => {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
-  // ✅ FIX 1: replaced alert() with a proper success message state
+  //  replaced alert() with a proper success message state
   const [successMessage, setSuccessMessage] = useState(null)
 
   useEffect(() => {
@@ -46,7 +46,6 @@ const SignUp = () => {
       const result = await response.json()
 
       if (response.ok) {
-        // ✅ FIX 1: show inline success banner instead of alert()
         setSuccessMessage(result.message)
         setTimeout(() => {
           window.location.href = '/login'
@@ -55,7 +54,6 @@ const SignUp = () => {
         setSubmitError(result.message)
       }
     } catch (_error) {
-      // ✅ FIX 2: renamed error → _error (was flagged as unused by ESLint)
       setSubmitError('Something went wrong. Please try again.')
     } finally {
       setSubmitting(false)
@@ -100,7 +98,6 @@ const SignUp = () => {
           <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex', justifyContent: 'center' }}>Create an account</h1>
           <p style={{ textAlign: 'center', marginTop: '0px', color: '#666', fontSize: '14px' }}>
             Already have an account?{' '}
-            {/* ✅ FIX 3: href was '/Login' — fixed casing to '/login' to match router */}
             <a href='/login'
               onMouseEnter={e => { e.currentTarget.style.color = '#2d4431'; e.currentTarget.style.textDecoration = 'underline' }}
               onMouseLeave={e => { e.currentTarget.style.color = '#3A5A40'; e.currentTarget.style.textDecoration = 'none' }}
@@ -152,7 +149,7 @@ const SignUp = () => {
               {errors.role && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.role.message}</p>}
             </div>
 
-            {/* ✅ FIX 1: success banner (green) replaces the old alert() */}
+            {/* success banner (green) replaces the old alert() */}
             {successMessage && (
               <p style={{ color: '#3A5A40', fontSize: '13px', textAlign: 'center', margin: '0 0 12px 0', backgroundColor: '#f0fff4', padding: '8px 12px', borderRadius: '8px', border: '1px solid #b7ebc8' }}>
                 {successMessage}

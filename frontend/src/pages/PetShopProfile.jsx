@@ -4,6 +4,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Pencil, Share2, PawPrint, Package, BarChart2, Star, ChevronRight, ShieldCheck, Check, CheckCircle, XCircle, MapPin, Calendar, Send, Flag, ShieldAlert, AlertTriangle, Trash2, Ban, X } from 'lucide-react'
 import { useUser } from '../components/UserContext'
 import '@fontsource/manrope'
+import { getImageUrl } from '../utils/getImageUrl'
+
 
 const MOCK_SHOP = {
   name: 'Pawlink Pet Shop', role: 'PetShop',
@@ -47,7 +49,7 @@ const formatVisits = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString
 const TestimonialCard = ({ image, name, date, review, rating }) => (
   <div style={{ backgroundColor: '#A3B18A', borderRadius: '16px', padding: '20px', boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-      <img src={image} alt={name} style={{ width: '46px', height: '46px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }} />
+      <img src={getImageUrl(image)} alt={name} style={{ width: '46px', height: '46px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }} />
       <div>
         <p style={{ margin: 0, fontWeight: '700', fontSize: '14px', color: '#2d3a2e' }}>{name}</p>
         <p style={{ margin: 0, fontSize: '12px', color: '#5a6a5c' }}>{date}</p>
@@ -234,7 +236,7 @@ const PetShopProfile = () => {
             <div style={{ ...glassStyle, padding: '28px 20px', textAlign: 'center', animation: 'fadeUp 0.5s ease forwards', opacity: 0 }}>
               <div style={{ position: 'relative', width: '90px', height: '90px', margin: '0 auto 16px' }}>
                 <div style={{ width: '90px', height: '90px', borderRadius: '50%', overflow: 'hidden', border: '3px solid rgba(255,255,255,0.6)' }}>
-                  <img src={shop.profilePhoto || DEFAULT_AVATAR} alt='shop' style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={getImageUrl(shop.profilePhoto || DEFAULT_AVATAR)} alt='shop' style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <div style={{ position: 'absolute', bottom: '2px', right: '2px', width: '22px', height: '22px', backgroundColor: '#3A5A40', borderRadius: '50%', border: '2px solid white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <ShieldCheck size={12} color='white' />
@@ -297,7 +299,7 @@ const PetShopProfile = () => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               {[
                 { href: '/pets', icon: <PawPrint size={18} color='#3A5A40' />, title: 'Available Pets', desc: '14 furry friends waiting for their new families and forever homes.', delay: '0.1s',
-                  footer: <div style={{ display: 'flex', alignItems: 'center' }}>{MOCK_PETS.slice(0,3).map((p,i) => <img key={p.id} src={p.image} alt='' style={{ width:'28px', height:'28px', borderRadius:'50%', objectFit:'cover', border:'2px solid white', marginLeft: i>0?'-8px':0 }} />)}<span style={{ marginLeft:'8px', fontSize:'12px', color:'#3A5A40', fontWeight:'600' }}>+11</span></div> },
+                  footer: <div style={{ display: 'flex', alignItems: 'center' }}>{MOCK_PETS.slice(0,3).map((p,i) => <img key={p.id} src={getImageUrl(p.image)} alt='' style={{ width:'28px', height:'28px', borderRadius:'50%', objectFit:'cover', border:'2px solid white', marginLeft: i>0?'-8px':0 }} />)}<span style={{ marginLeft:'8px', fontSize:'12px', color:'#3A5A40', fontWeight:'600' }}>+11</span></div> },
                 { href: '/shop', icon: <Package size={18} color='#3A5A40' />, title: 'Products Listed', desc: 'Manage 142 organic treats, sustainable toys, and premium accessories.', delay: '0.2s',
                   footer: <div style={{ display:'flex', gap:'6px', flexWrap:'wrap' }}>{['Food','Toys','Grooming'].map(tag => <span key={tag} style={{ fontSize:'10px', fontWeight:'600', padding:'3px 8px', borderRadius:'6px', backgroundColor:'rgba(58,90,64,0.12)', color:'#3A5A40', textTransform:'uppercase', letterSpacing:'0.5px' }}>{tag}</span>)}</div> },
               ].map(card => (
@@ -341,7 +343,7 @@ const PetShopProfile = () => {
                     {order.isAdoption && order.status === 'Pending' && order.requester && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px 12px', borderTop: '1px solid rgba(0,0,0,0.06)', gap: '12px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <img src={order.requester.photo} alt={order.requester.name} style={{ width:'36px', height:'36px', borderRadius:'50%', objectFit:'cover', border:'2px solid white', flexShrink:0 }} />
+                          <img src={getImageUrl(order.requester.photo)} alt={order.requester.name} style={{ width:'36px', height:'36px', borderRadius:'50%', objectFit:'cover', border:'2px solid white', flexShrink:0 }} />
                           <div>
                             <a href={`/profile/${order.requester.id}`} style={{ fontSize:'13px', fontWeight:'600', color:'#3A5A40', textDecoration:'none', display:'block' }}
                               onMouseEnter={e => e.currentTarget.style.textDecoration='underline'}

@@ -3,6 +3,8 @@ import { Link, useParams, useNavigate } from 'react-router-dom'
 import '@fontsource/inter'
 import { Pencil, MapPin, Calendar, Heart, ShieldCheck, ShoppingBag, Bookmark, PawPrint, ChevronRight, Plus, Clock, Scissors, Stethoscope, X, UserX, Send, Flag, ShieldAlert, AlertTriangle, Trash2, Ban } from 'lucide-react'
 import { useUser } from '../components/UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
+
 
 const yearJoined = (dateString) => {
   if (!dateString) return 'N/A'
@@ -363,7 +365,7 @@ const handleAdminConfirm = async (action) => {
       <div style={{ minHeight:'318px', maxWidth:'1120px', boxShadow:'0 8px 30px rgba(0,0,0,0.25)', backgroundColor:'#F5F2EC', borderRadius:'16px', border:'1px solid #E0DDD6', padding:'24px', marginBottom:'24px', display:'flex', alignItems:'center', gap:'24px', animation:'fadeUp 0.5s ease forwards', animationDelay:'0s', opacity:0 }}>
         <div style={{ position:'relative', width:'90px', height:'90px', flexShrink:0 }}>
           <div style={{ width:'90px', height:'90px', borderRadius:'50%', backgroundColor:'#DAD7CD', border:'3px solid white', overflow:'hidden' }}>
-            <img src={user.image || user.profilePhoto || '/default-avatar.jpg'} alt='profile'
+            <img src={getImageUrl(user.image || user.profilePhoto) || '/default-avatar.jpg'} alt='profile'
               onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
               onMouseLeave={e => e.currentTarget.style.opacity = '1'}
               style={{ width:'100%', height:'100%', objectFit:'cover', transition:'opacity 0.2s' }} />
@@ -437,7 +439,7 @@ const handleAdminConfirm = async (action) => {
               <div style={{ display:'flex', flexDirection:'column', gap:'10px' }}>
                 {pets.map(pet => (
                   <div key={pet.id} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px' }}>
-                    <img src={pet.image} alt={pet.name} style={{ width:'44px', height:'44px', borderRadius:'50%', objectFit:'cover', flexShrink:0, border:'2px solid white' }} />
+                    <img src={getImageUrl(pet.image)} alt={pet.name} style={{ width:'44px', height:'44px', borderRadius:'50%', objectFit:'cover', flexShrink:0, border:'2px solid white' }} />
                     <div style={{ flex:1 }}>
                       <p style={{ margin:0, fontWeight:'600', fontSize:'13px', color:'#3A5A40' }}>{pet.name}</p>
                       <p style={{ margin:0, fontSize:'11px', color:'#888' }}>{pet.breed} • {pet.age}</p>
@@ -500,7 +502,7 @@ const handleAdminConfirm = async (action) => {
   <div key={order._id} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px' }}>
     {/* Show first product image or fallback */}
     <img 
-      src={order.products[0]?.product?.image || '/dogfood.jpg'} 
+      src={getImageUrl(order.products[0]?.product?.image) || '/dogfood.jpg'}
       alt='order' 
       style={{ width:'40px', height:'40px', borderRadius:'8px', objectFit:'cover', flexShrink:0 }} 
     />
@@ -542,7 +544,7 @@ const handleAdminConfirm = async (action) => {
                         <button onClick={() => removeFromWishlist(item.product?._id || item._id ||item.id)} style={{ position:'absolute', top:'6px', right:'6px', width:'20px', height:'20px', borderRadius:'50%', backgroundColor:'rgba(0,0,0,0.3)', border:'none', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1 }}>
                           <X size={10} color='white' />
                         </button>
-                        <img src={item.product?.image || item.image} alt={item.product?.name || item.name} style={{ width:'100%', height:'100px', objectFit:'cover' }} />
+                        <img src={getImageUrl(item.product?.image || item.image)} alt={item.product?.name || item.name} style={{ width:'100%', height:'100px', objectFit:'cover' }} />
                         <div style={{ padding:'8px 10px' }}>
                           <p style={{ margin:0, fontSize:'12px', fontWeight:'600', color:'#3A5A40' }}>{item.product?.name || item.name}</p>
                           <p style={{ margin:0, fontSize:'12px', color:'#588157', fontWeight:'bold' }}>{(item.product?.price || item.price || 0).toLocaleString()} DA</p>

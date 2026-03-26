@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import '@fontsource/inter'
 import { Bell, X, CheckCircle, Clock, XCircle } from 'lucide-react'
 import { useUser } from '../components/UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
 
 const timeAgo = (dateString) => {
   const now = new Date()
@@ -144,7 +145,7 @@ const Navbar = () => {
               {/* Avatar — links to correct profile based on role */}
               <Link to={profileRoute(user.role)} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <img
-                  src={user.image || '/default-avatar.jpg'}
+                  src={getImageUrl(user.image) || '/default-avatar.jpg'}
                   alt={getDisplayName(user)}
                   onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
                   onMouseLeave={e => e.currentTarget.style.opacity = '1'}

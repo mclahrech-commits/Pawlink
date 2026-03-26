@@ -4,6 +4,7 @@ import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Sa
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from "../components/UserContext";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const cardStyle = {
   backgroundColor: 'rgba(255,255,255,0.75)',
@@ -38,11 +39,16 @@ const EditProfile = () => {
   const { user, updateUser, logout } = useUser()
   const navigate = useNavigate()
 
-  useEffect(() => {
-    if (!user && !localStorage.getItem("token")) {
+useEffect(() => {
+  if (!user) {
+    const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+    if (storedUser) {
+      updateUser(storedUser);
+    } else if (!localStorage.getItem("token")) {
       navigate("/login");
     }
-  }, [user , navigate]);
+  }
+}, [user, navigate, updateUser]);
 
   const [form, setForm] = useState({
     displayName: "",
@@ -60,8 +66,15 @@ const EditProfile = () => {
   const idRef = useRef();
 
   const userId = user?._id || user?.id
-  useEffect(() => {
-    if (!user) return;
+useEffect(() => {
+  // Redirect to login if user is not available
+  if (!user && !localStorage.getItem("token")) {
+    navigate("/login");
+    return;
+  }
+
+  // Update form values when context changes
+  if (user) {
     setForm({
       displayName: user.name || "",
       location: user.location || user.address || "",
@@ -69,7 +82,8 @@ const EditProfile = () => {
       bio: user.bio || "",
     });
     setPhoto(user.image || null);
-  }, [user , userId]);
+  }
+}, [user, navigate]); // reacts to user changes in context
 
   const handleChange = (field) => (e) => setForm(prev => ({ ...prev, [field]: e.target.value }))
 
@@ -78,82 +92,91 @@ const EditProfile = () => {
     if (file) setPhoto(URL.createObjectURL(file))
   }
 
-  const handleSave = async () => {
-    setError("")
-    const token = localStorage.getItem('token')
-    const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
-    // MongoDB uses _id, localStorage may store either
-    const userId = savedUser?._id || savedUser?.id
-    if (!token || !userId) return
+const handleSave = async () => {
+  setError("");
+  const token = localStorage.getItem("token");
+  const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const userId = savedUser?._id || savedUser?.id;
+  if (!token || !userId) return;
 
-    const name = form.displayName.trim()
+  const name = form.displayName.trim();
 
-    const payload = {
-      name,
-      bio: form.bio,
-    }
+  // Prepare payload
+  const payload = {
+    name,
+    bio: form.bio,
+  };
 
-    if (user.role === 'veterinarian') {
-      payload.specialty = form.jobTitle
-      payload.address   = form.location
-    } else if (user.role === 'petshop') {
-      payload.shopName = form.jobTitle
-      payload.address  = form.location
-    } else {
-      payload.location = form.location
-    }
-
-    const endpoints = {
-      veterinarian: `http://localhost:3000/api/veterinarians/${userId}`,
-      petshop:      `http://localhost:3000/api/petshops/${userId}`,
-      user:         `http://localhost:3000/api/users/${userId}`,
-    }
-    const endpoint = endpoints[user.role] || endpoints.user
-
-    try {
-      const res = await fetch(endpoint, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      })
-
-      if (res.status === 401) {
-        logout()
-        navigate('/login')
-        return
-      }
-
-      if (res.status === 403) {
-        setError('Permission denied — you can only edit your own profile.')
-        return
-      }
-
-      const data = await res.json()
-
-      if (data.success) {
-        const updated = data.data || {}
-        updateUser({
-          name: updated.name || payload.name,
-          bio: updated.bio || payload.bio,
-          location: updated.location || form.location,
-          address: updated.address || form.location,
-          specialty: updated.specialty || form.jobTitle,
-          shopName: updated.shopName || form.jobTitle,
-        })
-        setSaved(true)
-        setTimeout(() => setSaved(false), 2500)
-      } else {
-        setError(data.message || "Save failed. Please try again.")
-      }
-
-    } catch (err) {
-      console.error("Failed to save profile:", err)
-      setError("Network error — could not reach the server.")
-    }
+  if (user.role === "veterinarian") {
+    payload.specialty = form.jobTitle;
+    payload.address   = form.location;
+  } else if (user.role === "petshop") {
+    payload.shopName = form.jobTitle;
+    payload.address  = form.location;
+  } else {
+    payload.location = form.location;
   }
+
+  // Determine endpoint
+  const endpoints = {
+    veterinarian: `http://localhost:3000/api/veterinarians/${userId}`,
+    petshop:      `http://localhost:3000/api/petshops/${userId}`,
+    user:         `http://localhost:3000/api/users/${userId}`,
+  };
+  const endpoint = endpoints[user.role] || endpoints.user;
+
+  try {
+    // Use FormData if there's a photo or ID file
+    const formData = new FormData();
+    Object.keys(payload).forEach(key => formData.append(key, payload[key]));
+    if (photoRef.current?.files[0]) formData.append("image", photoRef.current.files[0]);
+    if (idRef.current?.files[0]) formData.append("idFile", idRef.current.files[0]);
+
+    const res = await fetch(endpoint, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    if (res.status === 401) {
+      logout();
+      navigate("/login");
+      return;
+    }
+
+    if (res.status === 403) {
+      setError("Permission denied — you can only edit your own profile.");
+      return;
+    }
+
+    const data = await res.json();
+
+    if (data.success) {
+      const updated = data.data || {};
+
+      updateUser({
+        name: updated.name || payload.name,
+        bio: updated.bio || payload.bio,
+        location: updated.location || form.location,
+        address: updated.address || form.location,
+        specialty: updated.specialty || form.jobTitle,
+        shopName: updated.shopName || form.jobTitle,
+        image: updated.image || user.image, // keep new uploaded photo
+      });
+
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } else {
+      setError(data.message || "Save failed. Please try again.");
+    }
+
+  } catch (err) {
+    console.error("Failed to save profile:", err);
+    setError("Network error — could not reach the server.");
+  }
+};
 
   const handleLogout = () => {
     logout()
@@ -184,11 +207,7 @@ const EditProfile = () => {
     )
   }
 
-  const avatarSrc = photo
-    ? photo.startsWith("blob:")
-      ? photo
-      : `http://localhost:3000/${photo}`
-    : null
+const avatarSrc = getImageUrl(photo);
 
   return (
     <div style={{

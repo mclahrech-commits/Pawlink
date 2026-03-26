@@ -32,8 +32,34 @@ const LoginPage = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // ✅ FIX 1: moved useNavigate() above onSubmit so it's declared before use
   const navigate = useNavigate();
+
+useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get("token");
+
+  if (token) {
+    // Save token
+    localStorage.setItem("token", token);
+
+    // Fetch user data (optional but improves UX)
+    fetch("http://localhost:3000/api/auth/me", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          localStorage.setItem("user", JSON.stringify(data.user));
+        }
+      })
+      .finally(() => {
+        // Redirect to home
+        window.location.href = "/";
+      });
+  }
+}, []);
 
   const onSubmit = async (data) => {
     setSubmitting(true);
@@ -81,7 +107,7 @@ const LoginPage = () => {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [navigate]); // ✅ FIX 3: added navigate to dependency array (exhaustive-deps warning)
+  }, [navigate]); 
 
   const socialButtonStyle = {
     display: "flex",
