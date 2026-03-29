@@ -15,6 +15,8 @@ require("./models/Veterinarian.model");
 require("./models/petShop.model");
 require("./models/admin.model");
 
+const multer = require("multer");
+
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const animalRoutes = require("./routes/animal.routes");
@@ -22,6 +24,9 @@ const petShopRoutes = require("./routes/petShop.routes");
 const veterinarianRoutes = require("./routes/veterinarian.routes");
 const adoptionRequestRoutes = require("./routes/adoptionRequest.routes");
 const adminRoutes = require("./routes/admin.routes");
+const postRoutes = require("./routes/post.routes");
+const productRoutes = require("./routes/product.routes");
+const orderRoutes = require("./routes/order.routes");
 
 const app = express();
 
@@ -45,6 +50,28 @@ app.use("/api/petshops", petShopRoutes);
 app.use("/api/veterinarians", veterinarianRoutes);
 app.use("/api/adoption-requests", adoptionRequestRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/posts", postRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
+
+
+// Multer specific error handler
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res
+        .status(400)
+        .json({ success: false, message: "File too large — max 5MB" });
+    }
+    if (err.code === "LIMIT_FILE_COUNT") {
+      return res
+        .status(400)
+        .json({ success: false, message: "Too many files — max 5" });
+    }
+    return res.status(400).json({ success: false, message: err.message });
+  }
+  next(err);
+});
 
 app.use((err, req, res, next) => {
   console.error(err.stack);

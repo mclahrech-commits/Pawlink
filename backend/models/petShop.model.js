@@ -39,11 +39,7 @@ const petShopSchema = new mongoose.Schema({
   ],
 });
 
-petShopSchema.methods.approveAdoptionRequest = function () {};
-petShopSchema.methods.rejectAdoptionRequest = function () {};
-petShopSchema.methods.publishListing = function () {};
-petShopSchema.methods.manageListings = function () {};
-petShopSchema.methods.addProduct = function () {};
+
 
 const PetShop = User.discriminator("petshop", petShopSchema);
 

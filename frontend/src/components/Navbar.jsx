@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import '@fontsource/inter'
 import { Bell, X, CheckCircle, Clock, XCircle } from 'lucide-react'
 import { useUser } from '../components/UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
 
 const timeAgo = (dateString) => {
   const now = new Date()
@@ -29,11 +30,11 @@ const notifIcon = (type) => {
   return <Bell size={16} color='#588157' />
 }
 
-// Route based on role
+ // fixed it to match the db
 const profileRoute = (role) => {
-  if (role === 'Vet')     return '/vet/profile'
-  if (role === 'PetShop') return '/petshop/profile'
-  if (role === 'Admin')   return '/admin'
+  if (role === 'veterinarian') return '/vet/profile'
+  if (role === 'petshop')      return '/petshop/profile'
+  if (role === 'admin')        return '/admin'
   return '/profile'
 }
 
@@ -144,7 +145,7 @@ const Navbar = () => {
               {/* Avatar — links to correct profile based on role */}
               <Link to={profileRoute(user.role)} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <img
-                  src={user.profilePhoto || '/default-avatar.jpg'}
+                  src={getImageUrl(user.image) || '/default-avatar.jpg'}
                   alt={getDisplayName(user)}
                   onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
                   onMouseLeave={e => e.currentTarget.style.opacity = '1'}

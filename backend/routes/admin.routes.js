@@ -3,8 +3,10 @@ const router = express.Router();
 const adminController = require("../controllers/admin.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
+const productController = require("../controllers/product.controllers");
 
 const adminOnly = [auth, role("admin")];
+router.post("/login", adminController.adminLogin);
 
 // USERS
 router.get("/users", ...adminOnly, adminController.getAllUsers);
@@ -13,6 +15,7 @@ router.put("/users/:id/ban", ...adminOnly, adminController.banUser);
 router.put("/users/:id/unban", ...adminOnly, adminController.unbanUser);
 router.put("/users/:id/role", ...adminOnly, adminController.updateUserRole);
 router.delete("/users/:id", ...adminOnly, adminController.deleteUser);
+router.post("/users/:id/warn", ...adminOnly, adminController.warnUser);
 
 // LISTINGS
 router.get("/listings", ...adminOnly, adminController.getAllListings);
@@ -21,6 +24,9 @@ router.get(
   ...adminOnly,
   adminController.getPendingListings,
 );
+
+router.get("/products", ...adminOnly, productController.getAdminProducts);
+
 router.put(
   "/listings/:id/approve",
   ...adminOnly,

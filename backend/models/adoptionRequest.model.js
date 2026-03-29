@@ -25,6 +25,7 @@ const adoptionRequestSchema = new mongoose.Schema(
     message: {
       type: String,
       trim: true,
+      maxlength: [500, "Message cannot exceed 500 characters"],
     },
     rejectionReason: {
       type: String,

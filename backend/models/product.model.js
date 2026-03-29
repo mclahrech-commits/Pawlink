@@ -27,7 +27,12 @@ const productSchema = new mongoose.Schema(
       default: 0,
     },
     image: {
+      type: [String],
+    },
+    category: {
       type: String,
+      enum: ["food", "toys", "accessories", "medicine", "grooming", "other"],
+      default: "other",
     },
   },
   { timestamps: true },

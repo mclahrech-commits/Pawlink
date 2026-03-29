@@ -20,6 +20,7 @@ import AdoptPage from './pages/AdoptPage'
 import ShopPage from './pages/ShopPage'
 import ProductPage from './pages/ProductPage'
 import CheckoutPage from './pages/CheckoutPage'
+import OAuthSuccessPage from "./pages/OAuthSuccessPage"; // new path check it
 
 const App = () => {
   return (
@@ -49,6 +50,9 @@ const App = () => {
             <Route path='/vet/patients' element={<VetPatients />} />
             <Route path='/vet/:id'      element={<VetProfile />} />
           </Route>
+
+            {/* Google auth routes */}
+            <Route path="/oauth-success" element={<OAuthSuccessPage />} />
 
           {/* Pages WITHOUT navbar and footer */}
           <Route path='/login'    element={<LoginPage />} />

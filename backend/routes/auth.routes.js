@@ -3,11 +3,13 @@ const passport = require("passport");
 const jwt = require("jsonwebtoken");
 
 const ctrl = require("../controllers/auth.controllers");
-const upload = require("../middlewares/upload.middleware");
+const createUploader = require("../middlewares/upload.middleware");
 const authMiddleware = require("../middlewares/auth.middleware");
 
+const uploadUser = createUploader("users");
+
 // Public routes
-router.post("/register", upload.array("photo", 5), ctrl.register);
+router.post("/register", uploadUser.array("photo", 5), ctrl.register);
 router.post("/login", ctrl.login);
 router.get("/verify/:token", ctrl.verifyEmail);
 

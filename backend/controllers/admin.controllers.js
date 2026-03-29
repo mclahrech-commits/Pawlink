@@ -1,8 +1,63 @@
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const User = require("../models/user.model");
-const Animal = require("../models/animal.model");
+const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
+
+// ADMIN LOGIN
+const adminLogin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Email and password are required" });
+    }
+
+    const admin = await User.findOne({ email }).select("+password");
+    if (!admin) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
+
+    // ── SECURITY: must be admin role ──
+    if (admin.role !== "admin") {
+      return res
+        .status(403)
+        .json({ success: false, message: "Access denied — not an admin" });
+    }
+
+    // ── SECURITY: check password ──
+    const isMatch = await bcrypt.compare(password, admin.password);
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
+
+    const token = jwt.sign(
+      { id: admin._id, role: admin.role },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE },
+    );
+
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 // USERS
 const getAllUsers = async (req, res) => {
@@ -63,6 +118,38 @@ const unbanUser = async (req, res) => {
   }
 };
 
+// WARN USER
+const warnUser = async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Warning message is required" });
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+
+    user.warnings = user.warnings || [];
+    user.warnings.push({
+      message,
+      issuedBy: req.user.id,
+      issuedAt: new Date(),
+    });
+    await user.save();
+
+    res
+      .status(200)
+      .json({ success: true, message: "Warning sent successfully" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
@@ -72,7 +159,7 @@ const updateUserRole = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { role },
-      { new: true },
+      { new: true , strict: false }, // strict: false allows updating the discriminator key
     ).select("-password");
     if (!user)
       return res
@@ -100,7 +187,7 @@ const deleteUser = async (req, res) => {
 // LISTINGS
 const getAllListings = async (req, res) => {
   try {
-    const { status } = req.query; // optional ?status=pending/approved/rejected
+    const { status } = req.query; 
     const filter = status ? { listingStatus: status } : {};
     const animals = await Animal.find(filter).populate("owner", "name email");
     res.status(200).json({ success: true, data: animals });
@@ -111,7 +198,7 @@ const getAllListings = async (req, res) => {
 
 const getPendingListings = async (req, res) => {
   try {
-    // Now clearly filters by pending status only
+    // filters by pending status only
     const animals = await Animal.find({ listingStatus: "pending" }).populate(
       "owner",
       "name email",
@@ -312,9 +399,17 @@ const getAnalytics = async (req, res) => {
       status: "approved",
     });
     const totalVets = await Veterinarian.countDocuments();
+    const totalPetShops = await PetShop.countDocuments();
+
     res.status(200).json({
       success: true,
-      data: { totalUsers, totalAnimals, totalAdoptions, totalVets },
+      data: {
+        totalUsers,
+        totalAnimals,
+        totalAdoptions,
+        totalVets,
+        totalPetShops,
+      },
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -396,6 +491,7 @@ const getUserStats = async (req, res) => {
 };
 
 module.exports = {
+  adminLogin,
   getAllUsers,
   getUserById,
   banUser,
@@ -419,5 +515,6 @@ module.exports = {
   getPendingPetShops,
   approvePetShop,
   rejectPetShop,
-  getPetShopStats
+  getPetShopStats,
+  warnUser,
 };
