@@ -5,15 +5,12 @@ import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import CartDrawer from '../components/CartDrawer'
-
+//my work
+import { fetchProductById } from '../utils/products'
+import { getImageUrl } from '../utils/getImageUrl'
+//
 // TODO: replace with GET /api/products/:id
-const MOCK_PRODUCTS = {
-  1:  { id: 1,  name: 'Premium Salmon Kibble',    price: 2800, discount: 15, tag: 'Food',       species: ['Dog','Cat'],  rating: 4.8, reviews: 124, image: '/dogfood.jpg',       description: 'High-protein salmon recipe for shiny coat and healthy joints.', details: 'Made from wild-caught Atlantic salmon. No artificial preservatives, colors or flavors. Rich in Omega-3 and Omega-6 fatty acids for a healthy, shiny coat. Suitable for adult dogs and cats. Available in 2kg, 5kg and 10kg bags.', shop: { id: '1', name: 'Pawlink Pet Shop' } },
-  2:  { id: 2,  name: 'Squeaky Plush Elephant',   price: 950,  discount: 0,  tag: 'Toys',       species: ['Dog'],        rating: 4.5, reviews: 87,  image: '/toys.jpg',           description: 'Super soft plush toy with a squeaker inside. Hours of fun.', details: 'Made from pet-safe materials. Double-stitched seams for durability. Interior squeaker keeps dogs engaged. Machine washable. Suitable for small to medium dogs.', shop: { id: '1', name: 'Pawlink Pet Shop' } },
-  3:  { id: 3,  name: 'Self-Cleaning Litter Box', price: 6500, discount: 10, tag: 'Essentials',  species: ['Cat'],        rating: 4.7, reviews: 203, image: '/litterbox.jpg',      description: 'Automatic rake system keeps the box clean after every use.', details: 'Automatic raking mechanism triggers 20 minutes after use. Carbon filter controls odors. Compatible with clumping litter only. Easy-clean removable tray. Quiet motor under 40dB.', shop: { id: '1', name: 'Pawlink Pet Shop' } },
-  5:  { id: 5,  name: 'Vitamin & Probiotic Mix',  price: 1799, discount: 20, tag: 'Health',      species: ['Dog','Cat'],  rating: 4.9, reviews: 312, image: '/vitamins.jpg',       description: 'Daily supplement for digestion, immunity and coat health.', details: 'Veterinarian formulated. Contains Lactobacillus, Vitamin E, Biotin and Zinc. Sprinkle over food once daily. 90-day supply per container. Suitable for pets over 6 months.', shop: { id: '1', name: 'Pawlink Pet Shop' } },
-  7:  { id: 7,  name: 'Orthopedic Dog Bed',       price: 8000, discount: 5,  tag: 'Essentials',  species: ['Dog'],        rating: 4.8, reviews: 178, image: '/carrier.jpg',        description: 'Memory foam base with waterproof cover. Joint-support design.', details: '4-inch memory foam base with orthopedic support. Removable, machine-washable cover. Non-slip bottom. Waterproof inner liner. Available in S/M/L/XL.', shop: { id: '1', name: 'Pawlink Pet Shop' } },
-}
+
 
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
@@ -205,7 +202,23 @@ const ProductPage = () => {
   const { addToCart, setCartOpen } = useUser()
   const { id } = useParams()
   const navigate = useNavigate()
-  const product = MOCK_PRODUCTS[id]
+  // ✅ ADD THIS
+const [product, setProduct] = useState(null)
+const [loading, setLoading] = useState(true)
+
+useEffect(() => {
+  const load = async () => {
+    try {
+      const data = await fetchProductById(id)
+      setProduct(data)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+  load()
+}, [id])
 
   const [qty, setQty] = useState(1)
   const [form, setForm] = useState({
@@ -215,15 +228,51 @@ const ProductPage = () => {
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
 
-  if (!product) return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
-      <div style={{ textAlign: 'center' }}>
-        <p style={{ fontSize: '40px' }}>🛍️</p>
-        <p style={{ color: '#888' }}>Product not found.</p>
-        <Link to='/shop' style={{ color: '#3A5A40', fontWeight: '700' }}>Back to Shop</Link>
-      </div>
+   const placeOrder = async () => {
+    try {
+      const token = localStorage.getItem("token")
+      if (!token) { navigate('/login'); return }
+      await fetch("http://localhost:3000/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ productId: product._id, quantity: qty })
+      })
+      const res = await fetch("http://localhost:3000/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          shippingAddress: form.delivery === 'home'
+            ? `${form.address}, ${form.wilaya}`
+            : `Desk pickup - ${form.wilaya}`
+        })
+      })
+      const data = await res.json()
+      if (data.success) {
+        setSubmitted(true)
+      } else {
+        alert(data.message)
+      }
+    } catch (err) {
+      console.error(err)
+      alert("Something went wrong!")
+    }
+  }
+ // ✅ NEW
+if (loading) return (
+  <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
+    <p style={{ color: '#888', fontSize: '15px' }}>Loading product...</p>
+  </div>
+)
+
+if (!product) return (
+  <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
+    <div style={{ textAlign: 'center' }}>
+      <p style={{ fontSize: '40px' }}>🛍️</p>
+      <p style={{ color: '#888' }}>Product not found.</p>
+      <Link to='/shop' style={{ color: '#3A5A40', fontWeight: '700' }}>Back to Shop</Link>
     </div>
-  )
+  </div>
+)
 
   const fp = finalPrice(product.price, product.discount)
   const hasDiscount = product.discount > 0
@@ -241,7 +290,7 @@ const ProductPage = () => {
     return Object.keys(e).length === 0
   }
 
-  const handleBuy = () => {
+  const handleBuy = async () => {
     if (!validate()) return
     if (form.payment === 'card') {
       setShowCardModal(true)
@@ -250,20 +299,6 @@ const ProductPage = () => {
     }
   }
 
-  const placeOrder = () => {
-    // TODO: POST /api/orders {
-    //   productId: product.id, productName: product.name,
-    //   shopId: product.shop.id, qty, total,
-    //   customerName: form.name, phone: form.phone,
-    //   wilaya: form.wilaya, delivery: form.delivery,
-    //   address: form.address, payment: form.payment
-    // }
-    // TODO: POST /api/notifications/shop/:shopId {
-    //   type: 'new_order', message: `New order: ${qty}x ${product.name} from ${form.name}`,
-    //   details: { ...form, qty, total }
-    // }
-    setSubmitted(true)
-  }
 
   if (submitted) return (
     <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif', padding: '40px' }}>
@@ -271,7 +306,7 @@ const ProductPage = () => {
         <div style={{ fontSize: '60px', marginBottom: '16px' }}>🎉</div>
         <h2 style={{ margin: '0 0 10px', fontSize: '1.8rem', fontWeight: '800', color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic' }}>Order Placed!</h2>
         <p style={{ margin: '0 0 8px', fontSize: '14px', color: '#5a6a5c', lineHeight: '1.7' }}>
-          Your order of <strong style={{ color: '#3A5A40' }}>{qty}x {product.name}</strong> has been sent to <strong style={{ color: '#3A5A40' }}>{product.shop.name}</strong>.
+          Your order of <strong style={{ color: '#3A5A40' }}>{qty}x {product.name}</strong> has been sent to <strong style={{ color: '#3A5A40' }}>{product?.owner?.shopName || 'Pet Shop'}</strong>.
         </p>
         <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '16px', margin: '20px 0', border: '1px solid #E0DDD6', textAlign: 'left' }}>
           {[
@@ -323,13 +358,13 @@ const ProductPage = () => {
             {/* Image + basic info */}
             <div style={{ backgroundColor: 'white', borderRadius: '24px', overflow: 'hidden', border: '1px solid #E0DDD6', boxShadow: '0 2px 16px rgba(58,90,64,0.07)' }}>
               <div style={{ position: 'relative', height: '280px', overflow: 'hidden', backgroundColor: '#F5F2EC' }}>
-                <img src={product.image} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img src={getImageUrl(product.image)} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 {hasDiscount && (
                   <span style={{ position: 'absolute', top: '16px', left: '16px', backgroundColor: '#c0392b', color: 'white', fontSize: '12px', fontWeight: '800', padding: '4px 12px', borderRadius: '100px' }}>-{product.discount}%</span>
                 )}
               </div>
               <div style={{ padding: '24px' }}>
-                <span style={{ display: 'inline-block', backgroundColor: 'rgba(58,90,64,0.09)', color: '#3A5A40', fontSize: '11px', fontWeight: '700', padding: '3px 12px', borderRadius: '100px', marginBottom: '10px', letterSpacing: '0.3px' }}>{product.tag}</span>
+                <span style={{ display: 'inline-block', backgroundColor: 'rgba(58,90,64,0.09)', color: '#3A5A40', fontSize: '11px', fontWeight: '700', padding: '3px 12px', borderRadius: '100px', marginBottom: '10px', letterSpacing: '0.3px' }}>{product.category}</span>
                 <h1 style={{ margin: '0 0 8px', fontSize: '1.6rem', fontWeight: '800', color: '#2d3a2e', letterSpacing: '-0.3px' }}>{product.name}</h1>
                 <p style={{ margin: '0 0 14px', fontSize: '14px', color: '#5a6a5c', lineHeight: '1.7' }}>{product.description}</p>
 
@@ -363,9 +398,9 @@ const ProductPage = () => {
             <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '18px 22px', border: '1px solid #E0DDD6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ margin: '0 0 2px', fontSize: '11px', color: '#aaa', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Sold by</p>
-                <p style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: '#3A5A40' }}>{product.shop.name}</p>
+                <p style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: '#3A5A40' }}>{product?.owner?.shopName || 'Pet Shop'}</p>
               </div>
-              <Link to={`/petshop/${product.shop.id}`} style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: '700', color: '#3A5A40', textDecoration: 'none' }}>
+              <Link to={`/petshop/${product?.owner?._id}`} style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: '700', color: '#3A5A40', textDecoration: 'none' }}>
                 Visit Shop <ChevronRight size={14} />
               </Link>
             </div>

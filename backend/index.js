@@ -27,7 +27,8 @@ const adminRoutes = require("./routes/admin.routes");
 const postRoutes = require("./routes/post.routes");
 const productRoutes = require("./routes/product.routes");
 const orderRoutes = require("./routes/order.routes");
-
+const cartRoutes = require("./routes/cart.routes");
+const wishlistRoutes = require("./routes/wishlist.routes");
 const app = express();
 
 connectDB();
@@ -53,8 +54,8 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
-
-
+app.use("/api/cart", cartRoutes);
+app.use("/api/wishlist", wishlistRoutes);
 // Multer specific error handler
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

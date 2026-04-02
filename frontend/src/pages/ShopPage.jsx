@@ -6,20 +6,8 @@ import { useUser } from '../components/UserContext'
 import CartDrawer from '../components/CartDrawer'
 
 // TODO: replace with GET /api/products
-const MOCK_PRODUCTS = [
-  { id: 1,  name: 'Premium Salmon Kibble',    price: 2800, discount: 15, tag: 'Food',      category: 'Food',      species: ['Dog','Cat'],    rating: 4.8, reviews: 124, image: '/dogfood.jpg',        description: 'High-protein salmon recipe for shiny coat and healthy joints.' },
-  { id: 2,  name: 'Squeaky Plush Elephant',   price: 950,  discount: 0,  tag: 'Toys',      category: 'Toys',      species: ['Dog'],           rating: 4.5, reviews: 87,  image: '/toys.jpg',            description: 'Super soft plush toy with a squeaker inside. Hours of fun.' },
-  { id: 3,  name: 'Self-Cleaning Litter Box', price: 6500, discount: 10, tag: 'Essentials', category: 'Essentials',species: ['Cat'],           rating: 4.7, reviews: 203, image: '/litterbox.jpg',       description: 'Automatic rake system keeps the box clean after every use.' },
-  { id: 4,  name: 'Adjustable Harness',       price: 1200, discount: 0,  tag: 'Accessories',category: 'Accessories',species: ['Dog'],          rating: 4.6, reviews: 56,  image: '/collar.jpg',          description: 'Padded, escape-proof harness with reflective strips.' },
-  { id: 5,  name: 'Vitamin & Probiotic Mix',  price: 1799, discount: 20, tag: 'Health',    category: 'Health',    species: ['Dog','Cat'],     rating: 4.9, reviews: 312, image: '/vitamins.jpg',        description: 'Daily supplement for digestion, immunity and coat health.' },
-  { id: 6,  name: 'Grooming Kit Pro',         price: 3200, discount: 0,  tag: 'Grooming',  category: 'Grooming',  species: ['Dog','Cat'],     rating: 4.4, reviews: 44,  image: '/grooming.jpg',        description: '7-piece professional grooming set — brush, comb, nail clippers and more.' },
-  { id: 7,  name: 'Orthopedic Dog Bed',       price: 8000, discount: 5,  tag: 'Essentials', category: 'Essentials',species: ['Dog'],           rating: 4.8, reviews: 178, image: '/carrier.jpg',         description: 'Memory foam base with waterproof cover. Joint-support design.' },
-  { id: 8,  name: 'Feather Wand Toy',         price: 450,  discount: 0,  tag: 'Toys',      category: 'Toys',      species: ['Cat'],            rating: 4.3, reviews: 29,  image: '/toys.jpg',            description: 'Interactive feather wand that keeps cats entertained for hours.' },
-  { id: 9,  name: 'Grain-Free Puppy Food',    price: 3100, discount: 0,  tag: 'Food',      category: 'Food',      species: ['Dog'],            rating: 4.7, reviews: 91,  image: '/dogfood.jpg',         description: 'All-natural, grain-free formula for growing puppies.' },
-  { id: 10, name: 'Cat Scratcher Tower',      price: 4500, discount: 25, tag: 'Essentials', category: 'Essentials',species: ['Cat'],           rating: 4.6, reviews: 67,  image: '/scratchingpost.jpg',  description: 'Multi-level sisal scratcher with cozy hideaway at the top.' },
-  { id: 11, name: 'Dental Chew Sticks',       price: 680,  discount: 0,  tag: 'Health',    category: 'Health',    species: ['Dog'],            rating: 4.5, reviews: 143, image: '/vitamins.jpg',        description: 'Reduces plaque and freshens breath. Vet recommended.' },
-  { id: 12, name: 'Soft Carrier Bag',         price: 2600, discount: 10, tag: 'Accessories',category: 'Accessories',species: ['Dog','Cat'],    rating: 4.4, reviews: 38,  image: '/carrier.jpg',         description: 'Airline-approved soft carrier with ventilation mesh panels.' },
-]
+import { fetchProducts } from '../utils/products'
+import { getImageUrl } from '../utils/getImageUrl'
 
 const ALL_TAGS = ['Food', 'Toys', 'Essentials', 'Accessories', 'Health', 'Grooming']
 const ALL_SPECIES = ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
@@ -102,7 +90,7 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
   const hasDiscount = product.discount > 0
 
   return (
-    <Link to={`/product/${product.id}`} style={{ textDecoration: 'none' }}>
+    <Link to={`/product/${product._id}`} style={{ textDecoration: 'none' }}>
       <div
         style={{ backgroundColor: 'white', borderRadius: '20px', overflow: 'hidden', border: '1px solid #E0DDD6', boxShadow: '0 2px 12px rgba(58,90,64,0.07)', transition: 'transform 0.2s, box-shadow 0.2s', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', position: 'relative' }}
         onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 32px rgba(58,90,64,0.14)' }}
@@ -110,7 +98,10 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
       >
         {/* Image */}
         <div style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#F5F2EC' }}>
-          <img src={product.image} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <img 
+           src={getImageUrl(product.image) || '/placeholder.jpg'} 
+           alt={product.name} 
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
 
           {/* Discount badge */}
           {hasDiscount && (
@@ -120,7 +111,7 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
           )}
 
           {/* Wishlist */}
-          <button onClick={e => { e.preventDefault(); e.stopPropagation(); onWishlist(product.id) }}
+          <button onClick={e => { e.preventDefault(); e.stopPropagation(); onWishlist(product._id) }}
             style={{ position: 'absolute', top: '10px', right: '10px', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.92)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}>
             <Heart size={15} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />
           </button>
@@ -130,7 +121,7 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
         <div style={{ padding: '14px 14px 12px' }}>
           {/* Tag */}
           <span style={{ display: 'inline-block', backgroundColor: 'rgba(58,90,64,0.09)', color: '#3A5A40', fontSize: '10px', fontWeight: '700', padding: '3px 10px', borderRadius: '100px', marginBottom: '8px', letterSpacing: '0.3px' }}>
-            {product.tag}
+            {product.category}
           </span>
 
           <p style={{ margin: '0 0 4px', fontSize: '13px', fontWeight: '700', color: '#2d3a2e', lineHeight: '1.3' }}>{product.name}</p>
@@ -166,9 +157,27 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
 
 // ── Main Page ──────────────────────────────────────────────────────────────────
 const ShopPage = () => {
-  const { user, updateUser } = useUser()
+  const { user, updateUser, syncWishlist } = useUser()
+//my changes
+ const [products, setProducts]   = useState([])
+const [loading,  setLoading]    = useState(true)
+const [error,    setError]      = useState(null)
 
-  const [products] = useState(MOCK_PRODUCTS)
+useEffect(() => {
+  const loadProducts = async () => {
+    try {
+      setLoading(true)
+      const data = await fetchProducts()
+      setProducts(data)
+    } catch (err) {
+      setError("Failed to load products")
+    } finally {
+      setLoading(false)
+    }
+  }
+  loadProducts()
+}, [])
+//
   const [inputValue,  setInputValue]  = useState('')
   const [searchTags,  setSearchTags]  = useState([])
   const [categoryF,   setCategoryF]   = useState('All')
@@ -185,10 +194,18 @@ const ShopPage = () => {
   // TODO: POST/DELETE /api/wishlist/:productId
   const wishlistSet = new Set(user?.productWishlist || [])
   const toggleWishlist = (productId) => {
-    const current = user?.productWishlist || []
-    const next = current.includes(productId) ? current.filter(id => id !== productId) : [...current, productId]
-    updateUser({ productWishlist: next })
+  const current = user?.productWishlist || []
+  const isWishlisted = current.includes(productId)
+  
+  if (isWishlisted) {
+    syncWishlist("remove", productId) // ← but this is in UserContext not ShopPage!
+  } else {
+    syncWishlist("add", productId)
   }
+
+  const next = isWishlisted ? current.filter(id => id !== productId) : [...current, productId]
+  updateUser({ productWishlist: next })
+}
 
   // Cart from context — persists across pages
   const { addToCart: ctxAddToCart, cartCount, setCartOpen } = useUser()
@@ -364,7 +381,7 @@ const ShopPage = () => {
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '18px' }}>
                 {filtered.map(product => (
-                  <ProductCard key={product.id} product={product} wishlisted={wishlistSet.has(product.id)} onWishlist={toggleWishlist} onAddToCart={addToCart} />
+                  <ProductCard key={product._id} product={product} wishlisted={wishlistSet.has(product._id)} onWishlist={toggleWishlist} onAddToCart={addToCart} />
                 ))}
               </div>
             )}

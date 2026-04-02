@@ -3,7 +3,6 @@ import { createContext, useContext, useState, useEffect } from "react";
 const UserContext = createContext(null);
 
 export const UserProvider = ({ children }) => {
-  // ── Auth / User state ──────────────────────────────────────────────────────
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -11,22 +10,10 @@ export const UserProvider = ({ children }) => {
     const init = async () => {
       const token = localStorage.getItem("token");
       const stored = localStorage.getItem("user");
-
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      // Hydrate immediately from localStorage so UI isn't blank on refresh
+      if (!token) { setLoading(false); return; }
       if (stored) {
-        try {
-          setUser(JSON.parse(stored));
-        } catch {
-          /* corrupted — ignore */
-        }
+        try { setUser(JSON.parse(stored)); } catch {}
       }
-
-      // Then fetch fresh data from the backend
       try {
         const res = await fetch("http://localhost:3000/api/auth/me", {
           headers: { Authorization: `Bearer ${token}` },
@@ -38,7 +25,6 @@ export const UserProvider = ({ children }) => {
             localStorage.setItem("user", JSON.stringify(data.user));
           }
         } else if (res.status === 401) {
-          // Token expired — clean up
           localStorage.removeItem("token");
           localStorage.removeItem("user");
           setUser(null);
@@ -49,11 +35,9 @@ export const UserProvider = ({ children }) => {
         setLoading(false);
       }
     };
-
     init();
   }, []);
 
-  // Merge partial updates into current user (called after a successful PUT)
   const updateUser = (fields) => {
     setUser((prev) => {
       const updated = { ...prev, ...fields };
@@ -62,59 +46,106 @@ export const UserProvider = ({ children }) => {
     });
   };
 
-  
+  const BASE_URL = "http://localhost:3000/api";
+  const getToken = () => localStorage.getItem("token");
 
+  const syncCart = async (action, productId, quantity) => {
+    const token = getToken();
+    const storedUser = JSON.parse(localStorage.getItem("user"));
+    if (!token || !user || user.role !== "user") return;
+    try {
+      if (action === "add") {
+        await fetch(`${BASE_URL}/cart`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ productId, quantity }),
+        });
+      } else if (action === "update") {
+        await fetch(`${BASE_URL}/cart/${productId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ quantity }),
+        });
+      } else if (action === "remove") {
+        await fetch(`${BASE_URL}/cart/${productId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } else if (action === "clear") {
+        await fetch(`${BASE_URL}/cart`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    } catch (err) {
+      console.error("Cart sync error:", err);
+    }
+  };
+   const syncWishlist = async (action, productId) => {
+  const token = getToken();
+  const storedUser = JSON.parse(localStorage.getItem("user"));
+  if (!token || !storedUser || storedUser.role !== "user") return;
 
-
-  // ── Cart state — persists across page navigation ──────────────────────────
-  // cart: [{ id, name, price, discount, image, tag, qty }]
+  try {
+    if (action === "add") {
+      await fetch(`${BASE_URL}/wishlist`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ productId }),
+      })
+    } else if (action === "remove") {
+      await fetch(`${BASE_URL}/wishlist/${productId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    }
+  } catch (err) {
+    console.error("Wishlist sync error:", err)
+  }
+}
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
 
   const addToCart = (product) => {
     setCart((prev) => {
-      const existing = prev.find((i) => i.id === product.id);
-      if (existing)
-        return prev.map((i) =>
-          i.id === product.id ? { ...i, qty: i.qty + 1 } : i,
-        );
-      return [
-        ...prev,
-        {
-          id: product.id,
-          name: product.name,
-          price: product.price,
-          discount: product.discount,
-          image: product.image,
-          tag: product.tag,
-          qty: 1,
-        },
-      ];
+      const existing = prev.find((i) => i.id === product._id);
+      if (existing) {
+        syncCart("update", product._id, existing.qty + 1);
+        return prev.map((i) => i.id === product._id ? { ...i, qty: i.qty + 1 } : i);
+      }
+      syncCart("add", product._id, 1);
+      return [...prev, {
+        id: product._id,
+        name: product.name,
+        price: product.price,
+        discount: product.discount,
+        image: product.image,
+        tag: product.category,
+        qty: 1,
+      }];
     });
-    setCartOpen(true); // open drawer on add
+    setCartOpen(true);
   };
 
   const removeFromCart = (productId) => {
+    syncCart("remove", productId);
     setCart((prev) => prev.filter((i) => i.id !== productId));
   };
 
   const updateCartQty = (productId, qty) => {
-    if (qty < 1) {
-      removeFromCart(productId);
-      return;
-    }
-    setCart((prev) =>
-      prev.map((i) => (i.id === productId ? { ...i, qty } : i)),
-    );
+    if (qty < 1) { removeFromCart(productId); return; }
+    syncCart("update", productId, qty);
+    setCart((prev) => prev.map((i) => (i.id === productId ? { ...i, qty } : i)));
   };
 
   const clearCart = () => {
+    syncCart("clear");
     setCart([]);
   };
 
   const logout = () => {
     setUser(null);
-    clearCart();          // ← no args, clearCart takes none
+    clearCart();
     localStorage.removeItem("token");
     localStorage.removeItem("user");
   };
@@ -126,23 +157,13 @@ export const UserProvider = ({ children }) => {
   }, 0);
 
   return (
-    <UserContext.Provider
-      value={{
-        user,
-        loading,
-        updateUser,
-        logout,
-        cart,
-        cartOpen,
-        setCartOpen,
-        cartCount,
-        cartTotal,
-        addToCart,
-        removeFromCart,
-        updateCartQty,
-        clearCart,
-      }}
-    >
+    <UserContext.Provider value={{
+      user, loading, updateUser, logout,
+      cart, cartOpen, setCartOpen,
+      cartCount, cartTotal,
+      addToCart, removeFromCart, updateCartQty, clearCart,
+      syncWishlist,
+    }}>
       {children}
     </UserContext.Provider>
   );
