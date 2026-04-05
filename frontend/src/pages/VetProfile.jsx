@@ -4,6 +4,8 @@ import { Pencil, Share2, Check, Calendar, Users, FileText, Star, ArrowRight, Act
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
+
 
 const MOCK_VET = {
   name: 'Dr. Mosfa', role: 'Vet',
@@ -30,11 +32,7 @@ const MOCK_ACTIVITY = [
   { id: 3, icon: 'message',     title: 'Message from Mrs. Higgins',         subtitle: 'Regarding dietary follow-up • Yesterday, 04:30 PM' },
 ]
 
-const MOCK_REVIEWS = [
-  { id: 1, name: 'Sara Meziane', photo: '/dog2.jpg', date: 'March 2025',    review: 'Dr. Mosfa is incredibly caring and thorough. My cat recovered so quickly!', rating: 5 },
-  { id: 2, name: 'Yacine Bouri', photo: '/dog3.jpg', date: 'February 2025', review: 'Very professional and knowledgeable. Explained everything clearly.',           rating: 5 },
-  { id: 3, name: 'Amira Khelif', photo: '/dog1.jpg', date: 'January 2025',  review: 'Wonderful vet, my dog loves coming here. Highly recommend.',                   rating: 4 },
-]
+
 
 const DEFAULT_AVATAR = '/vet-default.jpg'
 
@@ -69,19 +67,29 @@ const ActivityIcon = ({ type }) => {
   )
 }
 
-const TestimonialCard = ({ image, name, date, review, rating }) => (
+const TestimonialCard = ({ review: r }) => (
   <div style={{ backgroundColor: '#A3B18A', borderRadius: '16px', padding: '20px', boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-      <img src={image} alt={name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }} />
+      <img
+        src={getImageUrl(r.reviewer?.image || DEFAULT_AVATAR)}  
+        alt={r.reviewer?.name || 'Reviewer'}
+        style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }}
+      />
       <div>
-        <p style={{ margin: 0, fontWeight: '700', fontSize: '14px', color: '#2d3a2e' }}>{name}</p>
-        <p style={{ margin: 0, fontSize: '12px', color: '#5a6a5c' }}>{date}</p>
+        <p style={{ margin: 0, fontWeight: '700', fontSize: '14px', color: '#2d3a2e' }}>
+          {r.reviewer?.name || 'Anonymous'}
+        </p>
+        <p style={{ margin: 0, fontSize: '12px', color: '#5a6a5c' }}>
+          {r.createdAt
+            ? new Date(r.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+            : ''}
+        </p>
       </div>
     </div>
-    <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#3a4a3c', lineHeight: '1.6' }}>"{review}"</p>
+    <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#3a4a3c', lineHeight: '1.6' }}>"{r.comment}"</p>
     <div style={{ display: 'flex', gap: '2px' }}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <span key={i} style={{ color: i < rating ? '#588157' : '#ccc', fontSize: '15px' }}>★</span>
+        <span key={i} style={{ color: i < r.rating ? '#588157' : '#ccc', fontSize: '15px' }}>★</span>
       ))}
     </div>
   </div>
@@ -170,18 +178,91 @@ const VetProfile = () => {
 
   // Admin: real token in prod, mock role check in dev
   // TODO: in production, replace with: !!localStorage.getItem('adminToken')
-  const isAdmin = user?.role === 'Admin' || !!localStorage.getItem('adminToken')
+  const savedUser = JSON.parse(localStorage.getItem('user') || '{}')  
+  const isAdmin = savedUser?.role === 'admin' || user?.role === 'admin'
 
-  useEffect(() => {
-    if (id) {
-      setVet(MOCK_PUBLIC_VETS[id] || { name: 'Unknown Vet', bio: '', profilePhoto: null, rating: null, totalReviews: 0, totalPatients: 0, isOnline: false })
-    } else {
-      // Own profile — use context user so edits and switches are reflected
-      // Fall back to MOCK_VET if context user is not a Vet
-      setVet(user?.role === 'Vet' ? { ...MOCK_VET, ...user } : MOCK_VET)
+useEffect(() => {
+  const loadVet = async () => {
+    setLoading(true)
+    try {
+      const token = localStorage.getItem('token')
+
+      // ── SECURITY: own profile requires login ──
+      if (!token && !id) {
+        navigate('/login')
+        return
+      }
+
+      if (id) {
+        // ── PUBLIC PROFILE VIEW ──
+        const res = await fetch(`http://localhost:3000/api/veterinarians/${id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+
+        // ── SECURITY: token expired ──
+        if (res.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login')
+          return
+        }
+
+        const data = await res.json()
+        if (data.success) setVet(data.data)
+
+        // Fetch reviews for this vet
+        // TODO: reviews system not built yet on backend  DONE YA 7ABIBI BY MAHDI
+        // GET /api/veterinarians/:id/reviews
+         const reviewsRes = await fetch(`http://localhost:3000/api/veterinarians/${id}/reviews`)
+        const reviewsData = await reviewsRes.json()
+        if (reviewsData.success) setReviews(reviewsData.data)
+
+      } else {
+        // ── OWN PROFILE VIEW ──
+        const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
+
+        // ── SECURITY: no saved user ──
+        if (!savedUser?.id) {
+          navigate('/login')
+          return
+        }
+
+        const res = await fetch(`http://localhost:3000/api/veterinarians/${savedUser.id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+
+        // ── SECURITY: token expired ──
+        if (res.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login')
+          return
+        }
+
+        const data = await res.json()
+        if (data.success) setVet(data.data)
+
+        // TODO: fetch real appointments count
+        // GET /api/veterinarians/:id/appointments
+        // TODO: fetch real patients count
+        // GET /api/veterinarians/:id/patients
+
+        const reviewsRes = await fetch(
+        `http://localhost:3000/api/veterinarians/${savedUser.id}/reviews`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      const reviewsData = await reviewsRes.json()
+      if (reviewsData.success) setReviews(reviewsData.data)
     }
-    setLoading(false)
-  }, [id, user])
+    } catch (err) {
+      console.error('Failed to load vet profile:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  loadVet()
+}, [id])
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -190,26 +271,125 @@ const VetProfile = () => {
     })
   }
 
-  const handleSubmitReview = () => {
-    if (!selectedRating || !comment.trim()) return
-    setSubmitting(true)
-    setTimeout(() => {
-      setReviews(prev => [{ id: Date.now(), name: 'You', photo: DEFAULT_AVATAR, date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), review: comment.trim(), rating: selectedRating }, ...prev])
-      setComment(''); setSelectedRating(0); setSubmitting(false)
-    }, 600)
+  // for later when real reviews are implemented
+const handleSubmitReview = async () => {
+  if (!selectedRating || !comment.trim()) return
+  setSubmitting(true)
+
+  const token = localStorage.getItem('token')
+
+  // ── SECURITY: must be logged in to review ──
+  if (!token) {
+    navigate('/login')
+    setSubmitting(false)
+    return
   }
 
-  const handleAdminConfirm = async (action) => {
-    if (!adminReason.trim()) return
-    // TODO: API calls:
-    // ban:    PATCH  /api/admin/vets/:id/ban  { reason: adminReason }
-    // warn:   POST   /api/admin/vets/:id/warn { message: adminReason }
-    // delete: DELETE /api/admin/vets/:id
-    // report: POST   /api/reports { targetId: id, targetType: 'vet', reason: adminReason }
-    await new Promise(r => setTimeout(r, 700))
-    setAdminDone(action)
-    setTimeout(() => { setAdminModal(null); setAdminReason(''); setAdminDone(null) }, 1800)
+  // can't review your own profile
+  if (isOwnProfile) {
+    setSubmitting(false)
+    return
   }
+
+  try {
+    const res = await fetch(`http://localhost:3000/api/veterinarians/${id}/reviews`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ rating: selectedRating, comment }),
+    })
+
+    const data = await res.json()
+
+    if (res.status === 401) {
+      // token expired
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      navigate('/login')
+      return
+    }
+
+    if (res.status === 400 && data.message?.includes('already reviewed')) {
+      // user already reviewed this vet 
+      alert('You have already reviewed this veterinarian.')
+      return
+    }
+
+    if (res.ok && data.success) {
+      setReviews((prev) => [data.data, ...prev])
+      setComment('')
+      setSelectedRating(0)
+    }
+
+  } catch (err) {
+    console.error('Failed to submit review:', err)
+  } finally {
+    setSubmitting(false)  
+  }
+}
+
+const handleAdminConfirm = async (action) => {
+  if (!adminReason.trim()) return
+
+  const token = localStorage.getItem('token')
+
+  // ── SECURITY: no token ──
+  if (!token) {
+    navigate('/login')
+    return
+  }
+
+  try {
+    if (action === 'ban') {
+      const res = await fetch(`http://localhost:3000/api/admin/users/${id}/ban`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ reason: adminReason })
+      })
+      // ── SECURITY: not admin or token expired ──
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        navigate('/login')
+        return
+      }
+    } else if (action === 'delete') {
+      const res = await fetch(`http://localhost:3000/api/admin/users/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      // ── SECURITY: not admin or token expired ──
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        navigate('/login')
+        return
+      }
+    } else if (action === 'warn') {
+      // TODO: warning system not built yet
+      // POST /api/admin/users/:id/warn { message: adminReason }
+      console.log('warn not implemented yet')
+    } else if (action === 'report') {
+      // TODO: reports system not built yet
+      // POST /api/reports { targetId: id, targetType: 'vet', reason: adminReason }
+      console.log('report not implemented yet')
+    }
+
+    setAdminDone(action)
+    setTimeout(() => {
+      setAdminModal(null)
+      setAdminReason('')
+      setAdminDone(null)
+    }, 1800)
+  } catch (err) {
+    console.error('Admin action failed:', err)
+  }
+}
 
   const closeModal = () => { setAdminModal(null); setAdminReason('') }
 
@@ -264,7 +444,7 @@ const VetProfile = () => {
         <div style={{ ...cardStyle, padding: '32px', display: 'flex', gap: '28px', alignItems: 'center', animation: 'fadeUp 0.5s ease forwards', opacity: 0 }}>
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <div style={{ width: '110px', height: '110px', borderRadius: '50%', overflow: 'hidden', border: '4px solid rgba(88,129,87,0.3)' }}>
-              <img src={vet.profilePhoto || DEFAULT_AVATAR} alt={vet.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={getImageUrl(vet.image || vet.profilePhoto || DEFAULT_AVATAR)} alt={vet.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             {vet.isOnline && <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', backgroundColor: '#4CAF50', borderRadius: '50%', border: '2px solid white' }} />}
           </div>
@@ -382,7 +562,7 @@ const VetProfile = () => {
               <div style={{ ...cardStyle, padding: '24px' }}>
                 <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '600', color: '#2d3a2e' }}>Reviews ({reviews.length})</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {reviews.map(r => <TestimonialCard key={r.id} image={r.photo} name={r.name} date={r.date} review={r.review} rating={r.rating} />)}
+                  {reviews.map( r => <TestimonialCard key={r._id} review={r} />)}
                 </div>
               </div>
             </div>

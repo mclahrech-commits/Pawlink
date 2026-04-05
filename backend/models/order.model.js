@@ -16,6 +16,10 @@ const orderSchema = new mongoose.Schema(
       enum: ["pending", "shipped", "delivered", "cancelled"],
       default: "pending",
     },
+    shippingAddress: {
+      type: String,
+      required: [true, "Shipping address is required"],
+    },
     products: [
       {
         product: {
@@ -39,11 +43,10 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-orderSchema.pre("save", function (next) {
+orderSchema.pre("save", async function () {
   this.totalPrice = this.products.reduce((sum, item) => {
     return sum + item.unitPrice * item.quantity;
   }, 0);
-  next();
 });
 
 module.exports = mongoose.model("Order", orderSchema);

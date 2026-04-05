@@ -57,16 +57,22 @@ const SignUp = () => {
       ...(data.role === 'PetShop' && { shopName: data.shopName }),
     }
     try {
-      const response = await fetch('https://yourapi.com/auth/register', {
+      const response = await fetch('http://localhost:3000/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(payload),
       })
+
+      const result = await response.json()
+
       if (response.ok) {
-        window.location.href = '/'
+        setSuccessMessage(result.message)
+        setTimeout(() => {
+          window.location.href = '/login'
+        }, 2000) // give user 2s to read the message before redirect
       } else {
-        setSubmitError('Registration failed. This email may already be in use.')
+        setSubmitError(result.message)
       }
     } catch {
       setSubmitError('Something went wrong. Please try again.')
@@ -113,6 +119,7 @@ const SignUp = () => {
           <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex', justifyContent: 'center' }}>Create an account</h1>
           <p style={{ textAlign: 'center', marginTop: '0px', color: '#666', fontSize: '14px' }}>
             Already have an account?{' '}
+            <a href='/login'
             <a href='/login'
               onMouseEnter={e => { e.currentTarget.style.color = '#2d4431'; e.currentTarget.style.textDecoration = 'underline' }}
               onMouseLeave={e => { e.currentTarget.style.color = '#3A5A40'; e.currentTarget.style.textDecoration = 'none' }}
@@ -212,13 +219,13 @@ const SignUp = () => {
               <button type='button' style={socialButtonStyle}
                 onMouseEnter={e => e.currentTarget.style.borderColor = '#3A5A40'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = '#DAD7CD'}
-                onClick={() => window.location.href = 'https://yourapi.com/auth/google'}>
+                onClick={() => window.location.href = 'http://localhost:3000/api/auth/google'}>
                 <img src='/Google.svg' alt='Google' /> Google
               </button>
               <button type='button' style={socialButtonStyle}
                 onMouseEnter={e => e.currentTarget.style.borderColor = '#1877F2'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = '#DAD7CD'}
-                onClick={() => window.location.href = 'https://yourapi.com/auth/facebook'}>
+                onClick={() => window.location.href = 'http://localhost:3000/api/auth/facebook'}>
                 <img src='/Facebook2.svg' alt='Facebook' /> Facebook
               </button>
             </div>

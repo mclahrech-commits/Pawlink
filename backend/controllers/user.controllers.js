@@ -26,23 +26,26 @@ const getUserById = async (req, res) => {
 
 const updateUser = async (req, res) => {
   try {
-    // Ownership check — you can only update your own profile
-    if (req.params.id !== req.user.id) {
+    if (req.params.id !== req.user.id.toString()) {
       return res.status(403).json({
         success: false,
         message: "Forbidden - You can only update your own profile",
       });
     }
 
-    const { name, contact, image, password, email } = req.body; // only these fields allowed
+    const { name, contact, password, email, bio, location } = req.body || {};
 
     const updates = {};
     if (name) updates.name = name;
     if (contact) updates.contact = contact;
-    if (image) updates.image = image;
     if (email) updates.email = email;
+    if (bio) updates.bio = bio;
+    if (location) updates.location = location;
 
-    // Hash password if they're updating it
+    if (req.files?.image) {
+      updates.image = req.files.image[0].path;
+    }
+
     if (password) {
       updates.password = await bcrypt.hash(password, 10);
     }
@@ -53,12 +56,14 @@ const updateUser = async (req, res) => {
     }).select("-password");
 
     if (!user) {
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
     }
 
     res.status(200).json({ success: true, data: user });
+
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

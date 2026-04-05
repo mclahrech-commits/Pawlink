@@ -1,96 +1,172 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useState, useEffect } from "react";
 
-export const MOCK_USERS = [
-  {
-    id: 'user', firstName: 'Nasro', lastName: 'Ben', role: 'User',
-    bio: 'Passionate pet advocate and dedicated parent to two energetic Golden Retrievers. Always exploring the best organic treats and local walking trails.',
-    memberSince: '2023-04-12T00:00:00Z', location: 'Djelfa',
-    profilePhoto: '/default-avatar.jpg', jobTitle: '', telegram: '',
-  },
-  {
-    id: 'vet', name: 'Dr. Mosfa', role: 'Vet',
-    specialty: 'Small mammals, internal medicine & preventive wellness',
-    bio: 'Compassionate care for your furry family members. Specializing in small mammals, internal medicine, and preventive wellness for pets.',
-    profilePhoto: '/vet-default.jpg', isOnline: true, telegram: 'drmosfa',
-    todayAppointments: 8, totalPatients: 120, rating: 4.9, totalReviews: 120,
-    patientsServed: 42, avgConsultation: '24m', patientsChange: '+12%', consultationChange: '-5%',
-  },
-  {
-    id: 'petshop', name: 'Pawlink Pet Shop', role: 'PetShop',
-    bio: 'Providing premium care, organic treats, and finding forever homes for our furry friends since 2015.',
-    profilePhoto: '/petshop-default.jpg', totalAdoptions: 12, rating: 4.3, monthlyVisits: 843,
-  },
-  {
-    id: 'admin', name: 'Mosfa Admin', role: 'Admin', profilePhoto: null,
-  },
-]
-
-const UserContext = createContext(null)
+const UserContext = createContext(null);
 
 export const UserProvider = ({ children }) => {
-  const [user, setUser] = useState(MOCK_USERS[0])
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // ── Cart state — persists across page navigation ──────────────────────────
-  // cart: [{ id, name, price, discount, image, tag, qty }]
-  // TODO: replace with GET /api/cart on mount, POST/PATCH/DELETE per action
-  const [cart, setCart] = useState([])
-  const [cartOpen, setCartOpen] = useState(false)
+  useEffect(() => {
+    const init = async () => {
+      const token = localStorage.getItem("token");
+      const stored = localStorage.getItem("user");
+      if (!token) { setLoading(false); return; }
+      if (stored) {
+        try { setUser(JSON.parse(stored)); } catch {}
+      }
+      try {
+        const res = await fetch("http://localhost:3000/api/auth/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.user) {
+            setUser(data.user);
+            localStorage.setItem("user", JSON.stringify(data.user));
+          }
+        } else if (res.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          setUser(null);
+        }
+      } catch (err) {
+        console.error("Failed to refresh user from API:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    init();
+  }, []);
+
+  const updateUser = (fields) => {
+    setUser((prev) => {
+      const updated = { ...prev, ...fields };
+      localStorage.setItem("user", JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const BASE_URL = "http://localhost:3000/api";
+  const getToken = () => localStorage.getItem("token");
+
+  const syncCart = async (action, productId, quantity) => {
+    const token = getToken();
+    const storedUser = JSON.parse(localStorage.getItem("user"));
+    if (!token || !user || user.role !== "user") return;
+    try {
+      if (action === "add") {
+        await fetch(`${BASE_URL}/cart`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ productId, quantity }),
+        });
+      } else if (action === "update") {
+        await fetch(`${BASE_URL}/cart/${productId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ quantity }),
+        });
+      } else if (action === "remove") {
+        await fetch(`${BASE_URL}/cart/${productId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } else if (action === "clear") {
+        await fetch(`${BASE_URL}/cart`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    } catch (err) {
+      console.error("Cart sync error:", err);
+    }
+  };
+   const syncWishlist = async (action, productId) => {
+  const token = getToken();
+  const storedUser = JSON.parse(localStorage.getItem("user"));
+  if (!token || !storedUser || storedUser.role !== "user") return;
+
+  try {
+    if (action === "add") {
+      await fetch(`${BASE_URL}/wishlist`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ productId }),
+      })
+    } else if (action === "remove") {
+      await fetch(`${BASE_URL}/wishlist/${productId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    }
+  } catch (err) {
+    console.error("Wishlist sync error:", err)
+  }
+}
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
 
   const addToCart = (product) => {
-    setCart(prev => {
-      const existing = prev.find(i => i.id === product.id)
-      if (existing) return prev.map(i => i.id === product.id ? { ...i, qty: i.qty + 1 } : i)
-      return [...prev, { id: product.id, name: product.name, price: product.price, discount: product.discount, image: product.image, tag: product.tag, qty: 1 }]
-    })
-    setCartOpen(true) // open drawer on add
-    // TODO: POST /api/cart { productId: product.id, qty: 1 }
-  }
+    setCart((prev) => {
+      const existing = prev.find((i) => i.id === product._id);
+      if (existing) {
+        syncCart("update", product._id, existing.qty + 1);
+        return prev.map((i) => i.id === product._id ? { ...i, qty: i.qty + 1 } : i);
+      }
+      syncCart("add", product._id, 1);
+      return [...prev, {
+        id: product._id,
+        name: product.name,
+        price: product.price,
+        discount: product.discount,
+        image: product.image,
+        tag: product.category,
+        qty: 1,
+      }];
+    });
+    setCartOpen(true);
+  };
 
   const removeFromCart = (productId) => {
-    setCart(prev => prev.filter(i => i.id !== productId))
-    // TODO: DELETE /api/cart/:productId
-  }
+    syncCart("remove", productId);
+    setCart((prev) => prev.filter((i) => i.id !== productId));
+  };
 
   const updateCartQty = (productId, qty) => {
-    if (qty < 1) { removeFromCart(productId); return }
-    setCart(prev => prev.map(i => i.id === productId ? { ...i, qty } : i))
-    // TODO: PATCH /api/cart/:productId { qty }
-  }
+    if (qty < 1) { removeFromCart(productId); return; }
+    syncCart("update", productId, qty);
+    setCart((prev) => prev.map((i) => (i.id === productId ? { ...i, qty } : i)));
+  };
 
   const clearCart = () => {
-    setCart([])
-    // TODO: DELETE /api/cart
-  }
+    syncCart("clear");
+    setCart([]);
+  };
 
-  const cartCount = cart.reduce((sum, i) => sum + i.qty, 0)
+  const logout = () => {
+    setUser(null);
+    clearCart();
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+  };
+
+  const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const cartTotal = cart.reduce((sum, i) => {
-    const fp = i.discount > 0 ? i.price * (1 - i.discount / 100) : i.price
-    return sum + fp * i.qty
-  }, 0)
-
-  // ── User state ─────────────────────────────────────────────────────────────
-  const switchUser = (id) => {
-    const selected = MOCK_USERS.find(u => u.id === id)
-    if (selected) setUser(selected)
-  }
-  const updateUser = (fields) => setUser(prev => ({ ...prev, ...fields }))
-  const logout = () => { setUser(null); clearCart() }
-
-  // TODO: replace the above with backend version when API is ready:
-  // - useState(null) as initial user
-  // - useEffect: fetch('/api/me') with Bearer token on mount
-  // - updateUser: PATCH /api/me
-  // - logout: localStorage.removeItem('token') + setUser(null)
+    const fp = i.discount > 0 ? i.price * (1 - i.discount / 100) : i.price;
+    return sum + fp * i.qty;
+  }, 0);
 
   return (
     <UserContext.Provider value={{
-      user, updateUser, switchUser, logout,
-      cart, cartOpen, setCartOpen, cartCount, cartTotal,
+      user, loading, updateUser, logout,
+      cart, cartOpen, setCartOpen,
+      cartCount, cartTotal,
       addToCart, removeFromCart, updateCartQty, clearCart,
+      syncWishlist,
     }}>
       {children}
     </UserContext.Provider>
-  )
-}
+  );
+};
 
-export const useUser = () => useContext(UserContext)
+export const useUser = () => useContext(UserContext);

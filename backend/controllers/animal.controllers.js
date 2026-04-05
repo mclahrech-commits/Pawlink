@@ -1,8 +1,19 @@
-const Animal = require("../models/animal.model");
+const Animal = require("../models/Animal.model");
 
 const getAllAnimals = async (req, res) => {
   try {
-    const animals = await Animal.find();
+    const { species, status, gender, owner } = req.query;
+
+    const filter = {};
+    if (species) filter.species = species;
+    if (status) filter.adoptionStatus = status;
+    if (gender) filter.gender = gender;
+    if (owner) filter.owner = owner;
+
+    const animals = await Animal.find(filter)
+      .populate("owner", "name shopName")
+      .populate("approvedByVet", "name");
+
     res.status(200).json({ success: true, data: animals });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -25,10 +36,11 @@ const getAnimalById = async (req, res) => {
 
 const createAnimal = async (req, res) => {
   try {
-    // Whitelist fields — owner taken from JWT, not req.body
     const {
       name,
       species,
+      gender,
+      breed,
       age,
       healthStatus,
       adoptionStatus,
@@ -39,12 +51,14 @@ const createAnimal = async (req, res) => {
     const animal = await Animal.create({
       name,
       species,
+      gender,
+      breed,
       age,
       healthStatus,
       adoptionStatus,
       description,
       image,
-      owner: req.user.id, // always set from token, never from req.body
+      owner: req.user.id, 
     });
     res.status(201).json({ success: true, data: animal });
   } catch (error) {
@@ -69,16 +83,27 @@ const updateAnimal = async (req, res) => {
     }
 
     // Whitelist fields only
-    const { name, species, age, healthStatus, description, image } = req.body;
+    const {
+      name,
+      species,
+      gender,
+      breed,
+      age,
+      healthStatus,
+      adoptionStatus,
+      description,
+      image,
+    } = req.body;
     const updates = {};
     if (name) updates.name = name;
     if (species) updates.species = species;
+    if (gender) updates.gender = gender;
+    if (breed) updates.breed = breed;
     if (age) updates.age = age;
     if (healthStatus !== undefined) updates.healthStatus = healthStatus;
     if (description) updates.description = description;
     if (image) updates.image = image;
     // adoptionStatus and listingStatus are NOT updatable directly by owner
-    // adoptionStatus changes via adoption flow, listingStatus via admin
 
     const updated = await Animal.findByIdAndUpdate(req.params.id, updates, {
       new: true,
@@ -100,12 +125,10 @@ const deleteAnimal = async (req, res) => {
     }
     // Only owner or admin can delete
     if (animal.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "Forbidden - You can only delete your own listings",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only delete your own listings",
+      });
     }
     await animal.deleteOne();
     res

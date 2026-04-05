@@ -1,5 +1,5 @@
 const AdoptionRequest = require("../models/adoptionRequest.model");
-const Animal = require("../models/animal.model");
+const Animal = require("../models/Animal.model");
 
 // GET ALL ADOPTION REQUESTS
 // Admins see everything
@@ -66,35 +66,45 @@ const getAdoptionRequestById = async (req, res) => {
   }
 };
 
+//  function — lets a user see all their own requests and statuses
+const getMyAdoptionRequests = async (req, res) => {
+  try {
+    const requests = await AdoptionRequest.find({ requester: req.user.id })
+      .populate("animal", "name species image adoptionStatus")
+      .sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: requests });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // CREATE ADOPTION REQUEST
 // Only authenticated users can submit (enforced in routes)
-// Added 3 safeguards that didn't exist before:
-//   1. Checks the animal actually exists
-//   2. Checks the animal is still available (not already adopted)
-//   3. Prevents the same user from submitting duplicate requests
+
 const createAdoptionRequest = async (req, res) => {
   try {
-    const { animalId } = req.body;
+    const { animal, animalId } = req.body;
+    const targetAnimalId = animal || animalId;
 
-    // Safeguard 1: Make sure the animal exists
-    const animal = await Animal.findById(animalId);
-    if (!animal) {
+    //  Make sure the animal exists
+    const animalDoc = await Animal.findById(targetAnimalId);
+    if (!animalDoc) {
       return res
         .status(404)
         .json({ success: false, message: "Animal not found" });
     }
 
-    // Safeguard 2: Make sure the animal is still available for adoption
-    if (animal.adoptionStatus !== "available") {
+    //  Make sure the animal is still available for adoption
+    if (animalDoc.adoptionStatus !== "available") {
       return res.status(400).json({
         success: false,
         message: "This animal is not available for adoption",
       });
     }
 
-    // Safeguard 3: Prevent duplicate pending requests from the same user
+    // Prevent duplicate pending requests from the same user
     const existing = await AdoptionRequest.findOne({
-      animal: animalId,
+      animal: targetAnimalId,
       requester: req.user.id,
       status: "pending",
     });
@@ -105,11 +115,8 @@ const createAdoptionRequest = async (req, res) => {
       });
     }
 
-    // All checks passed — create the request
-    // requester is taken from the JWT token (req.user.id), not from req.body
-    // this prevents users from submitting requests on behalf of others
     const adoptionRequest = await AdoptionRequest.create({
-      animal: animalId,
+      animal: targetAnimalId,
       requester: req.user.id,
     });
 
@@ -120,12 +127,7 @@ const createAdoptionRequest = async (req, res) => {
 };
 
 // APPROVE ADOPTION REQUEST
-// This is the most critical function — 3 things happen atomically:
-//   1. The request itself is marked as approved
-//   2. The animal's adoptionStatus is updated to "adopted"
-//      (so it no longer appears as available to other users)
-//   3. All other pending requests for the same animal are auto-rejected
-//      (no point leaving them open if the animal is already adopted)
+
 const approveAdoptionRequest = async (req, res) => {
   try {
     const adoptionRequest = await AdoptionRequest.findById(req.params.id);
@@ -135,17 +137,17 @@ const approveAdoptionRequest = async (req, res) => {
         .json({ success: false, message: "Adoption request not found" });
     }
 
-    // Step 1: Mark this request as approved
+    //  Mark this request as approved
     adoptionRequest.status = "approved";
     adoptionRequest.decisionDate = Date.now();
     await adoptionRequest.save();
 
-    // Step 2: Mark the animal as adopted so it's no longer available
+    // Mark the animal as adopted so it's no longer available
     await Animal.findByIdAndUpdate(adoptionRequest.animal, {
       adoptionStatus: "adopted",
     });
 
-    // Step 3: Auto-reject all other pending requests for this same animal
+    //  Auto-reject all other pending requests for this same animal
     // $ne means "not equal" — skips the request we just approved
     await AdoptionRequest.updateMany(
       {
@@ -163,8 +165,7 @@ const approveAdoptionRequest = async (req, res) => {
 };
 
 // REJECT ADOPTION REQUEST
-// Simply marks the request as rejected with an optional reason
-// The animal remains available — other requests for it stay open
+
 const rejectAdoptionRequest = async (req, res) => {
   try {
     const adoptionRequest = await AdoptionRequest.findByIdAndUpdate(
@@ -190,6 +191,7 @@ const rejectAdoptionRequest = async (req, res) => {
 module.exports = {
   getAllAdoptionRequests,
   getAdoptionRequestById,
+  getMyAdoptionRequests,
   createAdoptionRequest,
   approveAdoptionRequest,
   rejectAdoptionRequest,

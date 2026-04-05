@@ -30,6 +30,8 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
             if (existingUser) {
               existingUser.googleId = profile.id;
               existingUser.verified = true;
+              existingUser.image =
+                profile.photos?.[0]?.value || existingUser.image;
               await existingUser.save();
               return done(null, existingUser);
             }
@@ -39,9 +41,7 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
               googleId: profile.id,
               contact: "google-user",
               verified: true,
-              image: profile.photos?.[0]?.value
-                ? [profile.photos[0].value]
-                : [],
+              image: profile.photos?.[0]?.value || "",
             });
           }
           return done(null, user);
@@ -79,6 +79,8 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
               if (existingUser) {
                 existingUser.facebookId = profile.id;
                 existingUser.verified = true;
+                existingUser.image =
+                  profile.photos?.[0]?.value || existingUser.image;
                 await existingUser.save();
                 return done(null, existingUser);
               }
@@ -89,9 +91,7 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
               facebookId: profile.id,
               contact: "facebook-user",
               verified: true,
-              image: profile.photos?.[0]?.value
-                ? [profile.photos[0].value]
-                : [],
+              image: profile.photos?.[0]?.value || "",
             });
           }
           return done(null, user);

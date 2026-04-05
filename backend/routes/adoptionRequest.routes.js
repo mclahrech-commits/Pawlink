@@ -5,6 +5,11 @@ const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
 
 router.get(
+  "/my-requests",
+  auth,
+  adoptionRequestController.getMyAdoptionRequests,
+);
+router.get(
   "/",
   auth,
   role("admin", "petshop"),

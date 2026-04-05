@@ -3,9 +3,16 @@ const router = express.Router();
 const veterinarianController = require("../controllers/veterinarian.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
+const reviewRoutes = require("./review.routes");
 
 //veterinarian routes:
 router.get("/", veterinarianController.getAllVeterinarians);
+router.get(
+  "/appointments/mine",
+  auth,
+  veterinarianController.getMyAppointments,
+);
+
 router.get("/:id", veterinarianController.getVeterinarianById);
 router.put(
   "/:id",
@@ -40,5 +47,13 @@ router.put(
   role("veterinarian"),
   veterinarianController.declineAppointment,
 );
+router.put(
+  "/:id/appointments/:appointmentId/cancel",
+  auth,
+  veterinarianController.cancelAppointment,
+);
+
+// ── Reviews ──
+router.use("/:id/reviews", reviewRoutes);
 
 module.exports = router;

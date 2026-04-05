@@ -1,6 +1,6 @@
 const User = require("../models/user.model");
-const Veterinarian = require("../models/Veterinarian.model"); // ✅ moved here
-const PetShop = require("../models/petShop.model"); // ✅ moved here
+const Veterinarian = require("../models/Veterinarian.model");
+const PetShop = require("../models/petShop.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/sendEmail");
@@ -8,7 +8,8 @@ const sendEmail = require("../utils/sendEmail");
 exports.register = async (req, res) => {
   try {
     const {
-      name,
+      firstName,
+      lastName,
       email,
       password,
       contact,
@@ -18,7 +19,22 @@ exports.register = async (req, res) => {
       shopName,
     } = req.body;
 
-    if (!name || !email || !contact || !password) {
+    //  combine firstName + lastName
+    const name = `${firstName || ""} ${lastName || ""}`.trim();
+
+    // map frontend role values to backend values
+    const roleMap = {
+      Vet: "veterinarian",
+      User: "user",
+      PetShop: "petshop",
+      veterinarian: "veterinarian",
+      user: "user",
+      petshop: "petshop",
+    };
+    const mappedRole = roleMap[role] || "user";
+
+    // contact removed from required
+    if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
         message: "Please provide all required fields",
@@ -27,7 +43,7 @@ exports.register = async (req, res) => {
 
     // Validate role
     const allowedRoles = ["user", "veterinarian", "petshop"];
-    if (role && !allowedRoles.includes(role)) {
+    if (mappedRole && !allowedRoles.includes(mappedRole)) {
       return res.status(400).json({
         success: false,
         message: "Invalid role",
@@ -43,13 +59,13 @@ exports.register = async (req, res) => {
     }
 
     // Extra field validation for vet/petshop
-    if (role === "veterinarian" && !licenseNumber) {
+    if (mappedRole === "veterinarian" && !licenseNumber) {
       return res.status(400).json({
         success: false,
         message: "License number is required for veterinarians",
       });
     }
-    if (role === "petshop" && (!shopName || !licenseNumber || !address)) {
+    if (mappedRole === "petshop" && (!shopName || !licenseNumber || !address)) {
       return res.status(400).json({
         success: false,
         message:
@@ -65,17 +81,17 @@ exports.register = async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      contact,
-      role: role || "user",
-      image: photos,
+      contact: contact || "", //  contact optional
+      role: mappedRole,
+      image: photos[0] || "",
       verified: false,
     };
 
     // Pick the right model based on role
     let user;
-    if (role === "veterinarian") {
+    if (mappedRole === "veterinarian") {
       user = await Veterinarian.create({ ...userData, licenseNumber, address });
-    } else if (role === "petshop") {
+    } else if (mappedRole === "petshop") {
       user = await PetShop.create({
         ...userData,
         shopName,
@@ -176,6 +192,7 @@ exports.login = async (req, res) => {
       token,
       user: {
         id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         role: user.role,
