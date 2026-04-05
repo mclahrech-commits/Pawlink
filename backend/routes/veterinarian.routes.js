@@ -7,6 +7,12 @@ const reviewRoutes = require("./review.routes");
 
 //veterinarian routes:
 router.get("/", veterinarianController.getAllVeterinarians);
+router.get(
+  "/appointments/mine",
+  auth,
+  veterinarianController.getMyAppointments,
+);
+
 router.get("/:id", veterinarianController.getVeterinarianById);
 router.put(
   "/:id",
@@ -22,11 +28,6 @@ router.delete(
 );
 
 //appointments routes:
-router.get(
-  "/appointments/mine",
-  auth,
-  veterinarianController.getMyAppointments,
-);
 router.post("/:id/appointments", auth, veterinarianController.bookAppointment);
 router.get(
   "/:id/appointments",
