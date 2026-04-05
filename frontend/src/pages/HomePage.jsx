@@ -7,17 +7,10 @@ import TestimonialCard from '../components/TestimonialCard'
 import Card from '../components/Card'
 import Post from '../components/Post'
 import { fadeIn } from '../utils/animations'
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { getImageUrl } from '../utils/getImageUrl'
 
-const products = [
-  { tag: "New", name: "Organic Dog Food", price: 29.99, description: "All-natural grain-free formula for adult dogs.", discount: 0, image: "/dogfood.jpg" },
-  { tag: "Sale", name: "Cat Scratching Post", price: 49.99, description: "Durable sisal rope scratching post with toy.", discount: 20, image: "/scratchingpost.jpg" },
-  { tag: "Popular", name: "Pet Carrier Bag", price: 39.99, description: "Lightweight and breathable travel bag for small pets.", discount: 0, image: "/carrier.jpg" },
-  { tag: "New", name: "Dog Chew Toys Set", price: 19.99, description: "Set of 5 durable chew toys for aggressive chewers.", discount: 10, image: "/toys.jpg" },
-  { tag: "Sale", name: "Cat Litter Box", price: 34.99, description: "Self-cleaning litter box with odor control filter.", discount: 15, image: "/litterbox.jpg" },
-  { tag: "Popular", name: "Pet Grooming Kit", price: 44.99, description: "Complete grooming set with brush, comb, and nail clipper.", discount: 0, image: "/grooming.jpg" },
-  { tag: "New", name: "Dog Collar & Leash", price: 24.99, description: "Adjustable waterproof collar and leash set.", discount: 0, image: "/collar.jpg" },
-  { tag: "Sale", name: "Vitamin Supplements", price: 17.99, description: "Daily multivitamins to boost your pet's immune system.", discount: 25, image: "/vitamins.jpg" },
-];
 
 const testimonials = [
   { image: "/dog1.jpg", name: "Luna", date: "Adopted Dec 2024", review: "Finding Luna through Pawlink was the best decision we ever made.", rating: 5 },
@@ -36,6 +29,14 @@ const offerings = [
 ];
 
 const HomePage = () => {
+   const [products, setProducts] = useState([])
+
+useEffect(() => {
+  fetch("http://localhost:3000/api/products?limit=8")
+    .then(res => res.json())
+    .then(data => setProducts(data.data || []))
+    .catch(err => console.error(err))
+}, [])
   return (
     <>
       <style>{`
@@ -137,18 +138,20 @@ const HomePage = () => {
         <h1 style={{ color: '#3A5A40', margin: 0, fontSize: '60px', fontWeight: 'bold' }}>
           Essential Pet Supplies
         </h1>
-        <a href='' style={{ cursor: 'pointer', color: '#3A5A40', fontFamily: 'inter', fontSize: '20px', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+        <a href='/shop' style={{ cursor: 'pointer', color: '#3A5A40', fontFamily: 'inter', fontSize: '20px', textDecoration: 'none', whiteSpace: 'nowrap' }}>
           View All Products →
         </a>
       </div>
 
       {/* Products Grid */}
       <div style={{ ...fadeIn(0.6), display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px', padding: '20px 60px 60px 60px', backgroundColor: 'white' }}>
-  {products.slice(0, 8).map((item, index) => (
-    <div key={index} className="post-card">
-      <Post {...item} />
+    {products.slice(0, 8).map((item) => (
+  <Link key={item._id} to={`/product/${item._id}`} style={{ textDecoration: 'none' }}>
+    <div className="post-card">
+      <Post {...item} image={getImageUrl(item.image)} />
     </div>
-  ))}
+  </Link>
+))}
 </div>
 
       {/* Family Banner */}

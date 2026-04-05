@@ -105,7 +105,7 @@ const AdminModal = ({ modal, targetName, adminReason, setAdminReason, adminDone,
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 const UserProfile = () => {
-  const { user: contextUser } = useUser()
+  const { user: contextUser, updateUser } = useUser()
   const [profileUser, setProfileUser]               = useState(null)
   const [orders, setOrders]                         = useState([])
   const [pets, setPets]                             = useState([])
@@ -194,8 +194,8 @@ useEffect(() => {
         if (ordersData.success) setOrders(ordersData.data)
 
         // Fetch real wishlist from backend
-        const wishlistRes = await fetch(`http://localhost:3000/api/users/${userId}/wishlist`, {
-          headers: { Authorization: `Bearer ${token}` }
+        const wishlistRes = await fetch(`http://localhost:3000/api/wishlist`, {
+         headers: { Authorization: `Bearer ${token}` }
         })
         const wishlistData = await wishlistRes.json()
         if (wishlistData.success) setWishlist(wishlistData.data)
@@ -246,10 +246,10 @@ useEffect(() => {
   }
 
   try {
-    const res = await fetch(`http://localhost:3000/api/users/${userId}/wishlist/${itemId}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    const res = await fetch(`http://localhost:3000/api/wishlist/${itemId}`, {
+    method: 'DELETE',
+     headers: { Authorization: `Bearer ${token}` }
+     })
 
     // ── SECURITY: token expired → clear and redirect ──
     if (res.status === 401) {
@@ -260,7 +260,11 @@ useEffect(() => {
     }
 
     // Update UI only after successful backend delete
-    setWishlist(prev => prev.filter(item => item._id !== itemId))
+    if (res.ok) {
+     setWishlist(prev => prev.filter(item => (item.product?._id || item._id) !== itemId))
+     const current = contextUser?.productWishlist || []
+     updateUser({ productWishlist: current.filter(id => id !== itemId) })
+     }
   } catch (err) {
     console.error('Failed to remove from wishlist:', err)
   }
@@ -515,7 +519,7 @@ const handleAdminConfirm = async (action) => {
               <h3 style={{ margin:'0 0 16px', color:'#3A5A40', fontSize:'1rem', display:'flex', alignItems:'center', gap:'5px' }}><ShoppingBag size={16} /> Recent Orders</h3>
               <div style={{ display:'flex', flexDirection:'column', gap:'10px' }}>
   {visibleOrders.map(order => (
-  <div key={order._id} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px' }}>
+   <div key={order._id} onClick={() => navigate(`/orders/${order._id}`)} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px', cursor:'pointer' }}>
     {/* Show first product image or fallback */}
     <img 
       src={getImageUrl(order.products[0]?.product?.image) || '/dogfood.jpg'}
