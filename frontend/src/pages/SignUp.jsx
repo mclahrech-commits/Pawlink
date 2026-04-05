@@ -4,48 +4,71 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Loader } from 'lucide-react'
 
-const schema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Please enter a valid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(['Vet', 'User', 'PetShop'], { required_error: 'Please select a role' }),
-})
+const schema = z.discriminatedUnion('role', [
+  z.object({
+    role: z.literal('PetShop'),
+    firstName: z.string().min(1, 'First name is required'),
+    lastName:  z.string().min(1, 'Last name is required'),
+    shopName:  z.string().min(2, 'Shop name is required'),
+    email:     z.string().email('Please enter a valid email'),
+    password:  z.string().min(8, 'Password must be at least 8 characters'),
+  }),
+  z.object({
+    role: z.enum(['Vet', 'User']),
+    firstName: z.string().min(1, 'First name is required'),
+    lastName:  z.string().min(1, 'Last name is required'),
+    shopName:  z.string().optional(),
+    email:     z.string().email('Please enter a valid email'),
+    password:  z.string().min(8, 'Password must be at least 8 characters'),
+  }),
+])
 
 const images = ['/slider1.jpg', '/slider2.jpg', '/slider3.jpg']
 
 const SignUp = () => {
-  const { register, handleSubmit, formState: { errors } } = useForm({
-    resolver: zodResolver(schema)
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { role: 'User' },
   })
+
   const [showPassword, setShowPassword] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState(null)
+  const [submitting, setSubmitting]     = useState(false)
+  const [submitError, setSubmitError]   = useState(null)
+
+  const selectedRole = watch('role')
+  const isPetShop    = selectedRole === 'PetShop'
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex(prev => (prev + 1) % images.length)
-    }, 3000)
+    const interval = setInterval(() => setCurrentIndex(prev => (prev + 1) % images.length), 3000)
     return () => clearInterval(interval)
   }, [])
 
   const onSubmit = async (data) => {
     setSubmitting(true)
     setSubmitError(null)
+    // Build payload — shopName only sent for PetShop
+    const payload = {
+      firstName: data.firstName,
+      lastName:  data.lastName,
+      email:     data.email,
+      password:  data.password,
+      role:      data.role,
+      ...(data.role === 'PetShop' && { shopName: data.shopName }),
+    }
     try {
       const response = await fetch('https://yourapi.com/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       })
       if (response.ok) {
         window.location.href = '/'
       } else {
         setSubmitError('Registration failed. This email may already be in use.')
       }
-    } catch (error) {
+    } catch {
       setSubmitError('Something went wrong. Please try again.')
     } finally {
       setSubmitting(false)
@@ -69,7 +92,7 @@ const SignUp = () => {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#DAD7CD', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', flexDirection: 'row', borderRadius: '20px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.15)', width: '1100px', height: '620px' }}>
+      <div style={{ display: 'flex', flexDirection: 'row', borderRadius: '20px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.15)', width: '1100px', height: isPetShop ? '680px' : '620px', transition: 'height 0.3s ease' }}>
 
         {/* LEFT: Image Slider */}
         <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
@@ -90,13 +113,43 @@ const SignUp = () => {
           <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex', justifyContent: 'center' }}>Create an account</h1>
           <p style={{ textAlign: 'center', marginTop: '0px', color: '#666', fontSize: '14px' }}>
             Already have an account?{' '}
-            <a href='/Login'
+            <a href='/login'
               onMouseEnter={e => { e.currentTarget.style.color = '#2d4431'; e.currentTarget.style.textDecoration = 'underline' }}
               onMouseLeave={e => { e.currentTarget.style.color = '#3A5A40'; e.currentTarget.style.textDecoration = 'none' }}
               style={{ color: '#3A5A40', fontWeight: 'bold', textDecoration: 'none' }}>Log in</a>
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)}>
+
+            {/* Role selector — first so shop name field appears immediately */}
+            <div style={{ marginBottom: '16px' }}>
+              <label style={labelStyle}>I am a</label>
+              <div style={{ display: 'flex', gap: '24px' }}>
+                {['Vet', 'User', 'PetShop'].map((role) => (
+                  <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#3A5A40', fontWeight: '500', fontSize: '14px' }}>
+                    <input type='radio' value={role} {...register('role')} style={{ accentColor: '#3A5A40', width: '16px', height: '16px', cursor: 'pointer' }} />
+                    {role === 'PetShop' ? 'Pet Shop' : role}
+                  </label>
+                ))}
+              </div>
+              {errors.role && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.role.message}</p>}
+            </div>
+
+            {/* Shop name — only visible when PetShop is selected */}
+            {isPetShop && (
+              <div style={{ marginBottom: '16px', animation: 'fadeIn 0.25s ease' }}>
+                <label style={labelStyle}>Shop Name</label>
+                <input
+                  type='text'
+                  placeholder='e.g. Pawlink Pet Shop'
+                  {...register('shopName')}
+                  style={inputStyle(errors.shopName)}
+                />
+                {errors.shopName && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.shopName.message}</p>}
+              </div>
+            )}
+
+            {/* First + Last name */}
             <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
               <div style={{ flex: 1 }}>
                 <label style={labelStyle}>First Name</label>
@@ -110,13 +163,15 @@ const SignUp = () => {
               </div>
             </div>
 
+            {/* Email */}
             <div style={{ marginBottom: '16px' }}>
               <label style={labelStyle}>Email</label>
               <input type='email' placeholder='john.doe@example.com' {...register('email')} style={inputStyle(errors.email)} />
               {errors.email && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.email.message}</p>}
             </div>
 
-            <div style={{ marginBottom: '16px' }}>
+            {/* Password */}
+            <div style={{ marginBottom: '20px' }}>
               <label style={labelStyle}>Password</label>
               <div style={{ position: 'relative' }}>
                 <input type={showPassword ? 'text' : 'password'} placeholder='Enter your password' {...register('password')} style={inputStyle(errors.password)} />
@@ -126,19 +181,6 @@ const SignUp = () => {
                 </button>
               </div>
               {errors.password && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.password.message}</p>}
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label style={labelStyle}>Role</label>
-              <div style={{ display: 'flex', gap: '24px' }}>
-                {['Vet', 'User', 'PetShop'].map((role) => (
-                  <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#3A5A40', fontWeight: '500', fontSize: '14px' }}>
-                    <input type='radio' value={role} {...register('role')} style={{ accentColor: '#3A5A40', width: '16px', height: '16px', cursor: 'pointer' }} />
-                    {role === 'PetShop' ? 'Pet Shop' : role}
-                  </label>
-                ))}
-              </div>
-              {errors.role && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.role.message}</p>}
             </div>
 
             {/* API error */}
@@ -155,7 +197,10 @@ const SignUp = () => {
               {submitting ? <><Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> Creating account...</> : 'Sign Up'}
             </button>
 
-            <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+            <style>{`
+              @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+              @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+            `}</style>
 
             <div style={{ display: 'flex', alignItems: 'center', margin: '16px 0' }}>
               <div style={{ flex: 1, height: '1px', backgroundColor: '#588157' }} />
