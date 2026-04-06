@@ -17,7 +17,7 @@ const SORT_OPTIONS = ['Relevance', 'Price: Low to High', 'Price: High to Low', '
 const finalPrice = (price, discount) =>
   discount > 0 ? (price * (1 - discount / 100)) : price
 
-const formatPrice = (n) => n.toLocaleString('fr-DZ') + ' DZD'
+const formatPrice = (n) =>String(n).toLocaleString('fr-DZ') + ' DZD'
 
 // ── Collapsible section (same as PetsPage) ─────────────────────────────────────
 const FilterSection = ({ label, children, defaultOpen = true }) => {

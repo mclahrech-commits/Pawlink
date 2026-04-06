@@ -1,41 +1,70 @@
 const mongoose = require("mongoose");
 
-const adoptionRequestSchema = new mongoose.Schema(
+const AdoptionRequestSchema = new mongoose.Schema(
   {
-    requester: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: [true, "User reference is required"],
-    },
-    animal: {
+    pet: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Animal",
-      required: [true, "Animal reference is required"],
+      required: true,
     },
-    petShop: {
+    user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "PetShop",
-      required: false, // petshop is determined by the animal's owner, not set manually
+      ref: "User",
+      required: true,
     },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["pending", "approved", "rejected", "cancelled"],
       default: "pending",
     },
     message: {
       type: String,
-      trim: true,
-      maxlength: [500, "Message cannot exceed 500 characters"],
+      default: "",
     },
-    rejectionReason: {
+    contactPhone: {
       type: String,
-      trim: true,
+      required: true,
     },
-    decisionDate: {
+    address: {
+      type: String,
+    },
+    reason: {
+      type: String,
+      default: "",
+    },
+    experience: {
+      type: String,
+      enum: ["none", "beginner", "intermediate", "experienced"],
+      default: "beginner",
+    },
+    homeType: {
+      type: String,
+      enum: ["apartment", "house", "farm", "other"],
+      default: "apartment",
+    },
+    hasOtherPets: {
+      type: Boolean,
+      default: false,
+    },
+    notes: {
+      type: String,
+      default: "",
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewedAt: {
       type: Date,
+      default: null,
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  }
 );
 
-module.exports = mongoose.model("AdoptionRequest", adoptionRequestSchema);
+
+
+module.exports = mongoose.model("AdoptionRequest", AdoptionRequestSchema);
