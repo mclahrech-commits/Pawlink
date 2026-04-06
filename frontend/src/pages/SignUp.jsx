@@ -35,6 +35,7 @@ const SignUp = () => {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [submitting, setSubmitting]     = useState(false)
   const [submitError, setSubmitError]   = useState(null)
+  const [successMessage, setSuccessMessage] = useState(null)
 
   const selectedRole = watch('role')
   const isPetShop    = selectedRole === 'PetShop'
@@ -63,16 +64,10 @@ const SignUp = () => {
         credentials: 'include',
         body: JSON.stringify(payload),
       })
-
-      const result = await response.json()
-
       if (response.ok) {
-        setSuccessMessage(result.message)
-        setTimeout(() => {
-          window.location.href = '/login'
-        }, 2000) // give user 2s to read the message before redirect
+        window.location.href = '/'
       } else {
-        setSubmitError(result.message)
+        setSubmitError('Registration failed. This email may already be in use.')
       }
     } catch {
       setSubmitError('Something went wrong. Please try again.')
@@ -119,7 +114,6 @@ const SignUp = () => {
           <h1 style={{ color: '#3A5A40', margin: '0 0 8px 0', fontSize: '2rem', display: 'flex', justifyContent: 'center' }}>Create an account</h1>
           <p style={{ textAlign: 'center', marginTop: '0px', color: '#666', fontSize: '14px' }}>
             Already have an account?{' '}
-            <a href='/login'
             <a href='/login'
               onMouseEnter={e => { e.currentTarget.style.color = '#2d4431'; e.currentTarget.style.textDecoration = 'underline' }}
               onMouseLeave={e => { e.currentTarget.style.color = '#3A5A40'; e.currentTarget.style.textDecoration = 'none' }}
@@ -190,6 +184,13 @@ const SignUp = () => {
               {errors.password && <p style={{ color: 'red', fontSize: '12px', margin: '4px 0 0 0' }}>{errors.password.message}</p>}
             </div>
 
+            {/* Success message */}
+            {successMessage && (
+              <p style={{ color: '#3A5A40', fontSize: '13px', textAlign: 'center', margin: '0 0 12px 0', backgroundColor: '#f0fff4', padding: '8px 12px', borderRadius: '8px', border: '1px solid #3A5A40' }}>
+                {successMessage}
+              </p>
+            )}
+
             {/* API error */}
             {submitError && (
               <p style={{ color: 'red', fontSize: '13px', textAlign: 'center', margin: '0 0 12px 0', backgroundColor: '#fff0f0', padding: '8px 12px', borderRadius: '8px', border: '1px solid #fcc' }}>
@@ -219,13 +220,13 @@ const SignUp = () => {
               <button type='button' style={socialButtonStyle}
                 onMouseEnter={e => e.currentTarget.style.borderColor = '#3A5A40'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = '#DAD7CD'}
-                onClick={() => window.location.href = 'http://localhost:3000/api/auth/google'}>
+                onClick={() => window.location.href = 'https://yourapi.com/auth/google'}>
                 <img src='/Google.svg' alt='Google' /> Google
               </button>
               <button type='button' style={socialButtonStyle}
                 onMouseEnter={e => e.currentTarget.style.borderColor = '#1877F2'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = '#DAD7CD'}
-                onClick={() => window.location.href = 'http://localhost:3000/api/auth/facebook'}>
+                onClick={() => window.location.href = 'https://yourapi.com/auth/facebook'}>
                 <img src='/Facebook2.svg' alt='Facebook' /> Facebook
               </button>
             </div>
