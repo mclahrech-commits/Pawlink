@@ -1,0 +1,494 @@
+const Animal = require("../models/Animal.model");
+const AdoptionRequest = require("../models/adoptionRequest.model");
+
+// Format age helper
+const formatAge = (weeks) => {
+  if (weeks < 4) return `${Math.round(weeks * 7)} days`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)} months`;
+  const years = weeks / 52;
+  return years % 1 === 0 ? `${years} year${years > 1 ? "s" : ""}` : `${years.toFixed(1)} years`;
+};
+
+//===== PUBLIC ROUTES ====================
+
+const getAllAnimals = async (req, res) => {
+  try {
+    const {
+      species,
+      status,
+      gender,
+      location,
+      traits,
+      minAgeWeeks,
+      maxAgeWeeks,
+      search,
+      page = 1,
+      limit = 12,
+    } = req.query;
+
+    const filter = { isPublished: true };
+    
+    // Species filter
+    if (species && species !== "All" && species !== "undefined") {
+      filter.species = species;
+    }
+    
+    // Status filter (adoptionStatus)
+    if (status && status !== "All" && status !== "undefined") {
+      filter.adoptionStatus = status;
+    }
+    
+    // Gender filter
+    if (gender && gender !== "All" && gender !== "undefined") {
+      filter.gender = gender;
+    }
+    
+    // Location filter
+    if (location && location !== "undefined") {
+      filter.location = { $regex: location, $options: "i" };
+    }
+    
+    // Age range filter
+    if (minAgeWeeks || maxAgeWeeks) {
+      filter.ageWeeks = {};
+      if (minAgeWeeks && !isNaN(minAgeWeeks)) {
+        filter.ageWeeks.$gte = parseFloat(minAgeWeeks);
+      }
+      if (maxAgeWeeks && !isNaN(maxAgeWeeks)) {
+        filter.ageWeeks.$lte = parseFloat(maxAgeWeeks);
+      }
+    }
+    
+    // Traits filter (tags)
+    if (traits && traits !== "undefined") {
+      let traitArray;
+      if (Array.isArray(traits)) {
+        traitArray = traits;
+      } else {
+        traitArray = traits.split(",");
+      }
+      filter.traits = { $in: traitArray };
+    }
+    // Search filter (name or breed)
+    if (search && search !== "undefined") {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { breed: { $regex: search, $options: "i" } },
+        { description: { $regex: search, $options: "i" } },
+      ];
+    }
+    
+    
+    // Pagination
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const limitNum = parseInt(limit);
+    
+    // Get animals
+    const animals = await Animal.find(filter)
+      .populate("owner", "name email")
+      .skip(skip)
+      .limit(limitNum)
+      .sort({ createdAt: -1 });
+    
+    const total = await Animal.countDocuments(filter);
+    
+    // Get all unique traits for filter options
+    const allTraits = await Animal.aggregate([
+      { $match: { isPublished: true } },
+      { $unwind: "$traits" },
+      { $group: { _id: "$traits" } },
+      { $sort: { _id: 1 } },
+    ]);
+    
+    // Get unique species list
+    const speciesList = await Animal.distinct("species", { isPublished: true });
+    
+    res.status(200).json({
+      success: true,
+      count: animals.length,
+      total,
+      pages: Math.ceil(total / limitNum),
+      currentPage: parseInt(page),
+      data: animals,
+      meta: {
+        allTraits: allTraits.map(t => t._id),
+        speciesList,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+// ==================== ADOPTION REQUESTS ====================
+
+const createAdoptionRequest = async (req, res) => {
+  try {
+    const { petId } = req.params;
+    const { contactPhone, address, message, reason, experience, homeType, hasOtherPets } = req.body;
+
+    // Check if pet exists
+    const pet = await Animal.findById(petId);
+    if (!pet) {
+      return res.status(404).json({
+        success: false,
+        message: "Pet not found",
+      });
+    }
+
+    // Check if pet is available 
+    const petStatus = pet.adoptionStatus || "Available";
+    if (petStatus !== "Available") {
+      return res.status(400).json({
+        success: false,
+        message: `This pet is already ${petStatus.toLowerCase()}`,
+      });
+    }
+
+    // Check for existing pending request
+    const existingRequest = await AdoptionRequest.findOne({
+      pet: petId,
+      user: req.user.id,
+      status: "pending",
+    });
+
+    if (existingRequest) {
+      return res.status(400).json({
+        success: false,
+        message: "You already have a pending request for this pet",
+      });
+    }
+
+    // Create adoption request
+    const request = await AdoptionRequest.create({
+      pet: petId,
+      user: req.user.id,
+      contactPhone,
+      address,
+      message,
+      reason: reason || "",
+      experience: experience || "beginner",
+      homeType: homeType || "apartment",
+      hasOtherPets: hasOtherPets || false,
+      status: "pending",
+    });
+
+
+    res.status(201).json({
+      success: true,
+      message: "Adoption request submitted successfully",
+      data: request,
+    });
+  } catch (error) {
+    res.status(400).json({ 
+      success: false, 
+      message: error.message || "Failed to submit request"
+    });
+  }
+};
+const getMyRequests = async (req, res) => {
+  try {
+    const AdoptionRequest = require("../models/adoptionRequestModel");
+    
+    const requests = await AdoptionRequest.find({ user: req.user.id })
+      .populate("pet", "name image breed species adoptionStatus")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: requests.length,
+      data: requests,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const getPetRequests = async (req, res) => {
+  try {
+    const AdoptionRequest = require("../models/adoptionRequest.model");
+    const Animal = require("../models/Animal.model");
+    
+    // Get all pets owned by this user
+    const pets = await Animal.find({ owner: req.user.id }).select("_id");
+    const petIds = pets.map(p => p._id);
+
+    const requests = await AdoptionRequest.find({ pet: { $in: petIds } })
+      .populate("pet", "name image breed species")
+      .populate("user", "name email phone")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: requests.length,
+      data: requests,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const updateRequestStatus = async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { status, notes } = req.body;
+
+    const AdoptionRequest = require("../models/adoptionRequest.model");
+    const Animal = require("../models/Animal.model");
+
+    const request = await AdoptionRequest.findById(requestId).populate("pet");
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Request not found",
+      });
+    }
+
+    // Check if user owns the pet
+    const pet = await Animal.findById(request.pet._id);
+    if (pet.owner.toString() !== req.user.id && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this request",
+      });
+    }
+
+    request.status = status;
+    if (notes) request.notes = notes;
+    request.reviewedBy = req.user.id;
+    request.reviewedAt = new Date();
+    await request.save();
+
+    // Update pet status if request is approved
+    if (status === "approved") {
+      await Animal.findByIdAndUpdate(request.pet._id, { adoptionStatus: "Pending" });
+    } else if (status === "rejected" || status === "cancelled") {
+      // Keep pet as available
+      await Animal.findByIdAndUpdate(request.pet._id, { adoptionStatus: "Available" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Request ${status}`,
+      data: request,
+    });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+const getAnimalById = async (req, res) => {
+  try {
+    const animal = await Animal.findById(req.params.id)
+      .populate("owner", "name email phone");
+
+    if (!animal) {
+      return res.status(404).json({
+        success: false,
+        message: "Animal not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: animal,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+const getAnimalStats = async (req, res) => {
+  try {
+    const total = await Animal.countDocuments({ isPublished: true });
+    const available = await Animal.countDocuments({ isPublished: true, adoptionStatus: "Available" });
+    const pending = await Animal.countDocuments({ isPublished: true, adoptionStatus: "Pending" });
+    const adopted = await Animal.countDocuments({ isPublished: true, adoptionStatus: "Adopted" });
+
+    const bySpecies = await Animal.aggregate([
+      { $match: { isPublished: true } },
+      { $group: { _id: "$species", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      stats: {
+        total,
+        available,
+        pending,
+        adopted,
+        bySpecies,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const getPendingApproval = async (req, res) => {
+  try {
+    if (req.user.role !== "veterinarian" && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Only veterinarians and admins can view pending approvals",
+      });
+    }
+
+    const animals = await Animal.find({
+      isPublished: true,
+      healthStatus: false,
+      approvedByVet: null,
+    })
+      .populate("owner", "name email phone")
+      .sort({ createdAt: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: animals.length,
+      data: animals,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// === PROTECTED ROUTES ====================
+
+const createAnimal = async (req, res) => {
+  try {
+    if ( req.user.role !== "veterinarian" && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Only shelters and veterinarians can add animals",
+      });
+    }
+
+    const {
+      name,
+      ageWeeks,
+      breed,
+      species,
+      gender,
+      location,
+      traits,
+      description,
+      healthInfo,
+      vaccinated,
+      neutered,
+    } = req.body;
+
+    if (!name || !ageWeeks || !breed || !species || !gender || !location) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide all required fields",
+      });
+    }
+
+    const image = req.file?.path || null;
+
+    const animal = await Animal.create({
+      name,
+      ageWeeks: parseFloat(ageWeeks),
+      breed,
+      species,
+      gender,
+      location,
+      image,
+      traits: traits ? (Array.isArray(traits) ? traits : traits.split(",")) : [],
+      description: description || "",
+      healthInfo: healthInfo || "",
+      vaccinated: vaccinated === "true",
+      neutered: neutered === "true",
+      owner: req.user.id,
+      adoptionStatus: "Available",
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Animal added successfully",
+      data: animal,
+    });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+const updateAnimal = async (req, res) => {
+  try {
+    const animal = await Animal.findById(req.params.id);
+
+    if (!animal) {
+      return res.status(404).json({
+        success: false,
+        message: "Animal not found",
+      });
+    }
+
+    if (animal.owner.toString() !== req.user.id && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this animal",
+      });
+    }
+
+    const updatedAnimal = await Animal.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Animal updated successfully",
+      data: updatedAnimal,
+    });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+const deleteAnimal = async (req, res) => {
+  try {
+    const animal = await Animal.findById(req.params.id);
+
+    if (!animal) {
+      return res.status(404).json({
+        success: false,
+        message: "Animal not found",
+      });
+    }
+
+    if (animal.owner.toString() !== req.user.id && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to delete this animal",
+      });
+    }
+
+    await animal.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: "Animal deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ==================== EXPORTS ====================
+module.exports = {
+  getAllAnimals,
+  getAnimalById,
+  createAnimal,
+  updateAnimal,
+  deleteAnimal,
+  getAnimalStats,
+  getPendingApproval,
+  createAdoptionRequest,  
+  getMyRequests,      
+  getPetRequests,          
+  updateRequestStatus, 
+};

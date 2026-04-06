@@ -1,0 +1,31 @@
+const express = require("express");
+const router = express.Router();
+const productController = require("../controllers/product.controllers");
+const auth = require("../middlewares/auth.middleware");
+const role = require("../middlewares/role.middleware");
+const createUploader = require("../middlewares/upload.middleware");
+
+const uploadProduct = createUploader("products");
+
+// Public
+router.get("/", productController.getAllProducts);
+router.get("/:id", productController.getProductById);
+
+// Petshop only
+router.post(
+  "/",
+  auth,
+  role("petshop"),
+  uploadProduct.single("image"),
+  productController.createProduct,
+);
+router.put("/:id", auth, role("petshop"), productController.updateProduct);
+router.delete(
+  "/:id",
+  auth,
+  role("petshop", "admin"),
+  productController.deleteProduct,
+);
+// Add this line
+router.get("/admin/all", auth, role("admin"), productController.getAdminProducts);
+module.exports = router;

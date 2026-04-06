@@ -1,0 +1,365 @@
+const User = require("../models/user.model");
+const Veterinarian = require("../models/Veterinarian.model");
+const PetShop = require("../models/petShop.model");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const sendEmail = require("../utils/sendEmail");
+
+exports.register = async (req, res) => {
+  try {
+    const {
+      firstName,
+      lastName,
+      email,
+      password,
+      contact,
+      role,
+      licenseNumber,
+      address,
+      shopName,
+    } = req.body;
+
+    //  combine firstName + lastName
+    const name = `${firstName || ""} ${lastName || ""}`.trim();
+
+    // map frontend role values to backend values
+    const roleMap = {
+      Vet: "veterinarian",
+      User: "user",
+      PetShop: "petshop",
+      veterinarian: "veterinarian",
+      user: "user",
+      petshop: "petshop",
+    };
+    const mappedRole = roleMap[role] || "user";
+
+    // contact removed from required
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide all required fields",
+      });
+    }
+
+    // Validate role
+    const allowedRoles = ["user", "veterinarian", "petshop"];
+    if (mappedRole && !allowedRoles.includes(mappedRole)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid role",
+      });
+    }
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: "User already exists with this email",
+      });
+    }
+
+    // Extra field validation for vet/petshop
+    if (mappedRole === "veterinarian" && !licenseNumber) {
+      return res.status(400).json({
+        success: false,
+        message: "License number is required for veterinarians",
+      });
+    }
+    if (mappedRole === "petshop" && (!shopName || !licenseNumber || !address)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Shop name, license number and address are required for pet shops",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const photos = req.files?.map((f) => f.path) || [];
+
+    // Build the user object based on role
+    const userData = {
+      name,
+      email,
+      password: hashedPassword,
+      contact: contact || "", //  contact optional
+      role: mappedRole,
+      image: photos[0] || "",
+      verified: false,
+    };
+
+    // Pick the right model based on role
+    let user;
+    if (mappedRole === "veterinarian") {
+      user = await Veterinarian.create({ ...userData, licenseNumber, address });
+    } else if (mappedRole === "petshop") {
+      user = await PetShop.create({
+        ...userData,
+        shopName,
+        licenseNumber,
+        address,
+      });
+    } else {
+      user = await User.create(userData);
+    }
+
+    const verificationToken = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" },
+    );
+
+    await sendEmail(email, verificationToken);
+
+    res.status(201).json({
+      success: true,
+      message:
+        "Registration successful! Please check your email to verify your account.",
+      needsVerification: true,
+      email: user.email,
+    });
+  } catch (error) {
+    console.error("Registration error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error during registration",
+    });
+  }
+};
+
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide email and password",
+      });
+    }
+
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials",
+      });
+    }
+
+    if (!user.verified) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Please verify your email before logging in. Check your inbox for the verification link.",
+        needsVerification: true,
+        email: user.email,
+      });
+    }
+
+    // Step 5: Block banned users — checked after verification, before password
+    if (user.isBanned) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been banned. Please contact support.",
+      });
+    }
+
+    if (!user.password) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "This account uses social login. Please use Google or Facebook.",
+      });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials",
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role, verified: user.verified },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE || "7d" },
+    );
+
+    res.json({
+      success: true,
+      message: "Login successful",
+      token,
+      user: {
+        id: user._id,
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        verified: user.verified,
+      },
+    });
+  } catch (error) {
+    console.error("Login error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error during login",
+    });
+  }
+};
+
+exports.verifyEmail = async (req, res) => {
+  try {
+    const { token } = req.params;
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await User.findByIdAndUpdate(
+      decoded.id,
+      { verified: true },
+      { new: true },
+    );
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.send(`
+      <html>
+        <head>
+          <title>Email Verified</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              background: linear-gradient(135deg,  #28a745 0%, #666 100%);
+              height: 100vh;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              margin: 0;
+            }
+            .card {
+              background: white;
+              padding: 40px;
+              border-radius: 10px;
+              text-align: center;
+              box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+              max-width: 400px;
+            }
+            h1 { color: #28a745; }
+            p { color: #666; margin: 20px 0; }
+            .button {
+              display: inline-block;
+              padding: 12px 30px;
+              background: linear-gradient(135deg, #28a745 0%, #666 100%);
+              color: white;
+              text-decoration: none;
+              border-radius: 5px;
+              font-weight: bold;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h1>✅ Email Verified Successfully!</h1>
+            <p>Your email has been verified. You can now log in to your account.</p>
+            <a href="${process.env.FRONTEND_URL}/login" class="button">Go to Login</a>
+          </div>
+        </body>
+      </html>
+    `);
+  } catch (error) {
+    console.error("Email verification error:", error);
+    res.status(400).send(`
+      <html>
+        <head><title>Verification Failed</title></head>
+        <body style="font-family: Arial; text-align: center; padding: 50px;">
+          <h1 style="color: #dc3545;">❌ Verification Failed</h1>
+          <p>The verification link is invalid or has expired.</p>
+         <a href="${process.env.FRONTEND_URL}/login" style="color: #007bff;">Back to Login</a>
+        </body>
+      </html>
+    `);
+  }
+};
+
+exports.resendVerification = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (user.verified) {
+      return res.status(400).json({
+        success: false,
+        message: "Email already verified",
+      });
+    }
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "1d",
+    });
+
+    await sendEmail(email, token);
+
+    res.json({
+      success: true,
+      message: "Verification email sent successfully",
+    });
+  } catch (error) {
+    console.error("Resend verification error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to send verification email",
+    });
+  }
+};
+
+exports.getVerificationStatus = async (req, res) => {
+  try {
+    const { email } = req.params;
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      verified: user.verified,
+      email: user.email,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
+exports.getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+    res.json({
+      success: true,
+      user,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
