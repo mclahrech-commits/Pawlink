@@ -200,13 +200,30 @@ useEffect(() => {
         const wishlistData = await wishlistRes.json()
         if (wishlistData.success) setWishlist(wishlistData.data)
 
-        // TODO: fetch real appointments when vet appointment system is connected
-        // GET /api/veterinarians/:vetId/appointments
-        setAppointments(MOCK_APPOINTMENTS.filter(a => isUpcoming(a.scheduledAt)))
+      const apptRes = await fetch('http://localhost:3000/api/veterinarians/appointments/mine', {
+              headers: { Authorization: `Bearer ${token}` }
+            })
+      if (apptRes.status === 401) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        navigate('/login')
+      return
+  }
+    const apptData = await apptRes.json()
+      if (apptData.success) {
+  // Only show upcoming appointments (same filter as before)
+  setAppointments(apptData.data.filter(a => isUpcoming(a.date)))
+}
 
         // TODO: fetch real pets when animal ownership is connected
         // GET /api/animals?owner=savedUser.id
         setPets(MOCK_PETS)
+
+        const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${userId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+                })
+        const petsData = await petsRes.json()
+        if (petsData.success) setPets(petsData.data)
       }
     } catch (err) {
       console.error('Failed to load profile:', err)
@@ -216,7 +233,7 @@ useEffect(() => {
   }
 
   loadProfile()
-}, [id])
+}, [navigate, id])
 
  const removeFromWishlist = async (itemId) => {
   const token = localStorage.getItem('token')
@@ -471,13 +488,12 @@ const handleAdminConfirm = async (action) => {
                     <div key={appt.id} style={{ display:'flex', alignItems:'center', gap:'12px', backgroundColor:'#EAE7E0', borderRadius:'12px', padding:'10px 14px' }}>
                       <AppointmentIcon type={appt.type} />
                       <div style={{ flex:1 }}>
-                        <p style={{ margin:0, fontWeight:'600', fontSize:'13px', color:'#3A5A40' }}>{appt.title}</p>
-                        <p style={{ margin:0, fontSize:'11px', color:'#888' }}>{appt.clinic}</p>
-                      </div>
+                      <p style={{ margin:0, fontWeight:'600', fontSize:'13px', color:'#3A5A40' }}> {appt.type} — {appt.animal?.name || 'General'}</p>
+                      <p style={{ margin:0, fontSize:'11px', color:'#888' }}>{appt.vet?.name || 'Unknown Vet'}</p>                      </div>
                       <div style={{ textAlign:'right', flexShrink:0 }}>
-                        <p style={{ margin:0, fontSize:'12px', fontWeight:'600', color:'#3A5A40' }}>{formatAppointmentDate(appt.scheduledAt)}</p>
+                        <p style={{ margin:0, fontSize:'12px', fontWeight:'600', color:'#3A5A40' }}>{formatAppointmentDate(appt.date)}</p>
                         <p style={{ margin:0, fontSize:'11px', color:'#888', display:'flex', alignItems:'center', gap:'3px', justifyContent:'flex-end' }}>
-                          <Clock size={10} /> {formatAppointmentTime(appt.scheduledAt)}
+                          <Clock size={10} /> {formatAppointmentTime(appt.date)}
                         </p>
                       </div>
                       <ChevronRight size={14} color='#888' />
