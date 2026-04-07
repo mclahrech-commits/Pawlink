@@ -231,7 +231,7 @@ useEffect(() => {
       const t = tag.toLowerCase()
       return p.name.toLowerCase().includes(t) || p.tag.toLowerCase().includes(t) || p.description.toLowerCase().includes(t)
     })
-    const matchText     = !inputValue || p.name.toLowerCase().includes(inputValue.toLowerCase()) || p.tag.toLowerCase().includes(inputValue.toLowerCase())
+    const matchText     = !inputValue || String(p.name).toLowerCase().includes(inputValue.toLowerCase()) || String(p.tag).toLowerCase().includes(inputValue.toLowerCase())
     const matchCategory = categoryF === 'All' || p.category === categoryF
     const matchSpecies  = speciesF === 'All' || p.species.includes(speciesF)
     const matchSale     = !onSaleOnly || p.discount > 0
