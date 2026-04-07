@@ -6,7 +6,6 @@ import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import { getImageUrl } from '../utils/getImageUrl'
 
-
 const MOCK_VET = {
   name: 'Dr. Mosfa', role: 'Vet',
   specialty: 'Small mammals, internal medicine & preventive wellness',

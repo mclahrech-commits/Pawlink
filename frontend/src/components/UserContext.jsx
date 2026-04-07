@@ -52,7 +52,7 @@ export const UserProvider = ({ children }) => {
   const syncCart = async (action, productId, quantity) => {
     const token = getToken();
     const storedUser = JSON.parse(localStorage.getItem("user"));
-    if (!token || !user || user.role !== "user") return;
+    if (!token || !user) return;
     try {
       if (action === "add") {
         await fetch(`${BASE_URL}/cart`, {
@@ -84,7 +84,7 @@ export const UserProvider = ({ children }) => {
    const syncWishlist = async (action, productId) => {
   const token = getToken();
   const storedUser = JSON.parse(localStorage.getItem("user"));
-  if (!token || !storedUser || storedUser.role !== "user") return;
+  if (!token || !storedUser) return;
 
   try {
     if (action === "add") {
