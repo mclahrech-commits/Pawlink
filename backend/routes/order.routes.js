@@ -4,19 +4,9 @@ const orderController = require("../controllers/order.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
 
-router.get(
-  "/my-orders",
-  auth,
-  role("user", "veterinarian"),
-  orderController.getMyOrders,
-);
+router.get("/my-orders", auth,orderController.getMyOrders);
 router.get("/:id", auth, orderController.getOrderById);
-router.post(
-  "/",
-  auth,
-  role("user", "veterinarian"),
-  orderController.createOrder,
-);
+router.post("/", auth, orderController.createOrder);
 router.put(
   "/:id/status",
   auth,

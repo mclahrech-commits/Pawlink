@@ -8,8 +8,8 @@ const {
   removeFromWishlist,
 } = require("../controllers/wishlist.controllers");
 
-router.get("/",              auth, role("user"), getWishlist);
-router.post("/",             auth, role("user"), addToWishlist);
-router.delete("/:productId", auth, role("user"), removeFromWishlist);
+router.get("/",              auth, getWishlist);
+router.post("/",             auth,addToWishlist);
+router.delete("/:productId", auth,removeFromWishlist);
 
 module.exports = router;
