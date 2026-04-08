@@ -9,12 +9,12 @@ const petShopSchema = new mongoose.Schema({
   },
   address: {
     type: String,
-    required: [true, "Shop address is required"],
+    default : null,
     trim: true,
   },
   licenseNumber: {
     type: String,
-    required: [true, "License number is required"],
+    default: null,
     unique: true,
     trim: true,
   },

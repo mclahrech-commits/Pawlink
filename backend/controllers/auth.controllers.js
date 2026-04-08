@@ -59,13 +59,8 @@ exports.register = async (req, res) => {
     }
 
     // Extra field validation for vet/petshop
-    if (mappedRole === "veterinarian" && !licenseNumber) {
-      return res.status(400).json({
-        success: false,
-        message: "License number is required for veterinarians",
-      });
-    }
-    if (mappedRole === "petshop" && (!shopName || !licenseNumber || !address)) {
+
+    if (mappedRole === "petshop" && !shopName) {
       return res.status(400).json({
         success: false,
         message:
