@@ -87,6 +87,27 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+   shoppingCart: [
+      {
+        product: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+        },
+        quantity: {
+          type: Number,
+          default: 1,
+          min: 1,
+        },
+      },
+    ],
+    wishlist: [       // ← ADD THIS
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+    },
+  },
+],
   },
   {
     timestamps: true,

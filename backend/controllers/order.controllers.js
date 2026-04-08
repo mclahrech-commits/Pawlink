@@ -1,6 +1,6 @@
 const Order = require("../models/order.model");
 const Product = require("../models/product.model");
-const RegisteredUser = require("../models/RegisteredUser.model");
+const User = require("../models/user.model");
 
 // GET all orders — admin only
 const getAllOrders = async (req, res) => {
@@ -63,7 +63,7 @@ const createOrder = async (req, res) => {
     }
 
     // Get user's cart
-    const user = await RegisteredUser.findById(req.user.id).populate(
+    const user = await User.findById(req.user.id).populate(
       "shoppingCart.product",
     );
     if (!user)
