@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, ShoppingCart, Heart, ChevronDown, X, SlidersHorizontal, Tag, Star, Plus, AlertCircle } from 'lucide-react'
@@ -219,6 +220,7 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
 };
 
 const ShopPage = () => {
+
   const { user, updateUser, syncWishlist, addToCart: ctxAddToCart, cartCount, setCartOpen } = useUser()
   const navigate = useNavigate()
   const [products, setProducts] = useState([])
@@ -250,11 +252,13 @@ const ShopPage = () => {
         setLoading(true)
         const data = await fetchProducts()
         setProducts(data)
+
       } catch (err) {
         setError('Failed to load products')
       } finally {
         setLoading(false)
       }
+
     }
     loadProducts()
   }, [])

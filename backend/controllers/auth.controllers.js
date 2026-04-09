@@ -58,9 +58,14 @@ exports.register = async (req, res) => {
       });
     }
 
-    // Extra field validation for vet/petshop
-    
-    
+    if (mappedRole === "petshop" && (!shopName || !licenseNumber || !address)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Shop name, license number and address are required for pet shops",
+      });
+    }
+
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const photos = req.files?.map((f) => f.path) || [];

@@ -157,9 +157,11 @@ const ProductPage = () => {
   const { addToCart, setCartOpen } = useUser()
   const { id } = useParams()
   const navigate = useNavigate()
+
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [qty, setQty] = useState(1)
+
   const [form, setForm] = useState({
     name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash',
   })
@@ -185,11 +187,17 @@ const ProductPage = () => {
     try {
       const token = localStorage.getItem("token")
       if (!token) { navigate('/login'); return }
-      await fetch("http://localhost:3000/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ productId: product._id, quantity: qty })
-      })
+      // ✅ After
+const cartRes = await fetch("http://localhost:3000/api/cart", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+  body: JSON.stringify({ productId: product._id, quantity: qty })
+})
+const cartData = await cartRes.json()
+if (!cartData.success) {
+  alert(cartData.message)
+  return  // ← stop here, don't place order
+}
       const res = await fetch("http://localhost:3000/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -244,6 +252,10 @@ const ProductPage = () => {
   }
 
   const handleBuy = async () => {
+    if (qty === 0) {
+    alert(product.quantity === 0 ? "Sorry, this product is out of stock!" : "Please select a quantity!")
+    return
+  }
     if (!validate()) return
     if (form.payment === 'card') {
       setShowCardModal(true)
@@ -1373,6 +1385,7 @@ const ProductPage = () => {
               </Link>
             </div>
           </div>
+
 
           <div className="product-right">
             <div className="product-order-section">
