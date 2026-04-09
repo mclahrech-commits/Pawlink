@@ -58,13 +58,9 @@ exports.register = async (req, res) => {
       });
     }
 
-    if (mappedRole === "petshop" ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Shop name, license number and address are required for pet shops",
-      });
-    }
+    // Extra field validation for vet/petshop
+    
+    
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const photos = req.files?.map((f) => f.path) || [];
@@ -88,7 +84,6 @@ exports.register = async (req, res) => {
       user = await PetShop.create({
         ...userData,
         shopName,
-        licenseNumber,
         address,
       });
     } else {
