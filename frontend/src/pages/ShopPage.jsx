@@ -111,8 +111,7 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
             backgroundColor: "transparent",
             padding: 0,
           }}
-          placeholder={tags.length === 0 ? 'Search products, tags…' : ''}
-          className="tag-search-input"
+         
         />
       </div>
       {showSuggestions && suggestions.length > 0 && (

@@ -44,7 +44,10 @@ const fetchWithAuth = async (url, options = {}) => {
     headers['Authorization'] = `Bearer ${token}`;
   }
   
-  const response = await fetch(`${API_URL}/animals?${params.toString()}`);
+  const response = await fetch(url, {
+    ...options,
+    headers,
+  });
   
   const data = await response.json();
   
@@ -54,8 +57,6 @@ const fetchWithAuth = async (url, options = {}) => {
   
   return data;
 };
-
-
 
 const FilterSection = ({ label, children, defaultOpen = true }) => {
   const [open, setOpen] = useState(defaultOpen);
@@ -243,82 +244,84 @@ const PetsPage = () => {
   const [page, setPage] = useState(1);
   const [limit] = useState(12);
   
+  // Mobile filters
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  
   // Fetch pets from API
- const fetchPets = async () => {
-  try {
-    setLoading(true);
-    setError(null);
-    
-    const params = new URLSearchParams();
-    
-    if (species && species !== "All") {
-      params.append('species', species);
-    }
-    
-    if (statusF && statusF !== "All") {
-      params.append('status', statusF);
-    }
-    
-    if (gender && gender !== "All") {
-      params.append('gender', gender);
-    }
-    
-    if (traitTags && traitTags.length > 0) {
-      params.append('traits', traitTags.join(','));
-    }
-    
-    if (searchTags && searchTags.length > 0) {
-      const allTraits = [...new Set([...traitTags, ...searchTags])];
-      if (allTraits.length > 0) {
-        params.append('traits', allTraits.join(','));
+  const fetchPets = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const params = new URLSearchParams();
+      
+      if (species && species !== "All") {
+        params.append('species', species);
       }
+      
+      if (statusF && statusF !== "All") {
+        params.append('status', statusF);
+      }
+      
+      if (gender && gender !== "All") {
+        params.append('gender', gender);
+      }
+      
+      if (traitTags && traitTags.length > 0) {
+        params.append('traits', traitTags.join(','));
+      }
+      
+      if (searchTags && searchTags.length > 0) {
+        const allTraits = [...new Set([...traitTags, ...searchTags])];
+        if (allTraits.length > 0) {
+          params.append('traits', allTraits.join(','));
+        }
+      }
+      
+      if (inputValue && inputValue.trim()) {
+        params.append('search', inputValue);
+      }
+      
+      const minWeeks = toWeeks(minAgeVal, minAgeUnit);
+      const maxWeeks = toWeeks(maxAgeVal, maxAgeUnit);
+      
+      if (minWeeks) {
+        params.append('minAgeWeeks', minWeeks);
+      }
+      if (maxWeeks) {
+        params.append('maxAgeWeeks', maxWeeks);
+      }
+      
+      // Pagination
+      params.append('page', page);
+      params.append('limit', limit);
+      
+      const url = `${API_URL}/animals?${params.toString()}`;
+      
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (data.success) {
+        setPets(data.data);
+        setPagination({
+          total: data.total,
+          pages: data.pages,
+          currentPage: data.currentPage,
+        });
+        setMeta({
+          allTraits: data.meta?.allTraits || [],
+          speciesList: data.meta?.speciesList || [],
+        });
+      } else {
+        setError(data.message);
+      }
+    } catch (err) {
+      console.error('Fetch pets error:', err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-    
-    if (inputValue && inputValue.trim()) {
-      params.append('search', inputValue);
-    }
-    
-    const minWeeks = toWeeks(minAgeVal, minAgeUnit);
-    const maxWeeks = toWeeks(maxAgeVal, maxAgeUnit);
-    
-    if (minWeeks) {
-      params.append('minAgeWeeks', minWeeks);
-    }
-    if (maxWeeks) {
-      params.append('maxAgeWeeks', maxWeeks);
-    }
-    
-    // Pagination
-    params.append('page', page);
-    params.append('limit', limit);
-    
-    const url = `${API_URL}/animals?${params.toString()}`;
-    
-    const response = await fetch(url);
-    const data = await response.json();
-    
-    
-    if (data.success) {
-      setPets(data.data);
-      setPagination({
-        total: data.total,
-        pages: data.pages,
-        currentPage: data.currentPage,
-      });
-      setMeta({
-        allTraits: data.meta?.allTraits || [],
-        speciesList: data.meta?.speciesList || [],
-      });
-    } else {
-      setError(data.message);
-    }
-  } catch (err) {
-    console.error('Fetch pets error:', err);
-    setError(err.message);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
   
   // Fetch user's adoption requests
   const fetchMyRequests = async () => {
@@ -1340,7 +1343,7 @@ const PetsPage = () => {
 
             <div className="filters-content">
               <FilterSection label='Species'>
-                {speciesList.map(s => (
+                {meta.speciesList.map(s => (
                   <button key={s} onClick={() => setSpecies(s)} className={`filter-option ${species === s ? 'active' : ''}`}>
                     {s}
                   </button>
