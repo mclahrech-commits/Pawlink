@@ -24,9 +24,9 @@ const ALL_WILAYAS = [
 ]
 
 const finalPrice = (price, discount) =>
-  discount > 0 ? (price * (1 - discount / 100)) : price
+  discount > 0 ? price * (1 - discount / 100) : price;
 
-const formatPrice = (n) => n.toLocaleString('fr-DZ') + ' DZD'
+const formatPrice = (n) => String(n).toLocaleString("fr-DZ") + " DZD";
 
 const VerificationModal = ({ onClose }) => {
   return (
@@ -46,7 +46,7 @@ const VerificationModal = ({ onClose }) => {
 }
 
 const FilterSection = ({ label, children, defaultOpen = true }) => {
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="filter-section">
       <button onClick={() => setOpen(o => !o)} className="filter-section-toggle">
@@ -55,16 +55,19 @@ const FilterSection = ({ label, children, defaultOpen = true }) => {
       </button>
       {open && <div className="filter-section-content">{children}</div>}
     </div>
-  )
-}
+  );
+};
 
 const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const inputRef = useRef(null)
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const inputRef = useRef(null);
 
-  const suggestions = ALL_TAGS.filter(t =>
-    !tags.includes(t) && t.toLowerCase().includes(inputValue.toLowerCase()) && inputValue.length > 0
-  )
+  const suggestions = ALL_TAGS.filter(
+    (t) =>
+      !tags.includes(t) &&
+      t.toLowerCase().includes(inputValue.toLowerCase()) &&
+      inputValue.length > 0,
+  );
 
   return (
     <div className="tag-search-container">
@@ -78,13 +81,35 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
             </button>
           </span>
         ))}
-        <input ref={inputRef} value={inputValue}
-          onChange={e => { onInputChange(e.target.value); setShowSuggestions(true) }}
+        <input
+          ref={inputRef}
+          value={inputValue}
+          onChange={(e) => {
+            onInputChange(e.target.value);
+            setShowSuggestions(true);
+          }}
           onFocus={() => setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && inputValue.trim()) { onAdd(inputValue.trim()); onInputChange(''); setShowSuggestions(false) }
-            if (e.key === 'Backspace' && !inputValue && tags.length > 0) onRemove(tags[tags.length - 1])
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && inputValue.trim()) {
+              onAdd(inputValue.trim());
+              onInputChange("");
+              setShowSuggestions(false);
+            }
+            if (e.key === "Backspace" && !inputValue && tags.length > 0)
+              onRemove(tags[tags.length - 1]);
+          }}
+          placeholder={tags.length === 0 ? "Search products, tags…" : ""}
+          style={{
+            border: "none",
+            outline: "none",
+            fontSize: "13px",
+            fontFamily: "Manrope, sans-serif",
+            color: "#2d3a2e",
+            flex: 1,
+            minWidth: "80px",
+            backgroundColor: "transparent",
+            padding: 0,
           }}
           placeholder={tags.length === 0 ? 'Search products, tags…' : ''}
           className="tag-search-input"
@@ -100,8 +125,8 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
 const WilayaFilter = ({ value, onChange }) => {
   const [search, setSearch] = useState('')
@@ -156,8 +181,8 @@ const WilayaFilter = ({ value, onChange }) => {
 }
 
 const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
-  const fp = finalPrice(product.price, product.discount)
-  const hasDiscount = product.discount > 0
+  const fp = finalPrice(product.price, product.discount);
+  const hasDiscount = product.discount > 0;
 
   return (
     <Link to={`/product/${product._id}`} className="product-card-link">
@@ -190,8 +215,8 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
         </div>
       </div>
     </Link>
-  )
-}
+  );
+};
 
 const ShopPage = () => {
   const { user, updateUser, syncWishlist, addToCart: ctxAddToCart, cartCount, setCartOpen } = useUser()
@@ -259,10 +284,10 @@ const ShopPage = () => {
   }
 
   const addToCart = (product) => {
-    ctxAddToCart(product)
-    setCartToast(product.name)
-    setTimeout(() => setCartToast(null), 2000)
-  }
+    ctxAddToCart(product);
+    setCartToast(product.name);
+    setTimeout(() => setCartToast(null), 2000);
+  };
 
   const addSearchTag    = (tag) => { const c = tag.trim(); if (c && !searchTags.includes(c)) setSearchTags(p => [...p, c]) }
   const removeSearchTag = (tag) => setSearchTags(p => p.filter(t => t !== tag))
@@ -1575,7 +1600,8 @@ const ShopPage = () => {
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
-export default ShopPage
+export default ShopPage;
+2;

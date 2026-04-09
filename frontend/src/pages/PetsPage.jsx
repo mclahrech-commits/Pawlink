@@ -1,25 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Search, Heart, MapPin, ChevronRight, ChevronDown, X, SlidersHorizontal, Clock } from 'lucide-react'
-import '@fontsource/manrope'
-import { useUser } from '../components/UserContext'
-import { getRequests } from '../components/adoptionReuests'
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Search, Heart, MapPin, ChevronRight, ChevronDown, X, SlidersHorizontal, Clock, AlertCircle } from 'lucide-react';
+import '@fontsource/manrope';
+import { useUser } from '../components/UserContext';
 
-// TODO: replace with GET /api/pets
-const MOCK_PETS = [
-  { id: 1,  name: 'Buddy',  ageWeeks: 104, breed: 'Golden Retriever', species: 'Dog',     gender: 'Male',   location: 'Algiers',    image: '/dog1.jpg',  traits: ['Friendly','Energetic','Kid-friendly','House-trained','Vaccinated'],  status: 'Available' },
-  { id: 2,  name: 'Luna',   ageWeeks: 52,  breed: 'Persian Cat',      species: 'Cat',     gender: 'Female', location: 'Oran',       image: '/dog2.jpg',  traits: ['Calm','Indoor','House-trained','Vaccinated','Introverted'],          status: 'Available' },
-  { id: 3,  name: 'Rocky',  ageWeeks: 156, breed: 'Labrador',         species: 'Dog',     gender: 'Male',   location: 'Algiers',    image: '/dog3.jpg',  traits: ['Playful','Loyal','Kid-friendly','House-trained'],                    status: 'Available' },
-  { id: 4,  name: 'Milo',   ageWeeks: 6,   breed: 'Siamese Cat',      species: 'Cat',     gender: 'Male',   location: 'Blida',      image: '/dog1.jpg',  traits: ['Curious','Vocal','Affectionate','Playful'],                          status: 'Pending'   },
-  { id: 5,  name: 'Bella',  ageWeeks: 208, breed: 'Beagle',           species: 'Dog',     gender: 'Female', location: 'Tizi Ouzou', image: '/dog2.jpg',  traits: ['Gentle','Calm','Good with cats','Vaccinated'],                       status: 'Available' },
-  { id: 6,  name: 'Max',    ageWeeks: 104, breed: 'German Shepherd',  species: 'Dog',     gender: 'Male',   location: 'Algiers',    image: '/dog3.jpg',  traits: ['Protective','Loyal','Energetic','House-trained'],                    status: 'Available' },
-  { id: 7,  name: 'Cleo',   ageWeeks: 52,  breed: 'Tabby Cat',        species: 'Cat',     gender: 'Female', location: 'Annaba',     image: '/dog1.jpg',  traits: ['Independent','Clean','Quiet','Vaccinated','Introverted'],           status: 'Available' },
-  { id: 8,  name: 'Cooper', ageWeeks: 260, breed: 'Cocker Spaniel',   species: 'Dog',     gender: 'Male',   location: 'Algiers',    image: '/dog2.jpg',  traits: ['Friendly','Gentle','Kid-friendly','Good with cats','Affectionate'], status: 'Available' },
-  { id: 9,  name: 'Nala',   ageWeeks: 3,   breed: 'Rabbit',           species: 'Rabbit',  gender: 'Female', location: 'Sétif',      image: '/dog3.jpg',  traits: ['Gentle','Quiet','Curious'],                                          status: 'Available' },
-  { id: 10, name: 'Pico',   ageWeeks: 8,   breed: 'Parrot',           species: 'Bird',    gender: 'Male',   location: 'Algiers',    image: '/dog1.jpg',  traits: ['Vocal','Smart','Playful','Energetic'],                               status: 'Available' },
-  { id: 11, name: 'Hamza',  ageWeeks: 12,  breed: 'Syrian Hamster',   species: 'Hamster', gender: 'Male',   location: 'Blida',      image: '/dog2.jpg',  traits: ['Nocturnal','Small','Low-maintenance','Introverted'],                 status: 'Available' },
-  { id: 12, name: 'Zara',   ageWeeks: 78,  breed: 'Chinchilla',       species: 'Rodent',  gender: 'Female', location: 'Oran',       image: '/dog3.jpg',  traits: ['Soft','Quiet','Curious','Low-maintenance'],                          status: 'Available' },
-]
+const API_URL = 'http://localhost:3000/api';
 
 const ALL_TRAITS = [
   'Friendly','Playful','Calm','Energetic','Gentle','Loyal','Affectionate',
@@ -31,24 +16,49 @@ const ALL_TRAITS = [
 const UNITS = ['days', 'weeks', 'months', 'years']
 
 const toWeeks = (val, unit) => {
-  if (!val || isNaN(val) || val <= 0) return null
-  const n = parseFloat(val)
-  if (unit === 'days')   return n / 7
-  if (unit === 'weeks')  return n
-  if (unit === 'months') return n * 4.33
-  if (unit === 'years')  return n * 52
-  return n
-}
+  if (!val || isNaN(val) || val <= 0) return null;
+  const n = parseFloat(val);
+  if (unit === 'days') return n / 7;
+  if (unit === 'weeks') return n;
+  if (unit === 'months') return n * 4.33;
+  if (unit === 'years') return n * 52;
+  return n;
+};
 
 const formatAge = (weeks) => {
-  if (weeks < 4)  return `${Math.round(weeks * 7)}d`
-  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`
-  const yrs = (weeks / 52)
-  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`
-}
+  if (weeks < 4) return `${Math.round(weeks * 7)}d`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
+  const yrs = weeks / 52;
+  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+};
+
+// Helper: fetch with auth token
+const fetchWithAuth = async (url, options = {}) => {
+  const token = localStorage.getItem('token');
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  const response = await fetch(`${API_URL}/animals?${params.toString()}`);
+  
+  const data = await response.json();
+  
+  if (!response.ok) {
+    throw new Error(data.message || 'Something went wrong');
+  }
+  
+  return data;
+};
+
+
 
 const FilterSection = ({ label, children, defaultOpen = true }) => {
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="filter-section">
       <button onClick={() => setOpen(o => !o)} className="filter-section-toggle">
@@ -57,16 +67,16 @@ const FilterSection = ({ label, children, defaultOpen = true }) => {
       </button>
       {open && <div className="filter-section-content">{children}</div>}
     </div>
-  )
-}
+  );
+};
 
 const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange, allTraits }) => {
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const inputRef = useRef(null)
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const inputRef = useRef(null);
 
-  const suggestions = allTraits.filter(t =>
+  const suggestions = (allTraits || []).filter(t =>
     !tags.includes(t) && t.toLowerCase().includes(inputValue.toLowerCase()) && inputValue.length > 0
-  )
+  );
 
   return (
     <div className="tag-search-container">
@@ -88,10 +98,10 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange, allTra
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           onKeyDown={e => {
             if (e.key === 'Enter' && inputValue.trim()) {
-              onAdd(inputValue.trim()); onInputChange(''); setShowSuggestions(false)
+              onAdd(inputValue.trim()); onInputChange(''); setShowSuggestions(false);
             }
             if (e.key === 'Backspace' && !inputValue && tags.length > 0) {
-              onRemove(tags[tags.length - 1])
+              onRemove(tags[tags.length - 1]);
             }
           }}
           placeholder={tags.length === 0 ? 'Search name, breed, or trait…' : ''}
@@ -109,18 +119,19 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange, allTra
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
+// ── Unit dropdown ────────────────────────────────────────────────────────
 const UnitDropdown = ({ value, onChange, options }) => {
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   return (
     <div ref={ref} className="unit-dropdown">
@@ -149,8 +160,8 @@ const UnitDropdown = ({ value, onChange, options }) => {
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
 const AgeInput = ({ label, value, unit, onValueChange, onUnitChange, placeholder }) => (
   <div className="age-input-group">
@@ -163,11 +174,11 @@ const AgeInput = ({ label, value, unit, onValueChange, onUnitChange, placeholder
       <UnitDropdown value={unit} onChange={onUnitChange} options={UNITS} />
     </div>
   </div>
-)
+);
 
 const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
-  const navigate = useNavigate()
-  const isPending = pet.status === 'Pending'
+  const navigate = useNavigate();
+  const isPending = pet.status === 'Pending';
 
   return (
     <div onClick={() => navigate(`/adopt/${pet.id}`)} className="pet-card">
@@ -200,35 +211,163 @@ const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
         </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
 const PetsPage = () => {
-  const { user, updateUser } = useUser()
-  const [pets] = useState(MOCK_PETS)
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-
-  const [inputValue, setInputValue] = useState('')
-  const [searchTags, setSearchTags] = useState([])
-  const [species, setSpecies] = useState('All')
-  const [statusF, setStatusF] = useState('All')
-  const [gender, setGender] = useState('All')
-  const [traitTags, setTraitTags] = useState([])
-  const [minAgeVal, setMinAgeVal] = useState('')
-  const [minAgeUnit, setMinAgeUnit] = useState('weeks')
-  const [maxAgeVal, setMaxAgeVal] = useState('')
-  const [maxAgeUnit, setMaxAgeUnit] = useState('years')
-
-  const speciesList = ['All', ...Array.from(new Set(pets.map(p => p.species))).sort()]
-  const wishlistSet = new Set(user?.wishlist || [])
-  const myRequestedPetIds = new Set(getRequests().filter(r => r.status === 'pending').map(r => r.petId))
+  const { user, updateUser } = useUser();
+  const navigate = useNavigate();
   
-  const toggleWishlist = (petId) => {
-    const current = user?.wishlist || []
-    const next = current.includes(petId) ? current.filter(id => id !== petId) : [...current, petId]
-    updateUser({ wishlist: next })
+  // State
+  const [pets, setPets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [meta, setMeta] = useState({ allTraits: [], speciesList: [] });
+  const [pagination, setPagination] = useState({ total: 0, pages: 0, currentPage: 1 });
+  
+  // Search bar state
+  const [inputValue, setInputValue] = useState('');
+  const [searchTags, setSearchTags] = useState([]);
+  
+  // Filters
+  const [species, setSpecies] = useState('All');
+  const [statusF, setStatusF] = useState('All');
+  const [gender, setGender] = useState('All');
+  const [traitTags, setTraitTags] = useState([]);
+  const [minAgeVal, setMinAgeVal] = useState('');
+  const [minAgeUnit, setMinAgeUnit] = useState('weeks');
+  const [maxAgeVal, setMaxAgeVal] = useState('');
+  const [maxAgeUnit, setMaxAgeUnit] = useState('years');
+  
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [limit] = useState(12);
+  
+  // Fetch pets from API
+ const fetchPets = async () => {
+  try {
+    setLoading(true);
+    setError(null);
+    
+    const params = new URLSearchParams();
+    
+    if (species && species !== "All") {
+      params.append('species', species);
+    }
+    
+    if (statusF && statusF !== "All") {
+      params.append('status', statusF);
+    }
+    
+    if (gender && gender !== "All") {
+      params.append('gender', gender);
+    }
+    
+    if (traitTags && traitTags.length > 0) {
+      params.append('traits', traitTags.join(','));
+    }
+    
+    if (searchTags && searchTags.length > 0) {
+      const allTraits = [...new Set([...traitTags, ...searchTags])];
+      if (allTraits.length > 0) {
+        params.append('traits', allTraits.join(','));
+      }
+    }
+    
+    if (inputValue && inputValue.trim()) {
+      params.append('search', inputValue);
+    }
+    
+    const minWeeks = toWeeks(minAgeVal, minAgeUnit);
+    const maxWeeks = toWeeks(maxAgeVal, maxAgeUnit);
+    
+    if (minWeeks) {
+      params.append('minAgeWeeks', minWeeks);
+    }
+    if (maxWeeks) {
+      params.append('maxAgeWeeks', maxWeeks);
+    }
+    
+    // Pagination
+    params.append('page', page);
+    params.append('limit', limit);
+    
+    const url = `${API_URL}/animals?${params.toString()}`;
+    
+    const response = await fetch(url);
+    const data = await response.json();
+    
+    
+    if (data.success) {
+      setPets(data.data);
+      setPagination({
+        total: data.total,
+        pages: data.pages,
+        currentPage: data.currentPage,
+      });
+      setMeta({
+        allTraits: data.meta?.allTraits || [],
+        speciesList: data.meta?.speciesList || [],
+      });
+    } else {
+      setError(data.message);
+    }
+  } catch (err) {
+    console.error('Fetch pets error:', err);
+    setError(err.message);
+  } finally {
+    setLoading(false);
   }
-
+};
+  
+  // Fetch user's adoption requests
+  const fetchMyRequests = async () => {
+    if (!user) return;
+    try {
+      const data = await fetchWithAuth(`${API_URL}/pets/my-requests`);
+      if (data.success) {
+        const pendingPetIds = data.data
+          .filter(r => r.status === 'pending')
+          .map(r => r.pet._id);
+        updateUser({ adoptionRequests: pendingPetIds });
+      }
+    } catch (err) {
+      console.error('Fetch requests error:', err);
+    }
+  };
+  
+  useEffect(() => {
+    fetchPets();
+  }, [species, statusF, gender, traitTags, minAgeVal, minAgeUnit, maxAgeVal, maxAgeUnit, searchTags, inputValue, page]);
+  
+  useEffect(() => {
+    if (user) {
+      fetchMyRequests();
+    }
+  }, [user]);
+  
+  // Wishlist from context
+  const wishlistSet = new Set(user?.wishlist || []);
+  const myRequestedPetIds = new Set(user?.adoptionRequests || []);
+  
+  const toggleWishlist = async (petId) => {
+    const current = user?.wishlist || [];
+    const isWishlisted = current.includes(petId);
+    
+    try {
+      if (isWishlisted) {
+        await fetchWithAuth(`${API_URL}/shop/wishlist/${petId}`, { method: 'DELETE' });
+        updateUser({ wishlist: current.filter(id => id !== petId) });
+      } else {
+        await fetchWithAuth(`${API_URL}/shop/wishlist/${petId}`, { method: 'POST' });
+        updateUser({ wishlist: [...current, petId] });
+      }
+    } catch (err) {
+      console.error('Toggle wishlist error:', err);
+      alert('Failed to update wishlist');
+    }
+  };
+  
   const addSearchTag = (tag) => {
     const clean = tag.trim()
     if (clean && !searchTags.includes(clean)) setSearchTags(p => [...p, clean])
@@ -257,10 +396,28 @@ const PetsPage = () => {
   const hasActiveFilters = searchTags.length > 0 || species !== 'All' || statusF !== 'All' || gender !== 'All' || traitTags.length > 0 || minAgeVal || maxAgeVal
 
   const clearAll = () => {
-    setSearchTags([]); setInputValue(''); setSpecies('All'); setStatusF('All'); setGender('All')
-    setTraitTags([]); setMinAgeVal(''); setMaxAgeVal('')
+    setSearchTags([]);
+    setInputValue('');
+    setSpecies('All');
+    setStatusF('All');
+    setGender('All');
+    setTraitTags([]);
+    setMinAgeVal('');
+    setMaxAgeVal('');
+    setPage(1);
+  };
+  
+  if (loading && pets.length === 0) {
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '40px', marginBottom: '16px' }}>🐾</div>
+          <p style={{ color: '#888' }}>Loading pets...</p>
+        </div>
+      </div>
+    );
   }
-
+  
   return (
     <div className="pets-page">
       <style>{`
@@ -1221,7 +1378,7 @@ const PetsPage = () => {
                       <button key={t} onClick={() => toggleTraitTag(t)} className={`trait-tag ${active ? 'active' : ''}`}>
                         {t}
                       </button>
-                    )
+                    );
                   })}
                 </div>
               </FilterSection>
@@ -1235,14 +1392,47 @@ const PetsPage = () => {
                 <p className="empty-state-text">No pets match your filters.</p>
                 <button onClick={clearAll} className="empty-state-btn">Clear filters</button>
               </div>
-            ) : filtered.map(pet => (
-              <PetCard key={pet.id} pet={pet} wishlisted={wishlistSet.has(pet.id)} onWishlist={toggleWishlist} myRequest={myRequestedPetIds.has(pet.id)} />
-            ))}
+            ) : (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '18px' }}>
+                  {pets.map(pet => (
+                    <PetCard 
+                      key={pet._id} 
+                      pet={pet} 
+                      wishlisted={wishlistSet.has(pet._id)} 
+                      onWishlist={toggleWishlist} 
+                      myRequest={myRequestedPetIds.has(pet._id)} 
+                    />
+                  ))}
+                </div>
+                
+                {/* Pagination */}
+                {pagination.pages > 1 && (
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '32px' }}>
+                    <button
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      disabled={page === 1}
+                      style={{ padding: '8px 16px', borderRadius: '10px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', cursor: page === 1 ? 'not-allowed' : 'pointer', opacity: page === 1 ? 0.5 : 1 }}>
+                      Previous
+                    </button>
+                    <span style={{ padding: '8px 16px', color: '#3A5A40', fontWeight: '700' }}>
+                      Page {page} of {pagination.pages}
+                    </span>
+                    <button
+                      onClick={() => setPage(p => Math.min(pagination.pages, p + 1))}
+                      disabled={page === pagination.pages}
+                      style={{ padding: '8px 16px', borderRadius: '10px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', cursor: page === pagination.pages ? 'not-allowed' : 'pointer', opacity: page === pagination.pages ? 0.5 : 1 }}>
+                      Next
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default PetsPage
+export default PetsPage;

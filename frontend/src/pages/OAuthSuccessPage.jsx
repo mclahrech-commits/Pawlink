@@ -19,10 +19,17 @@ const OAuthSuccessPage = () => {
       })
         .then((res) => res.json())
         .then((data) => {
-          if (data.success) {
+        if (data.success) {
             localStorage.setItem("user", JSON.stringify(data.user));
-            updateUser(data.user); 
-            navigate("/profile"); 
+            updateUser(data.user);
+
+            const destination = {
+            veterinarian: `/vet/${data.user.id}`,
+            petshop: '/petshop/profile',
+            admin: '/admin',
+            }[data.user.role] || '/profile'
+
+            navigate(destination);
           } else {
             console.error("Failed to fetch user:", data.message);
             navigate("/login");

@@ -28,5 +28,10 @@ router.delete(
   productController.deleteProduct,
 );
 // Add this line
-router.get("/admin/all", auth, role("admin"), productController.getAdminProducts);
+router.get(
+  "/admin/all",
+  auth,
+  role("admin"),
+  productController.getAdminProducts,
+);
 module.exports = router;

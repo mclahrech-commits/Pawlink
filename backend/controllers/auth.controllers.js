@@ -342,12 +342,17 @@ exports.getMe = async (req, res) => {
     const user = await User.findById(req.user.id).select("-password");
     res.json({
       success: true,
-      user,
+      user: {
+        id: user._id,
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        image: user.image,
+        verified: user.verified,
+      },
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Server error",
-    });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };

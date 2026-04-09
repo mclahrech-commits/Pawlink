@@ -1,19 +1,36 @@
 const express = require("express");
 const router = express.Router();
-const animalController = require("../controllers/animal.controllers");
 const auth = require("../middlewares/auth.middleware");
-const role = require("../middlewares/role.middleware");
+const checkRole = require("../middlewares/role.middleware");
+const createUploader = require("../middlewares/upload.middleware");
 
-router.get("/", animalController.getAllAnimals); // public
-router.get("/:id", animalController.getAnimalById); // public
-router.post(
-  "/",
-  auth,
-  role("petshop", "veterinarian"),
-  animalController.createAnimal,
-);
-router.put("/:id", auth, animalController.updateAnimal);
+const upload = createUploader("animals");
 
-router.delete("/:id", auth, animalController.deleteAnimal);
+const {
+  getAllAnimals,
+  getAnimalById,
+  createAnimal,
+  updateAnimal,
+  deleteAnimal,
+  getAnimalStats,
+  getPendingApproval,
+  createAdoptionRequest,      
+  getMyRequests,              
+  getPetRequests,             
+  updateRequestStatus,
+} = require("../controllers/animal.controllers");
+
+// ==================== PUBLIC ROUTES ====================
+router.get("/", getAllAnimals);
+router.get("/stats", getAnimalStats);
+router.get("/:id", getAnimalById);
+
+router.get("/my-requests", auth, getMyRequests);           
+router.post("/:petId/adopt", auth, createAdoptionRequest); 
+// ==================== PROTECTED ROUTES ====================
+router.get("/pending-approval", auth, checkRole("veterinarian", "admin"), getPendingApproval);
+router.post("/", auth, checkRole("shelter", "veterinarian", "admin"), upload.single("image"), createAnimal);
+router.put("/:id", auth, checkRole("shelter", "veterinarian", "admin"), updateAnimal);
+router.delete("/:id", auth, checkRole("shelter", "veterinarian", "admin"), deleteAnimal);
 
 module.exports = router;

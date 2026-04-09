@@ -1,32 +1,18 @@
-import React, { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, MapPin, Heart, CheckCircle, ChevronRight, ChevronLeft, Home, PawPrint, MessageSquare, User, Clock, X } from 'lucide-react'
-import '@fontsource/manrope'
-import '@fontsource/sail'
-import { getRequestForPet, saveRequest, cancelRequest } from '../components/adoptionReuests'
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, MapPin, Heart, CheckCircle, ChevronRight, ChevronLeft, Home, PawPrint, MessageSquare, User, Clock, X, AlertCircle, Syringe, Scissors } from 'lucide-react';
+import '@fontsource/manrope';
+import '@fontsource/sail';
+import { useUser } from '../components/UserContext';
 
-const MOCK_PETS = {
-  1: { id: 1, name: 'Buddy',  ageWeeks: 104, breed: 'Golden Retriever', gender: 'Male',   location: 'Algiers',    image: '/dog1.jpg', traits: ['Friendly','Energetic','Kid-friendly','House-trained','Vaccinated'], bio: 'Buddy is a cheerful and energetic Golden Retriever who loves long walks, playing fetch, and snuggling on the couch. He gets along great with kids and other dogs, and is fully vaccinated and house-trained.', shop: { name: 'Pawlink Pet Shop', id: '1' } },
-  2: { id: 2, name: 'Luna',   ageWeeks: 52,  breed: 'Persian Cat',      gender: 'Female', location: 'Oran',       image: '/dog2.jpg', traits: ['Calm','Indoor','House-trained','Vaccinated','Introverted'],         bio: 'Luna is a gentle and affectionate Persian cat who enjoys quiet indoor spaces. She loves being brushed and curling up by the window.', shop: { name: 'Happy Paws Store', id: '1' } },
-  3: { id: 3, name: 'Rocky',  ageWeeks: 156, breed: 'Labrador',         gender: 'Male',   location: 'Algiers',    image: '/dog3.jpg', traits: ['Playful','Loyal','Kid-friendly','House-trained'],                   bio: 'Rocky is a loyal and playful Labrador who thrives with an active family. He loves swimming, hiking, and learning new tricks.', shop: { name: 'Pawlink Pet Shop', id: '1' } },
-  4: { id: 4, name: 'Milo',   ageWeeks: 6,   breed: 'Siamese Cat',      gender: 'Male',   location: 'Blida',      image: '/dog1.jpg', traits: ['Curious','Vocal','Affectionate'],                                   bio: 'Milo is a curious and vocal kitten with bright blue eyes. He loves exploring and chatting with his humans.', shop: { name: 'Pawlink Pet Shop', id: '1' }, status: 'Pending' },
-  5: { id: 5, name: 'Bella',  ageWeeks: 208, breed: 'Beagle',           gender: 'Female', location: 'Tizi Ouzou', image: '/dog2.jpg', traits: ['Gentle','Calm','Good with cats','Vaccinated'],                     bio: 'Bella is a sweet and gentle Beagle who gets along with everyone, including cats. She is calm, loving, and great for apartment living.', shop: { name: 'Happy Paws Store', id: '1' } },
-}
-
-const formatAge = (weeks) => {
-  if (!weeks) return ''
-  if (weeks < 4)  return `${Math.round(weeks * 7)} days`
-  if (weeks < 52) return `${Math.round(weeks / 4.33)} months`
-  const y = weeks / 52
-  return `${y % 1 === 0 ? y : y.toFixed(1)} year${y >= 2 ? 's' : ''}`
-}
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 const STEPS = [
-  { id: 1, icon: <Home size={16} />,          label: 'Living Situation' },
-  { id: 2, icon: <PawPrint size={16} />,      label: 'Your Pets'        },
-  { id: 3, icon: <User size={16} />,          label: 'About You'        },
-  { id: 4, icon: <MessageSquare size={16} />, label: 'Your Message'     },
-]
+  { id: 1, icon: <Home size={16} />, label: 'Living Situation' },
+  { id: 2, icon: <PawPrint size={16} />, label: 'Your Pets' },
+  { id: 3, icon: <User size={16} />, label: 'About You' },
+  { id: 4, icon: <MessageSquare size={16} />, label: 'Your Message' },
+];
 
 const AdoptPage = () => {
   const { id } = useParams()
@@ -46,8 +32,54 @@ const AdoptPage = () => {
   const set = (key, val) => setForm(prev => ({ ...prev, [key]: val }))
 
   useEffect(() => {
-    if (id) setExistingReq(getRequestForPet(id))
-  }, [id])
+    const fetchPet = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(`${API_URL}/animals/${id}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          setPet(data.data);
+        } else {
+          setError(data.message || 'Pet not found');
+        }
+      } catch (err) {
+        console.error('Error fetching pet:', err);
+        setError('Failed to load pet details');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchPet();
+  }, [id]);
+
+  // Check for existing adoption request
+  useEffect(() => {
+    const fetchExistingRequest = async () => {
+      if (!user) return;
+      try {
+        const response = await fetch(`${API_URL}/animals/my-requests`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          },
+        });
+        const data = await response.json();
+        if (data.success) {
+          const pending = data.data.find(req => req.pet._id === id && req.status === 'pending');
+          if (pending) {
+            setExistingReq(pending);
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching requests:', err);
+      }
+    };
+    
+    if (user && id) {
+      fetchExistingRequest();
+    }
+  }, [user, id]);
 
   const canNext = () => {
     if (step === 1) return !!form.housing && !!form.hasGarden
@@ -91,8 +123,8 @@ const AdoptPage = () => {
           </button>
         </div>
       </div>
-    </div>
-  )
+    );
+  }
 
   return (
     <div className="adopt-page">
@@ -1301,7 +1333,7 @@ const AdoptPage = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AdoptPage
+export default AdoptPage;

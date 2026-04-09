@@ -4,7 +4,7 @@ const Post = ({ tag, name, price, description, discount = 0, image }) => {
   const hasDiscount = discount > 0;
   const finalPrice = hasDiscount
     ? (price * (1 - discount / 100)).toFixed(2)
-    : price.toFixed(2);
+    : Number(price).toFixed(2);
 
   return (
     <a href='/product/:id' style={{ textDecoration: 'none' }}>

@@ -7,36 +7,172 @@ import '@fontsource/manrope'
 import { getImageUrl } from '../utils/getImageUrl'
 
 const MOCK_SHOP = {
-  name: 'Pawlink Pet Shop', role: 'PetShop',
-  bio: 'Providing premium care, organic treats, and finding forever homes for our furry friends since 2015.',
-  profilePhoto: null, totalAdoptions: 12, rating: 4.3, monthlyVisits: 843,
-}
+  name: "Pawlink Pet Shop",
+  role: "PetShop",
+  bio: "Providing premium care, organic treats, and finding forever homes for our furry friends since 2015.",
+  profilePhoto: null,
+  totalAdoptions: 12,
+  rating: 4.3,
+  monthlyVisits: 843,
+};
 
 const MOCK_PETS = [
-  { id: 1, image: '/dog1.jpg' },
-  { id: 2, image: '/dog2.jpg' },
-  { id: 3, image: '/dog3.jpg' },
-]
+  { id: 1, image: "/dog1.jpg" },
+  { id: 2, image: "/dog2.jpg" },
+  { id: 3, image: "/dog3.jpg" },
+];
 
 const MOCK_ORDERS = [
-  { id: 1, ref: '#REQ-8291', type: 'Adoption: Bella (Golden)',  status: 'Pending',    statusColor: '#D4830A', statusBg: '#FFF3CD', time: '2h ago',    read: false, isAdoption: true,  requester: { id: '12', name: 'Nasro Ben',    photo: '/dog1.jpg', location: 'Djelfa',  memberSince: '2023' }, details: { phone: '0540856949', housing: 'House', hasGarden: 'Yes', experience: 'Some experience', hasPets: 'No', message: 'We recently lost our senior Golden and our home feels empty. We have a large fenced backyard and live near a park. My partner and I work from home most days and are looking for a companion for our daily walks.' } },
-  { id: 2, ref: '#ORD-1022', type: 'Premium Kibble x3',         status: 'Processing', statusColor: '#2563EB', statusBg: '#DBEAFE', time: '5h ago',    read: false, isAdoption: false },
-  { id: 3, ref: '#REQ-8288', type: 'Adoption: Luna (Calico)',   status: 'Finalized',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: 'Yesterday', read: true,  isAdoption: true,  requester: { id: '7',  name: 'Sara Meziane', photo: '/dog2.jpg', location: 'Oran',    memberSince: '2022' }, details: { phone: '0550123456', housing: 'Apartment', hasGarden: 'No', experience: 'Very experienced', hasPets: 'Yes', petDetails: 'One tabby cat, 4 years old', message: 'I have been a cat lover my whole life. Luna would have a calm loving home with lots of attention.' } },
-  { id: 4, ref: '#ORD-1019', type: 'Cat Litter Box x2',         status: 'Delivered',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: '2 days ago',read: true,  isAdoption: false },
-  { id: 5, ref: '#REQ-8271', type: 'Adoption: Milo (Siamese)',  status: 'Finalized',  statusColor: '#3A5A40', statusBg: '#D4EDDA', time: '3 days ago',read: true,  isAdoption: true,  requester: { id: '3',  name: 'Yacine Bouri', photo: '/dog3.jpg', location: 'Algiers', memberSince: '2024' }, details: { phone: '0661234567', housing: 'Villa', hasGarden: 'Yes', experience: 'Very experienced', hasPets: 'No', message: 'Big fan of Siamese cats. I have a spacious villa and work from home full time so Milo will never be alone.' } },
-]
+  {
+    id: 1,
+    ref: "#REQ-8291",
+    type: "Adoption: Bella (Golden)",
+    status: "Pending",
+    statusColor: "#D4830A",
+    statusBg: "#FFF3CD",
+    time: "2h ago",
+    read: false,
+    isAdoption: true,
+    requester: {
+      id: "12",
+      name: "Nasro Ben",
+      photo: "/dog1.jpg",
+      location: "Djelfa",
+      memberSince: "2023",
+    },
+    details: {
+      phone: "0540856949",
+      housing: "House",
+      hasGarden: "Yes",
+      experience: "Some experience",
+      hasPets: "No",
+      message:
+        "We recently lost our senior Golden and our home feels empty. We have a large fenced backyard and live near a park. My partner and I work from home most days and are looking for a companion for our daily walks.",
+    },
+  },
+  {
+    id: 2,
+    ref: "#ORD-1022",
+    type: "Premium Kibble x3",
+    status: "Processing",
+    statusColor: "#2563EB",
+    statusBg: "#DBEAFE",
+    time: "5h ago",
+    read: false,
+    isAdoption: false,
+  },
+  {
+    id: 3,
+    ref: "#REQ-8288",
+    type: "Adoption: Luna (Calico)",
+    status: "Finalized",
+    statusColor: "#3A5A40",
+    statusBg: "#D4EDDA",
+    time: "Yesterday",
+    read: true,
+    isAdoption: true,
+    requester: {
+      id: "7",
+      name: "Sara Meziane",
+      photo: "/dog2.jpg",
+      location: "Oran",
+      memberSince: "2022",
+    },
+    details: {
+      phone: "0550123456",
+      housing: "Apartment",
+      hasGarden: "No",
+      experience: "Very experienced",
+      hasPets: "Yes",
+      petDetails: "One tabby cat, 4 years old",
+      message:
+        "I have been a cat lover my whole life. Luna would have a calm loving home with lots of attention.",
+    },
+  },
+  {
+    id: 4,
+    ref: "#ORD-1019",
+    type: "Cat Litter Box x2",
+    status: "Delivered",
+    statusColor: "#3A5A40",
+    statusBg: "#D4EDDA",
+    time: "2 days ago",
+    read: true,
+    isAdoption: false,
+  },
+  {
+    id: 5,
+    ref: "#REQ-8271",
+    type: "Adoption: Milo (Siamese)",
+    status: "Finalized",
+    statusColor: "#3A5A40",
+    statusBg: "#D4EDDA",
+    time: "3 days ago",
+    read: true,
+    isAdoption: true,
+    requester: {
+      id: "3",
+      name: "Yacine Bouri",
+      photo: "/dog3.jpg",
+      location: "Algiers",
+      memberSince: "2024",
+    },
+    details: {
+      phone: "0661234567",
+      housing: "Villa",
+      hasGarden: "Yes",
+      experience: "Very experienced",
+      hasPets: "No",
+      message:
+        "Big fan of Siamese cats. I have a spacious villa and work from home full time so Milo will never be alone.",
+    },
+  },
+];
 
 const MOCK_REVIEWS = [
-  { id: 1, name: 'Sara Meziane', photo: '/dog2.jpg', date: 'March 2025',    review: 'Amazing shop! The adoption process was smooth and the staff was super helpful.', rating: 5 },
-  { id: 2, name: 'Yacine Bouri', photo: '/dog3.jpg', date: 'February 2025', review: 'Bella settled in perfectly. Very professional and caring team.',                   rating: 4 },
-  { id: 3, name: 'Amira Khelif', photo: '/dog1.jpg', date: 'January 2025',  review: 'Great experience overall. Would definitely recommend to anyone looking to adopt.', rating: 4 },
-]
+  {
+    id: 1,
+    name: "Sara Meziane",
+    photo: "/dog2.jpg",
+    date: "March 2025",
+    review:
+      "Amazing shop! The adoption process was smooth and the staff was super helpful.",
+    rating: 5,
+  },
+  {
+    id: 2,
+    name: "Yacine Bouri",
+    photo: "/dog3.jpg",
+    date: "February 2025",
+    review: "Bella settled in perfectly. Very professional and caring team.",
+    rating: 4,
+  },
+  {
+    id: 3,
+    name: "Amira Khelif",
+    photo: "/dog1.jpg",
+    date: "January 2025",
+    review:
+      "Great experience overall. Would definitely recommend to anyone looking to adopt.",
+    rating: 4,
+  },
+];
 
 const MOCK_PUBLIC_SHOPS = {
-  '1': { id: 1, name: 'Happy Paws Store', role: 'PetShop', bio: 'A cozy pet shop in the heart of Algiers, dedicated to matching pets with loving homes since 2018.', profilePhoto: null, totalAdoptions: 34, rating: 4.7, monthlyVisits: 1200, telegram: 'happypawsstore' },
-}
+  1: {
+    id: 1,
+    name: "Happy Paws Store",
+    role: "PetShop",
+    bio: "A cozy pet shop in the heart of Algiers, dedicated to matching pets with loving homes since 2018.",
+    profilePhoto: null,
+    totalAdoptions: 34,
+    rating: 4.7,
+    monthlyVisits: 1200,
+    telegram: "happypawsstore",
+  },
+};
 
-const DEFAULT_AVATAR = '/petshop-default.jpg'
+const DEFAULT_AVATAR = "/public/petshop-default.jpg";
 
 const formatVisits = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString()
 
@@ -56,7 +192,7 @@ const TestimonialCard = ({ image, name, date, review, rating }) => (
       ))}
     </div>
   </div>
-)
+);
 
 const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onConfirm, onClose }) => {
   if (!modal) return null
@@ -105,8 +241,8 @@ const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onCon
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
 const PetShopProfile = () => {
   const { user } = useUser()
@@ -135,17 +271,26 @@ const PetShopProfile = () => {
 
   useEffect(() => {
     if (id) {
-      const publicShop = MOCK_PUBLIC_SHOPS[id]
-      setShop(publicShop || { name: 'Unknown Shop', bio: '', profilePhoto: null, totalAdoptions: 0, rating: null, monthlyVisits: 0 })
-      setPets(MOCK_PETS)
-      setReviews(MOCK_REVIEWS)
+      const publicShop = MOCK_PUBLIC_SHOPS[id];
+      setShop(
+        publicShop || {
+          name: "Unknown Shop",
+          bio: "",
+          profilePhoto: null,
+          totalAdoptions: 0,
+          rating: null,
+          monthlyVisits: 0,
+        },
+      );
+      setPets(MOCK_PETS);
+      setReviews(MOCK_REVIEWS);
     } else {
-      setShop(MOCK_SHOP)
-      setPets(MOCK_PETS)
-      setOrders(MOCK_ORDERS)
+      setShop(MOCK_SHOP);
+      setPets(MOCK_PETS);
+      setOrders(MOCK_ORDERS);
     }
-    setLoading(false)
-  }, [id])
+    setLoading(false);
+  }, [id]);
 
   const unreadCount = orders.filter(o => !o.read).length
   const visibleOrders = showAllOrders ? orders : orders.slice(0, 3)
@@ -154,18 +299,37 @@ const PetShopProfile = () => {
   const handleDeny = (orderId) => setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Denied', statusColor: '#888', statusBg: '#EAE7E0', read: true } : o))
 
   const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
-  }
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   const handleSubmitReview = () => {
-    if (!selectedRating || !comment.trim()) return
-    setSubmitting(true)
+    if (!selectedRating || !comment.trim()) return;
+    setSubmitting(true);
     setTimeout(() => {
-      setReviews(prev => [{ id: Date.now(), name: 'You', photo: DEFAULT_AVATAR, date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), review: comment.trim(), rating: selectedRating }, ...prev])
-      setComment(''); setSelectedRating(0); setSubmitting(false); setSubmitted(true)
-      setTimeout(() => setSubmitted(false), 3000)
-    }, 600)
-  }
+      setReviews((prev) => [
+        {
+          id: Date.now(),
+          name: "You",
+          photo: DEFAULT_AVATAR,
+          date: new Date().toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          }),
+          review: comment.trim(),
+          rating: selectedRating,
+        },
+        ...prev,
+      ]);
+      setComment("");
+      setSelectedRating(0);
+      setSubmitting(false);
+      setSubmitted(true);
+      setTimeout(() => setSubmitted(false), 3000);
+    }, 600);
+  };
 
   const handleAdminConfirm = async (action) => {
     if (!adminReason.trim()) return
@@ -174,7 +338,10 @@ const PetShopProfile = () => {
     setTimeout(() => { setAdminModal(null); setAdminReason(''); setAdminDone(null) }, 1800)
   }
 
-  const closeModal = () => { setAdminModal(null); setAdminReason('') }
+  const closeModal = () => {
+    setAdminModal(null);
+    setAdminReason("");
+  };
 
   if (loading || !shop) return (
     <div className="loading-screen">
@@ -1273,19 +1440,107 @@ const PetShopProfile = () => {
         }
       `}</style>
 
-      <div className="profile-container">
-        {/* Admin Toolbar */}
+      {/* ── MODAL ── */}
+      <AdminModal
+        modal={adminModal}
+        shop={shop}
+        adminReason={adminReason}
+        setAdminReason={setAdminReason}
+        adminDone={adminDone}
+        onConfirm={handleAdminConfirm}
+        onClose={closeModal}
+      />
+
+      <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
+        {/* ── ADMIN TOOLBAR ── */}
         {isAdmin && !isOwnProfile && (
-          <div className="admin-toolbar">
-            <ShieldAlert size={15} color='#e74c3c' />
-            <span>ADMIN VIEW — {shop.name}</span>
-            <button className='admin-btn warn' onClick={() => setAdminModal('warn')}>
+          <div
+            style={{
+              borderRadius: "14px",
+              padding: "12px 20px",
+              marginBottom: "16px",
+              backgroundColor: "#1a0a0a",
+              border: "1px solid rgba(192,57,43,0.35)",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
+            <ShieldAlert size={15} color="#e74c3c" />
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#e74c3c",
+                flex: 1,
+                letterSpacing: "0.5px",
+                fontFamily: "Manrope, sans-serif",
+              }}
+            >
+              ADMIN VIEW — {shop.name}
+            </span>
+            <button
+              className="admin-action-shop"
+              onClick={() => setAdminModal("warn")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 14px",
+                borderRadius: "100px",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "Manrope, sans-serif",
+                backgroundColor: "rgba(212,131,10,0.2)",
+                color: "#D4830A",
+                transition: "opacity 0.15s",
+              }}
+            >
               <AlertTriangle size={12} /> Warn
             </button>
-            <button className='admin-btn ban' onClick={() => setAdminModal('ban')}>
+            <button
+              className="admin-action-shop"
+              onClick={() => setAdminModal("ban")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 14px",
+                borderRadius: "100px",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "Manrope, sans-serif",
+                backgroundColor: "rgba(192,57,43,0.2)",
+                color: "#e74c3c",
+                transition: "opacity 0.15s",
+              }}
+            >
               <Ban size={12} /> Ban
             </button>
-            <button className='admin-btn delete' onClick={() => setAdminModal('delete')}>
+            <button
+              className="admin-action-shop"
+              onClick={() => setAdminModal("delete")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 14px",
+                borderRadius: "100px",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "Manrope, sans-serif",
+                backgroundColor: "rgba(120,0,0,0.25)",
+                color: "#c0392b",
+                transition: "opacity 0.15s",
+              }}
+            >
               <Trash2 size={12} /> Delete Account
             </button>
           </div>
@@ -1438,6 +1693,50 @@ const PetShopProfile = () => {
                               <span><Calendar size={10} /> Since {order.requester.memberSince}</span>
                             </div>
                           </div>
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "8px",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <button
+                              onClick={() => handleAccept(order.id)}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                backgroundColor: "#D4EDDA",
+                                color: "#3A5A40",
+                                border: "1px solid #3A5A40",
+                                borderRadius: "8px",
+                                padding: "6px 12px",
+                                fontSize: "12px",
+                                fontWeight: "700",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <CheckCircle size={13} /> Accept
+                            </button>
+                            <button
+                              onClick={() => handleDeny(order.id)}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                backgroundColor: "#FFF0F0",
+                                color: "#c0392b",
+                                border: "1px solid #c0392b",
+                                borderRadius: "8px",
+                                padding: "6px 12px",
+                                fontSize: "12px",
+                                fontWeight: "700",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <XCircle size={13} /> Deny
+                            </button>
+                          </div>
                         </div>
                         <div className="action-buttons-row">
                           <button onClick={() => handleAccept(order.id)} className="btn-accept">
@@ -1531,11 +1830,17 @@ const PetShopProfile = () => {
       <AdoptionRequestModal
         request={selectedRequest}
         onClose={() => setSelectedRequest(null)}
-        onAccept={(id) => { handleAccept(id); setSelectedRequest(null) }}
-        onDeny={(id) => { handleDeny(id); setSelectedRequest(null) }}
+        onAccept={(id) => {
+          handleAccept(id);
+          setSelectedRequest(null);
+        }}
+        onDeny={(id) => {
+          handleDeny(id);
+          setSelectedRequest(null);
+        }}
       />
     </div>
-  )
-}
+  );
+};
 
-export default PetShopProfile
+export default PetShopProfile;

@@ -52,7 +52,7 @@ export const UserProvider = ({ children }) => {
   const syncCart = async (action, productId, quantity) => {
     const token = getToken();
     const storedUser = JSON.parse(localStorage.getItem("user"));
-    if (!token || !user || user.role !== "user") return;
+    if (!token || !user) return;
     try {
       if (action === "add") {
         await fetch(`${BASE_URL}/cart`, {
@@ -84,7 +84,7 @@ export const UserProvider = ({ children }) => {
    const syncWishlist = async (action, productId) => {
   const token = getToken();
   const storedUser = JSON.parse(localStorage.getItem("user"));
-  if (!token || !storedUser || storedUser.role !== "user") return;
+  if (!token || !storedUser) return;
 
   try {
     if (action === "add") {
@@ -106,26 +106,30 @@ export const UserProvider = ({ children }) => {
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
 
-  const addToCart = (product) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.id === product._id);
-      if (existing) {
-        syncCart("update", product._id, existing.qty + 1);
-        return prev.map((i) => i.id === product._id ? { ...i, qty: i.qty + 1 } : i);
-      }
-      syncCart("add", product._id, 1);
-      return [...prev, {
-        id: product._id,
-        name: product.name,
-        price: product.price,
-        discount: product.discount,
-        image: product.image,
-        tag: product.category,
-        qty: 1,
-      }];
-    });
-    setCartOpen(true);
-  };
+ const addToCart = (product) => {
+  const existing = cart.find((i) => i.id === product._id)
+
+  if (existing) {
+    syncCart("update", product._id, existing.qty + 1)
+  } else {
+    syncCart("add", product._id, 1)
+  }
+
+  setCart((prev) => {
+    const ex = prev.find((i) => i.id === product._id)
+    if (ex) return prev.map((i) => i.id === product._id ? { ...i, qty: i.qty + 1 } : i)
+    return [...prev, {
+      id: product._id,
+      name: product.name,
+      price: product.price,
+      discount: product.discount,
+      image: product.image,
+      tag: product.category,
+      qty: 1,
+    }]
+  })
+  setCartOpen(true)
+}
 
   const removeFromCart = (productId) => {
     syncCart("remove", productId);

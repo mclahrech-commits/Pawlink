@@ -55,8 +55,7 @@ const App = () => {
             <Route path='/vet/schedule' element={<VetSchedule />} />
             <Route path='/vet/patients' element={<VetPatients />} />
             <Route path='/vet/:id'      element={<VetProfile />} />
-            <Route path='/vets'         element={<Vets />} />
-            <Route path='/book/:vetId'         element={<BookAppointment />} />
+            <Route path='/vet/:id/reviews' element={<VetReviews />} />
           </Route>
 
             {/* Google auth routes */}

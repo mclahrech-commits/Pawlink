@@ -6,41 +6,68 @@ import { useUser } from '../components/UserContext'
 import { getImageUrl } from '../utils/getImageUrl'
 
 const timeAgo = (dateString) => {
-  const now = new Date()
-  const date = new Date(dateString)
-  const seconds = Math.floor((now - date) / 1000)
-  if (seconds < 60) return 'Just now'
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hrs ago`
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`
-  return date.toLocaleDateString()
-}
+  const now = new Date();
+  const date = new Date(dateString);
+  const seconds = Math.floor((now - date) / 1000);
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hrs ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
+  return date.toLocaleDateString();
+};
 
 const MOCK_NOTIFICATIONS = [
-  { id: 1, type: 'accepted', message: 'Your adoption request for Luna has been accepted!',     createdAt: new Date(Date.now() - 2  * 60 * 60 * 1000).toISOString(), read: false },
-  { id: 2, type: 'denied',   message: 'Your adoption request for Max was denied.',              createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), read: false },
-  { id: 3, type: 'pending',  message: 'Your adoption request for Bella is pending review.',     createdAt: new Date(Date.now() - 2  * 24 * 60 * 60 * 1000).toISOString(), read: true },
-  { id: 4, type: 'order',    message: 'Your order "Premium Kibble 10kg" has been delivered.',   createdAt: new Date(Date.now() - 3  * 24 * 60 * 60 * 1000).toISOString(), read: true },
-]
+  {
+    id: 1,
+    type: "accepted",
+    message: "Your adoption request for Luna has been accepted!",
+    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    read: false,
+  },
+  {
+    id: 2,
+    type: "denied",
+    message: "Your adoption request for Max was denied.",
+    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    read: false,
+  },
+  {
+    id: 3,
+    type: "pending",
+    message: "Your adoption request for Bella is pending review.",
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    read: true,
+  },
+  {
+    id: 4,
+    type: "order",
+    message: 'Your order "Premium Kibble 10kg" has been delivered.',
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    read: true,
+  },
+];
 
 const notifIcon = (type) => {
-  if (type === 'accepted') return <CheckCircle size={16} color='#3A5A40' />
-  if (type === 'denied')   return <XCircle     size={16} color='#c0392b' />
-  if (type === 'pending')  return <Clock       size={16} color='#888'    />
-  return <Bell size={16} color='#588157' />
-}
+  if (type === "accepted") return <CheckCircle size={16} color="#3A5A40" />;
+  if (type === "denied") return <XCircle size={16} color="#c0392b" />;
+  if (type === "pending") return <Clock size={16} color="#888" />;
+  return <Bell size={16} color="#588157" />;
+};
 
-const profileRoute = (role) => {
-  if (role === 'veterinarian') return '/vet/profile'
-  if (role === 'petshop')      return '/petshop/profile'
-  if (role === 'admin')        return '/admin'
-  return '/profile'
-}
+// fixed it to match the db
+const profileRoute = (role, user) => {
+  if (role === "veterinarian") return "/vet/profile";
+  if (role === "petshop") return "/petshop/profile";
+  if (role === "admin") return "/admin";
+  return "/profile";
+};
 
 const getDisplayName = (user) => {
-  if (!user) return ''
-  return user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user.name || ''
-}
+  if (!user) return "";
+  return user.firstName
+    ? `${user.firstName} ${user.lastName || ""}`.trim()
+    : user.name || "";
+};
 
 const VerificationModal = ({ onClose }) => {
   return (
@@ -546,7 +573,7 @@ const Navbar = () => {
         }
       `}</style>
     </>
-  )
-}
+  );
+};
 
-export default Navbar
+export default Navbar;
