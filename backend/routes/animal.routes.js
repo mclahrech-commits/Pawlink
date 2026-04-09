@@ -16,8 +16,6 @@ const {
   getPendingApproval,
   createAdoptionRequest,      
   getMyRequests,              
-  getPetRequests,             
-  updateRequestStatus,
 } = require("../controllers/animal.controllers");
 
 // ==================== PUBLIC ROUTES ====================
