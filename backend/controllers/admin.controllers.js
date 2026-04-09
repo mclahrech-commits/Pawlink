@@ -152,8 +152,16 @@ const warnUser = async (req, res) => {
 
 const updateUserRole = async (req, res) => {
   try {
+    //  Prevent discriminator corruption 
+    const current = await User.findById(req.params.id);
     const { role } = req.body;
-    const allowed = ["user", "admin", "veterinarian", "petshop"];
+    
+    if (current.role !== role && ["veterinarian","petshop"].includes(current.role)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Cannot change role of specialized accounts (vets/petshops)" 
+      });
+    }
     if (!allowed.includes(role))
       return res.status(400).json({ success: false, message: "Invalid role" });
     const user = await User.findByIdAndUpdate(
