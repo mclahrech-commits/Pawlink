@@ -1,31 +1,10 @@
-import React, { useState, useEffect } from "react";
-import AdoptionRequestModal from "../components/AdoptionRequestModal";
-import { useParams, useNavigate } from "react-router-dom";
-import {
-  Pencil,
-  Share2,
-  PawPrint,
-  Package,
-  BarChart2,
-  Star,
-  ChevronRight,
-  ShieldCheck,
-  Check,
-  CheckCircle,
-  XCircle,
-  MapPin,
-  Calendar,
-  Send,
-  Flag,
-  ShieldAlert,
-  AlertTriangle,
-  Trash2,
-  Ban,
-  X,
-} from "lucide-react";
-import { useUser } from "../components/UserContext";
-import "@fontsource/manrope";
-import { getImageUrl } from "../utils/getImageUrl";
+import React, { useState, useEffect } from 'react'
+import AdoptionRequestModal from '../components/AdoptionRequestModal'
+import { useParams, useNavigate } from 'react-router-dom'
+import { Pencil, Share2, PawPrint, Package, BarChart2, Star, ChevronRight, ShieldCheck, Check, CheckCircle, XCircle, MapPin, Calendar, Send, Flag, ShieldAlert, AlertTriangle, Trash2, Ban, X } from 'lucide-react'
+import { useUser } from '../components/UserContext'
+import '@fontsource/manrope'
+import { getImageUrl } from '../utils/getImageUrl'
 
 const MOCK_SHOP = {
   name: "Pawlink Pet Shop",
@@ -195,263 +174,65 @@ const MOCK_PUBLIC_SHOPS = {
 
 const DEFAULT_AVATAR = "/public/petshop-default.jpg";
 
-const glassStyle = {
-  backgroundColor: "rgba(255,255,255,0.25)",
-  backdropFilter: "blur(12px)",
-  WebkitBackdropFilter: "blur(12px)",
-  borderRadius: "20px",
-  border: "1px solid rgba(255,255,255,0.35)",
-  boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
-};
-
-const formatVisits = (n) =>
-  n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString();
+const formatVisits = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString()
 
 const TestimonialCard = ({ image, name, date, review, rating }) => (
-  <div
-    style={{
-      backgroundColor: "#A3B18A",
-      borderRadius: "16px",
-      padding: "20px",
-      boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
-    }}
-  >
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        marginBottom: "12px",
-      }}
-    >
-      <img
-        src={getImageUrl(image)}
-        alt={name}
-        style={{
-          width: "46px",
-          height: "46px",
-          borderRadius: "50%",
-          objectFit: "cover",
-          border: "2px solid white",
-        }}
-      />
+  <div className="testimonial-card">
+    <div className="testimonial-header">
+      <img src={getImageUrl(image)} alt={name} />
       <div>
-        <p
-          style={{
-            margin: 0,
-            fontWeight: "700",
-            fontSize: "14px",
-            color: "#2d3a2e",
-          }}
-        >
-          {name}
-        </p>
-        <p style={{ margin: 0, fontSize: "12px", color: "#5a6a5c" }}>{date}</p>
+        <p className="testimonial-name">{name}</p>
+        <p className="testimonial-date">{date}</p>
       </div>
     </div>
-    <p
-      style={{
-        margin: "0 0 12px",
-        fontSize: "13px",
-        color: "#3a4a3c",
-        lineHeight: "1.6",
-      }}
-    >
-      "{review}"
-    </p>
-    <div style={{ display: "flex", gap: "2px" }}>
+    <p className="testimonial-review">"{review}"</p>
+    <div className="testimonial-rating">
       {Array.from({ length: 5 }).map((_, i) => (
-        <span
-          key={i}
-          style={{ color: i < rating ? "#3A5A40" : "#ccc", fontSize: "16px" }}
-        >
-          ★
-        </span>
+        <span key={i} className={i < rating ? 'filled' : ''}>★</span>
       ))}
     </div>
   </div>
 );
 
-// ── Admin / Report Modal ───────────────────────────────────────────────────────
-const AdminModal = ({
-  modal,
-  shop,
-  adminReason,
-  setAdminReason,
-  adminDone,
-  onConfirm,
-  onClose,
-}) => {
-  if (!modal) return null;
-  const colors = {
-    ban: "#c0392b",
-    delete: "#c0392b",
-    warn: "#D4830A",
-    report: "#3A5A40",
-  };
-  const labels = {
-    ban: "🚫 Ban Pet Shop",
-    warn: "⚠️ Send Warning",
-    delete: "🗑️ Delete Account",
-    report: "🚩 Report Pet Shop",
-  };
-  const descs = {
-    ban: `This will prevent ${shop?.name} from appearing in listings.`,
-    warn: `A warning will be sent to ${shop?.name}.`,
-    delete: `This permanently deletes ${shop?.name}'s account. Cannot be undone.`,
-    report: "Your report will be reviewed by the admin team.",
-  };
-  const doneLabels = {
-    ban: "Account banned",
-    warn: "Warning sent",
-    delete: "Account deleted",
-    report: "Report submitted",
-  };
-  const doneIcons = { ban: "🚫", warn: "⚠️", delete: "🗑️", report: "🚩" };
+const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onConfirm, onClose }) => {
+  if (!modal) return null
+  const colors     = { ban: '#c0392b', delete: '#c0392b', warn: '#D4830A', report: '#3A5A40' }
+  const labels     = { ban: '🚫 Ban Pet Shop', warn: '⚠️ Send Warning', delete: '🗑️ Delete Account', report: '🚩 Report Pet Shop' }
+  const descs      = { ban: `This will prevent ${shop?.name} from appearing in listings.`, warn: `A warning will be sent to ${shop?.name}.`, delete: `This permanently deletes ${shop?.name}'s account. Cannot be undone.`, report: 'Your report will be reviewed by the admin team.' }
+  const doneLabels = { ban: 'Account banned', warn: 'Warning sent', delete: 'Account deleted', report: 'Report submitted' }
+  const doneIcons  = { ban: '🚫', warn: '⚠️', delete: '🗑️', report: '🚩' }
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(0,0,0,0.5)",
-        zIndex: 1000,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "20px",
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: "white",
-          borderRadius: "20px",
-          padding: "28px",
-          width: "100%",
-          maxWidth: "420px",
-          boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
-          fontFamily: "Manrope, sans-serif",
-        }}
-      >
+    <div className="admin-modal-overlay" onClick={onClose}>
+      <div className="admin-modal-content" onClick={e => e.stopPropagation()}>
         {adminDone ? (
-          <div style={{ textAlign: "center", padding: "16px 0" }}>
-            <div style={{ fontSize: "40px", marginBottom: "12px" }}>
-              {doneIcons[adminDone]}
-            </div>
-            <p
-              style={{
-                margin: 0,
-                fontWeight: "700",
-                fontSize: "15px",
-                color: "#2d3a2e",
-              }}
-            >
-              {doneLabels[adminDone]}
-            </p>
+          <div className="admin-modal-success">
+            <div className="success-icon">{doneIcons[adminDone]}</div>
+            <p>{doneLabels[adminDone]}</p>
           </div>
         ) : (
           <>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "16px",
-              }}
-            >
-              <h3
-                style={{
-                  margin: 0,
-                  fontSize: "16px",
-                  fontWeight: "800",
-                  color: colors[modal],
-                }}
-              >
-                {labels[modal]}
-              </h3>
-              <button
-                onClick={onClose}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: "4px",
-                }}
-              >
-                <X size={18} color="#aaa" />
-              </button>
+            <div className="admin-modal-header">
+              <h3 style={{ color: colors[modal] }}>{labels[modal]}</h3>
+              <button onClick={onClose}><X size={18} /></button>
             </div>
-            <p
-              style={{ margin: "0 0 14px", fontSize: "13px", color: "#6a7a6c" }}
-            >
-              {descs[modal]}
-            </p>
-            <label
-              style={{
-                display: "block",
-                fontSize: "12px",
-                fontWeight: "700",
-                color: "#5a6a5c",
-                marginBottom: "8px",
-              }}
-            >
-              {modal === "warn" ? "Warning message" : "Reason"}
+            <p className="admin-modal-desc">{descs[modal]}</p>
+            <label className="admin-modal-label">
+              {modal === 'warn' ? 'Warning message' : 'Reason'}
             </label>
             <textarea
               value={adminReason}
-              onChange={(e) => setAdminReason(e.target.value)}
-              placeholder={
-                modal === "warn"
-                  ? "Write the warning message..."
-                  : "Describe the reason..."
-              }
+              onChange={e => setAdminReason(e.target.value)}
+              placeholder={modal === 'warn' ? 'Write the warning message...' : 'Describe the reason...'}
               rows={3}
-              style={{
-                width: "100%",
-                padding: "11px 14px",
-                borderRadius: "12px",
-                border: "1.5px solid #DAD7CD",
-                fontSize: "13px",
-                fontFamily: "Manrope, sans-serif",
-                resize: "none",
-                outline: "none",
-                boxSizing: "border-box",
-              }}
             />
-            <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
-              <button
-                onClick={onClose}
-                style={{
-                  flex: 1,
-                  padding: "11px",
-                  borderRadius: "100px",
-                  border: "1.5px solid #DAD7CD",
-                  backgroundColor: "transparent",
-                  cursor: "pointer",
-                  fontSize: "13px",
-                  fontWeight: "700",
-                  fontFamily: "Manrope, sans-serif",
-                  color: "#888",
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => onConfirm(modal)}
+            <div className="admin-modal-actions">
+              <button onClick={onClose} className="btn-cancel">Cancel</button>
+              <button 
+                onClick={() => onConfirm(modal)} 
                 disabled={!adminReason.trim()}
-                style={{
-                  flex: 1,
-                  padding: "11px",
-                  borderRadius: "100px",
-                  border: "none",
-                  cursor: adminReason.trim() ? "pointer" : "not-allowed",
-                  fontSize: "13px",
-                  fontWeight: "700",
-                  fontFamily: "Manrope, sans-serif",
-                  color: "white",
-                  backgroundColor: colors[modal],
-                  opacity: adminReason.trim() ? 1 : 0.5,
-                }}
+                className="btn-confirm"
+                style={{ backgroundColor: colors[modal] }}
               >
                 Confirm
               </button>
@@ -463,33 +244,30 @@ const AdminModal = ({
   );
 };
 
-// ── Main Component ─────────────────────────────────────────────────────────────
 const PetShopProfile = () => {
-  const { user } = useUser();
-  const [shop, setShop] = useState(null);
-  const [pets, setPets] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [reviews, setReviews] = useState(MOCK_REVIEWS);
-  const [loading, setLoading] = useState(true);
-  const [showAllOrders, setShowAllOrders] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [hoverRating, setHoverRating] = useState(0);
-  const [selectedRating, setSelectedRating] = useState(0);
-  const [comment, setComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [adminModal, setAdminModal] = useState(null);
-  const [adminReason, setAdminReason] = useState("");
-  const [adminDone, setAdminDone] = useState(null);
+  const { user } = useUser()
+  const [shop, setShop] = useState(null)
+  const [pets, setPets] = useState([])
+  const [orders, setOrders] = useState([])
+  const [reviews, setReviews] = useState(MOCK_REVIEWS)
+  const [loading, setLoading] = useState(true)
+  const [showAllOrders, setShowAllOrders] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [hoverRating, setHoverRating] = useState(0)
+  const [selectedRating, setSelectedRating] = useState(0)
+  const [comment, setComment] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [selectedRequest, setSelectedRequest] = useState(null)
+  const [adminModal, setAdminModal] = useState(null)
+  const [adminReason, setAdminReason] = useState('')
+  const [adminDone, setAdminDone] = useState(null)
 
-  const { id } = useParams();
-  const isOwnProfile = !id;
-  const navigate = useNavigate();
+  const { id } = useParams()
+  const isOwnProfile = !id
+  const navigate = useNavigate()
 
-  // Works with mock context (role:'Admin') or real token
-  const isAdmin =
-    user?.role === "Admin" || !!localStorage.getItem("adminToken");
+  const isAdmin = user?.role === 'Admin' || !!localStorage.getItem('adminToken')
 
   useEffect(() => {
   const load = async () => {
@@ -527,37 +305,11 @@ const data = await res.json()
   load()
 }, [id])
 
-  const unreadCount = orders.filter((o) => !o.read).length;
-  const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
+  const unreadCount = orders.filter(o => !o.read).length
+  const visibleOrders = showAllOrders ? orders : orders.slice(0, 3)
 
-  const handleAccept = (orderId) =>
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: "Finalized",
-              statusColor: "#3A5A40",
-              statusBg: "#D4EDDA",
-              read: true,
-            }
-          : o,
-      ),
-    );
-  const handleDeny = (orderId) =>
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: "Denied",
-              statusColor: "#888",
-              statusBg: "#EAE7E0",
-              read: true,
-            }
-          : o,
-      ),
-    );
+  const handleAccept = (orderId) => setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Finalized', statusColor: '#3A5A40', statusBg: '#D4EDDA', read: true } : o))
+  const handleDeny = (orderId) => setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Denied', statusColor: '#888', statusBg: '#EAE7E0', read: true } : o))
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -593,60 +345,1112 @@ const data = await res.json()
   };
 
   const handleAdminConfirm = async (action) => {
-    if (!adminReason.trim()) return;
-    // TODO:
-    // ban:    PATCH  /api/admin/shops/:id/ban  { reason }
-    // warn:   POST   /api/admin/shops/:id/warn { message }
-    // delete: DELETE /api/admin/shops/:id
-    // report: POST   /api/reports { targetId: id, targetType: 'shop', reason }
-    await new Promise((r) => setTimeout(r, 700));
-    setAdminDone(action);
-    setTimeout(() => {
-      setAdminModal(null);
-      setAdminReason("");
-      setAdminDone(null);
-    }, 1800);
-  };
+    if (!adminReason.trim()) return
+    await new Promise(r => setTimeout(r, 700))
+    setAdminDone(action)
+    setTimeout(() => { setAdminModal(null); setAdminReason(''); setAdminDone(null) }, 1800)
+  }
 
   const closeModal = () => {
     setAdminModal(null);
     setAdminReason("");
   };
 
-  if (loading || !shop)
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <p style={{ color: "white", fontFamily: "Manrope, sans-serif" }}>
-          Loading...
-        </p>
-      </div>
-    );
+  if (loading || !shop) return (
+    <div className="loading-screen">
+      <p>Loading...</p>
+    </div>
+  )
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundImage: "url('/backgroundPetShop.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        marginTop: "-70px",
-        padding: "110px 40px 40px 40px",
-        boxSizing: "border-box",
-        fontFamily: "Manrope, sans-serif",
-      }}
-    >
+    <div className="petshop-profile">
       <style>{`
-        @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
-        textarea:focus { outline: none; }
-        .admin-action-shop:hover { opacity: 0.8; }
+        .petshop-profile {
+          min-height: 100vh;
+          background-image: url('/backgroundPetShop.jpg');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          margin-top: -70px;
+          padding: 110px clamp(16px, 4vw, 40px) 40px;
+          box-sizing: border-box;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(24px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-screen {
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .loading-screen p {
+          color: white;
+          font-family: 'Manrope', sans-serif;
+        }
+        
+        .profile-container {
+          max-width: 1100px;
+          margin: 0 auto;
+        }
+        
+        /* Admin Toolbar */
+        .admin-toolbar {
+          border-radius: 14px;
+          padding: 12px 20px;
+          margin-bottom: 16px;
+          background-color: #1a0a0a;
+          border: 1px solid rgba(192,57,43,0.35);
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        
+        .admin-toolbar span {
+          font-size: 12px;
+          font-weight: 700;
+          color: #e74c3c;
+          flex: 1;
+          letter-spacing: 0.5px;
+          font-family: 'Manrope', sans-serif;
+        }
+        
+        .admin-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px;
+          border-radius: 100px;
+          border: none;
+          cursor: pointer;
+          font-size: 12px;
+          font-weight: 700;
+          font-family: 'Manrope', sans-serif;
+          transition: opacity 0.15s;
+        }
+        
+        .admin-btn:hover {
+          opacity: 0.8;
+        }
+        
+        .admin-btn.warn {
+          background-color: rgba(212,131,10,0.2);
+          color: #D4830A;
+        }
+        
+        .admin-btn.ban {
+          background-color: rgba(192,57,43,0.2);
+          color: #e74c3c;
+        }
+        
+        .admin-btn.delete {
+          background-color: rgba(120,0,0,0.25);
+          color: #c0392b;
+        }
+        
+        /* Grid Layout */
+        .profile-grid {
+          display: grid;
+          grid-template-columns: 280px 1fr;
+          gap: 20px;
+          align-items: start;
+        }
+        
+        /* Glass Card Base */
+        .glass-card {
+          background-color: rgba(255,255,255,0.25);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border-radius: 20px;
+          border: 1px solid rgba(255,255,255,0.35);
+          box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+        }
+        
+        /* Left Column */
+        .left-column {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        
+        /* Profile Card */
+        .profile-card {
+          composes: glass-card;
+          padding: 28px 20px;
+          text-align: center;
+          animation: fadeUp 0.5s ease forwards;
+        }
+        
+        .avatar-container {
+          position: relative;
+          width: 90px;
+          height: 90px;
+          margin: 0 auto 16px;
+        }
+        
+        .avatar {
+          width: 90px;
+          height: 90px;
+          border-radius: 50%;
+          overflow: hidden;
+          border: 3px solid rgba(255,255,255,0.6);
+        }
+        
+        .avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        
+        .verified-badge {
+          position: absolute;
+          bottom: 2px;
+          right: 2px;
+          width: 22px;
+          height: 22px;
+          background-color: #3A5A40;
+          border-radius: 50%;
+          border: 2px solid white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .shop-name {
+          margin: 0 0 8px;
+          color: #2d3a2e;
+          font-size: 1.3rem;
+          font-weight: 700;
+        }
+        
+        .shop-role {
+          background-color: #598158;
+          color: white;
+          font-size: 11px;
+          font-weight: bold;
+          padding: 3px 12px;
+          border-radius: 20px;
+          display: inline-block;
+        }
+        
+        .shop-bio {
+          margin: 12px 0 20px;
+          color: #4a5a4c;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+        
+        .action-buttons {
+          display: flex;
+          gap: 10px;
+        }
+        
+        .action-buttons.vertical {
+          flex-direction: column;
+        }
+        
+        .btn-edit, .btn-telegram {
+          flex: 1;
+          background-color: #598158;
+          color: white;
+          border: none;
+          border-radius: 12px;
+          padding: 10px;
+          cursor: pointer;
+          font-size: 13px;
+          font-weight: bold;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          font-family: inherit;
+          transition: background-color 0.2s;
+          text-decoration: none;
+        }
+        
+        .btn-edit:hover, .btn-telegram:hover {
+          background-color: #3A5A40;
+        }
+        
+        .btn-share {
+          width: 40px;
+          background-color: rgba(255,255,255,0.4);
+          border: 1px solid rgba(255,255,255,0.5);
+          border-radius: 12px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s;
+        }
+        
+        .btn-share:hover {
+          background-color: #D4EDDA;
+          border-color: #3A5A40;
+        }
+        
+        .btn-report {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 9px;
+          border-radius: 12px;
+          border: 1.5px solid rgba(192,57,43,0.25);
+          background-color: rgba(192,57,43,0.05);
+          cursor: pointer;
+          font-size: 12px;
+          font-weight: 700;
+          font-family: 'Manrope', sans-serif;
+          color: #c0392b;
+          transition: all 0.2s;
+        }
+        
+        .btn-report:hover {
+          background-color: rgba(192,57,43,0.1);
+        }
+        
+        /* Statistics Card */
+        .stats-card {
+          composes: glass-card;
+          padding: 20px;
+          animation: fadeUp 0.5s ease forwards;
+          animation-delay: 0.15s;
+          opacity: 0;
+        }
+        
+        .stats-title {
+          margin: 0 0 14px;
+          color: #2d3a2e;
+          font-size: 14px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        
+        .stat-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 10px 14px;
+          background-color: rgba(255,255,255,0.3);
+          border-radius: 10px;
+          margin-bottom: 8px;
+        }
+        
+        .stat-row:last-child {
+          margin-bottom: 0;
+        }
+        
+        .stat-label {
+          font-size: 13px;
+          color: #4a5a4c;
+        }
+        
+        .stat-value {
+          font-size: 14px;
+          font-weight: 700;
+          color: #2d3a2e;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        
+        .stat-value.empty {
+          color: #aaa;
+        }
+        
+        /* Right Column */
+        .right-column {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        
+        /* Top Cards Grid */
+        .top-cards {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+        
+        .top-card {
+          composes: glass-card;
+          padding: 20px;
+          animation: fadeUp 0.5s ease forwards;
+          opacity: 0;
+          cursor: pointer;
+          transition: transform 0.2s;
+          text-decoration: none;
+          color: inherit;
+          display: block;
+        }
+        
+        .top-card:hover {
+          transform: translateY(-2px);
+        }
+        
+        .top-card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 10px;
+        }
+        
+        .top-card-icon {
+          width: 36px;
+          height: 36px;
+          background-color: rgba(58,90,64,0.15);
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .top-card-title {
+          margin: 0 0 6px;
+          color: #2d3a2e;
+          font-size: 15px;
+          font-weight: 700;
+        }
+        
+        .top-card-desc {
+          margin: 0 0 14px;
+          color: #6a7a6c;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+        
+        .pet-avatars {
+          display: flex;
+          align-items: center;
+        }
+        
+        .pet-avatars img {
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid white;
+          margin-left: -8px;
+        }
+        
+        .pet-avatars img:first-child {
+          margin-left: 0;
+        }
+        
+        .pet-count {
+          margin-left: 8px;
+          font-size: 12px;
+          color: #3A5A40;
+          font-weight: 600;
+        }
+        
+        .product-tags {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        
+        .product-tag {
+          font-size: 10px;
+          font-weight: 600;
+          padding: 3px 8px;
+          border-radius: 6px;
+          background-color: rgba(58,90,64,0.12);
+          color: #3A5A40;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        
+        /* Orders Section */
+        .orders-section {
+          composes: glass-card;
+          padding: 20px;
+          animation: fadeUp 0.5s ease forwards;
+          animation-delay: 0.3s;
+          opacity: 0;
+        }
+        
+        .orders-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        
+        .orders-title {
+          margin: 0 0 4px;
+          color: #2d3a2e;
+          font-size: 15px;
+          font-weight: 700;
+        }
+        
+        .orders-subtitle {
+          margin: 0;
+          color: #6a7a6c;
+          font-size: 12px;
+        }
+        
+        .unread-badge {
+          background-color: #D4830A;
+          color: white;
+          font-size: 11px;
+          font-weight: bold;
+          padding: 4px 10px;
+          border-radius: 20px;
+        }
+        
+        /* Orders Table */
+        .orders-table-header {
+          display: grid;
+          grid-template-columns: 1fr 2fr 1.5fr 1fr;
+          gap: 8px;
+          padding: 8px 12px;
+          border-bottom: 1px solid rgba(0,0,0,0.08);
+          margin-bottom: 6px;
+        }
+        
+        .orders-table-header span {
+          font-size: 12px;
+          font-weight: 700;
+          color: #4a5a4c;
+        }
+        
+        .order-row {
+          border-radius: 12px;
+          overflow: hidden;
+          margin-bottom: 6px;
+          cursor: pointer;
+          transition: background-color 0.2s;
+        }
+        
+        .order-row:hover {
+          background-color: rgba(255,255,255,0.3);
+        }
+        
+        .order-row.unread {
+          border-left: 3px solid #D4830A;
+          background-color: rgba(255,220,150,0.15);
+        }
+        
+        .order-row.read {
+          border-left: 3px solid transparent;
+        }
+        
+        .order-main {
+          display: grid;
+          grid-template-columns: 1fr 2fr 1.5fr 1fr;
+          gap: 8px;
+          padding: 10px 12px;
+          align-items: center;
+        }
+        
+        .order-ref {
+          font-size: 12px;
+          color: #3A5A40;
+          font-weight: 600;
+        }
+        
+        .order-type {
+          font-size: 12px;
+          color: #2d3a2e;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        
+        .order-status {
+          font-size: 10px;
+          font-weight: 700;
+          padding: 3px 8px;
+          border-radius: 6px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          display: inline-block;
+          text-align: center;
+        }
+        
+        .order-time {
+          font-size: 12px;
+          color: #6a7a6c;
+        }
+        
+        .order-actions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 12px 12px;
+          border-top: 1px solid rgba(0,0,0,0.06);
+          gap: 12px;
+        }
+        
+        .requester-info {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+        }
+        
+        .requester-info img {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid white;
+          flex-shrink: 0;
+        }
+        
+        .requester-details {
+          min-width: 0;
+        }
+        
+        .requester-name {
+          font-size: 13px;
+          font-weight: 600;
+          color: #3A5A40;
+          text-decoration: none;
+          display: block;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        
+        .requester-meta {
+          display: flex;
+          gap: 10px;
+          margin-top: 2px;
+          flex-wrap: wrap;
+        }
+        
+        .requester-meta span {
+          font-size: 11px;
+          color: #888;
+          display: flex;
+          align-items: center;
+          gap: 3px;
+        }
+        
+        .action-buttons-row {
+          display: flex;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+        
+        .btn-accept, .btn-deny {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          border-radius: 8px;
+          padding: 6px 12px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          border: none;
+          transition: all 0.2s;
+        }
+        
+        .btn-accept {
+          background-color: #D4EDDA;
+          color: #3A5A40;
+          border: 1px solid #3A5A40;
+        }
+        
+        .btn-accept:hover {
+          background-color: #3A5A40;
+          color: white;
+        }
+        
+        .btn-deny {
+          background-color: #FFF0F0;
+          color: #c0392b;
+          border: 1px solid #c0392b;
+        }
+        
+        .btn-deny:hover {
+          background-color: #c0392b;
+          color: white;
+        }
+        
+        .view-all {
+          text-align: center;
+          color: #3A5A40;
+          font-size: 13px;
+          cursor: pointer;
+          margin: 12px 0 0;
+          font-weight: 600;
+          padding: 8px;
+          border-radius: 8px;
+          transition: background-color 0.2s;
+        }
+        
+        .view-all:hover {
+          background-color: rgba(58,90,64,0.1);
+        }
+        
+        /* Reviews Section */
+        .reviews-section {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          animation: fadeUp 0.5s ease forwards;
+          animation-delay: 0.3s;
+          opacity: 0;
+        }
+        
+        .review-form {
+          composes: glass-card;
+          padding: 20px;
+        }
+        
+        .review-form h3 {
+          margin: 0 0 16px;
+          color: #2d3a2e;
+          font-size: 15px;
+          font-weight: 700;
+        }
+        
+        .star-rating {
+          display: flex;
+          gap: 4px;
+          margin-bottom: 14px;
+        }
+        
+        .star-rating span {
+          font-size: 28px;
+          cursor: pointer;
+          color: #ccc;
+          transition: color 0.15s;
+        }
+        
+        .star-rating span.filled, .star-rating span:hover {
+          color: #3A5A40;
+        }
+        
+        .rating-label {
+          margin-left: 8px;
+          font-size: 13px;
+          color: #3A5A40;
+          font-weight: 600;
+          align-self: center;
+        }
+        
+        .review-textarea {
+          width: 100%;
+          padding: 12px;
+          border-radius: 12px;
+          border: 1px solid rgba(255,255,255,0.5);
+          background-color: rgba(255,255,255,0.4);
+          font-size: 13px;
+          color: #2d3a2e;
+          resize: none;
+          font-family: 'Manrope', sans-serif;
+          box-sizing: border-box;
+          outline: none;
+          min-height: 80px;
+        }
+        
+        .review-textarea:focus {
+          border-color: #3A5A40;
+          background-color: rgba(255,255,255,0.6);
+        }
+        
+        .btn-submit-review {
+          margin-top: 10px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background-color: #3A5A40;
+          color: white;
+          border: none;
+          border-radius: 12px;
+          padding: 10px 18px;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          transition: background-color 0.2s;
+        }
+        
+        .btn-submit-review:disabled {
+          background-color: rgba(58,90,64,0.3);
+          cursor: not-allowed;
+        }
+        
+        .btn-submit-review:hover:not(:disabled) {
+          background-color: #2d4431;
+        }
+        
+        .reviews-list {
+          composes: glass-card;
+          padding: 20px;
+        }
+        
+        .reviews-list h3 {
+          margin: 0 0 16px;
+          color: #2d3a2e;
+          font-size: 15px;
+          font-weight: 700;
+        }
+        
+        /* Testimonial Card Styles */
+        .testimonial-card {
+          background-color: #A3B18A;
+          border-radius: 16px;
+          padding: 20px;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        
+        .testimonial-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 12px;
+        }
+        
+        .testimonial-header img {
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid white;
+        }
+        
+        .testimonial-name {
+          margin: 0;
+          font-weight: 700;
+          font-size: 14px;
+          color: #2d3a2e;
+        }
+        
+        .testimonial-date {
+          margin: 0;
+          font-size: 12px;
+          color: #5a6a5c;
+        }
+        
+        .testimonial-review {
+          margin: 0 0 12px;
+          font-size: 13px;
+          color: #3a4a3c;
+          line-height: 1.6;
+        }
+        
+        .testimonial-rating {
+          display: flex;
+          gap: 2px;
+        }
+        
+        .testimonial-rating span {
+          color: #ccc;
+          font-size: 16px;
+        }
+        
+        .testimonial-rating span.filled {
+          color: #3A5A40;
+        }
+        
+        /* Admin Modal */
+        .admin-modal-overlay {
+          position: fixed;
+          inset: 0;
+          background-color: rgba(0,0,0,0.5);
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          box-sizing: border-box;
+        }
+        
+        .admin-modal-content {
+          background-color: white;
+          border-radius: 20px;
+          padding: 28px;
+          width: 100%;
+          max-width: 420px;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+          font-family: 'Manrope', sans-serif;
+          box-sizing: border-box;
+        }
+        
+        .admin-modal-success {
+          text-align: center;
+          padding: 16px 0;
+        }
+        
+        .success-icon {
+          font-size: 40px;
+          margin-bottom: 12px;
+        }
+        
+        .admin-modal-success p {
+          margin: 0;
+          font-weight: 700;
+          font-size: 15px;
+          color: #2d3a2e;
+        }
+        
+        .admin-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+        }
+        
+        .admin-modal-header h3 {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 800;
+        }
+        
+        .admin-modal-header button {
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #aaa;
+          padding: 4px;
+          display: flex;
+        }
+        
+        .admin-modal-desc {
+          margin: 0 0 14px;
+          font-size: 13px;
+          color: #6a7a6c;
+        }
+        
+        .admin-modal-label {
+          display: block;
+          font-size: 12px;
+          font-weight: 700;
+          color: #5a6a5c;
+          margin-bottom: 8px;
+        }
+        
+        .admin-modal-content textarea {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #DAD7CD;
+          font-size: 13px;
+          font-family: 'Manrope', sans-serif;
+          resize: none;
+          outline: none;
+          box-sizing: border-box;
+          margin-bottom: 16px;
+          min-height: 80px;
+        }
+        
+        .admin-modal-content textarea:focus {
+          border-color: #3A5A40;
+        }
+        
+        .admin-modal-actions {
+          display: flex;
+          gap: 10px;
+        }
+        
+        .admin-modal-actions button {
+          flex: 1;
+          padding: 11px;
+          border-radius: 100px;
+          font-size: 13px;
+          font-weight: 700;
+          font-family: 'Manrope', sans-serif;
+          cursor: pointer;
+          border: none;
+          transition: all 0.2s;
+        }
+        
+        .btn-cancel {
+          border: 1.5px solid #DAD7CD;
+          background-color: transparent;
+          color: #888;
+        }
+        
+        .btn-cancel:hover {
+          border-color: #3A5A40;
+          color: #3A5A40;
+        }
+        
+        .btn-confirm {
+          color: white;
+        }
+        
+        .btn-confirm:disabled {
+          background-color: #E0DDD6;
+          color: #aaa;
+          cursor: not-allowed;
+          opacity: 0.5;
+        }
+        
+        /* Tablet Breakpoint */
+        @media (max-width: 968px) {
+          .profile-grid {
+            grid-template-columns: 240px 1fr;
+            gap: 16px;
+          }
+          
+          .orders-table-header {
+            display: none;
+          }
+          
+          .order-main {
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+          }
+          
+          .order-ref {
+            grid-column: 1;
+          }
+          
+          .order-type {
+            grid-column: 1 / -1;
+            order: 3;
+            margin-top: 4px;
+          }
+          
+          .order-status {
+            grid-column: 2;
+            justify-self: end;
+          }
+          
+          .order-time {
+            display: none;
+          }
+        }
+        
+        /* Mobile Breakpoint */
+        @media (max-width: 768px) {
+          .petshop-profile {
+            background-attachment: scroll;
+            padding-top: 80px;
+          }
+          
+          .profile-grid {
+            grid-template-columns: 1fr;
+          }
+          
+          .left-column {
+            order: -1;
+          }
+          
+          .profile-card {
+            padding: 24px 16px;
+          }
+          
+          .top-cards {
+            grid-template-columns: 1fr;
+          }
+          
+          .orders-section {
+            padding: 16px;
+          }
+          
+          .orders-header {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+          
+          .order-main {
+            grid-template-columns: 1fr;
+            gap: 6px;
+          }
+          
+          .order-ref, .order-type, .order-status {
+            grid-column: 1;
+          }
+          
+          .order-status {
+            justify-self: start;
+          }
+          
+          .order-actions {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+          }
+          
+          .requester-info {
+            width: 100%;
+          }
+          
+          .action-buttons-row {
+            width: 100%;
+          }
+          
+          .action-buttons-row button {
+            flex: 1;
+            justify-content: center;
+          }
+          
+          .admin-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          
+          .admin-toolbar span {
+            text-align: center;
+          }
+          
+          .admin-btn {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+        
+        /* Small Mobile */
+        @media (max-width: 380px) {
+          .petshop-profile {
+            padding-left: 12px;
+            padding-right: 12px;
+          }
+          
+          .profile-card, .stats-card, .orders-section, .review-form, .reviews-list {
+            border-radius: 16px;
+          }
+          
+          .avatar, .avatar-container {
+            width: 80px;
+            height: 80px;
+          }
+          
+          .shop-name {
+            font-size: 1.1rem;
+          }
+        }
+        
+        /* Touch devices */
+        @media (hover: none) and (pointer: coarse) {
+          .top-card:hover, .order-row:hover {
+            transform: none;
+          }
+          
+          .btn-edit:hover, .btn-telegram:hover {
+            background-color: #598158;
+          }
+          
+          .btn-accept:hover {
+            background-color: #D4EDDA;
+            color: #3A5A40;
+          }
+          
+          .btn-deny:hover {
+            background-color: #FFF0F0;
+            color: #c0392b;
+          }
+        }
       `}</style>
 
       {/* ── MODAL ── */}
@@ -755,224 +1559,44 @@ const data = await res.json()
           </div>
         )}
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "280px 1fr",
-            gap: "20px",
-            alignItems: "start",
-          }}
-        >
+        <div className="profile-grid">
           {/* LEFT COLUMN */}
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-          >
+          <div className="left-column">
             {/* Profile Card */}
-            <div
-              style={{
-                ...glassStyle,
-                padding: "28px 20px",
-                textAlign: "center",
-                animation: "fadeUp 0.5s ease forwards",
-                opacity: 0,
-              }}
-            >
-              <div
-                style={{
-                  position: "relative",
-                  width: "90px",
-                  height: "90px",
-                  margin: "0 auto 16px",
-                }}
-              >
-                <div
-                  style={{
-                    width: "90px",
-                    height: "90px",
-                    borderRadius: "50%",
-                    overflow: "hidden",
-                    border: "3px solid rgba(255,255,255,0.6)",
-                  }}
-                >
-                  <img
-                    src={getImageUrl(shop.profilePhoto || DEFAULT_AVATAR)}
-                    alt="shop"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
+            <div className="glass-card profile-card">
+              <div className="avatar-container">
+                <div className="avatar">
+                  <img src={shop.profilePhoto ? getImageUrl(shop.profilePhoto) : DEFAULT_AVATAR} alt='shop' />
                 </div>
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: "2px",
-                    right: "2px",
-                    width: "22px",
-                    height: "22px",
-                    backgroundColor: "#3A5A40",
-                    borderRadius: "50%",
-                    border: "2px solid white",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <ShieldCheck size={12} color="white" />
+                <div className="verified-badge">
+                  <ShieldCheck size={12} color='white' />
                 </div>
               </div>
 
-              <h2
-                style={{
-                  margin: "0 0 8px",
-                  color: "#2d3a2e",
-                  fontSize: "1.3rem",
-                  fontWeight: "700",
-                }}
-              >
-                {shop.name}
-              </h2>
-              <span
-                style={{
-                  backgroundColor: "#598158",
-                  color: "white",
-                  fontSize: "11px",
-                  fontWeight: "bold",
-                  padding: "3px 12px",
-                  borderRadius: "20px",
-                }}
-              >
-                PET SHOP
-              </span>
-              <p
-                style={{
-                  margin: "12px 0 20px",
-                  color: "#4a5a4c",
-                  fontSize: "13px",
-                  lineHeight: "1.6",
-                }}
-              >
-                {shop.bio}
-              </p>
+              <h2 className="shop-name">{shop.name}</h2>
+              <span className="shop-role">PET SHOP</span>
+              <p className="shop-bio">{shop.bio}</p>
 
               {isOwnProfile ? (
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button
-                    onClick={() => navigate("/edit")}
-                    style={{
-                      flex: 1,
-                      backgroundColor: "#598158",
-                      color: "white",
-                      border: "none",
-                      borderRadius: "12px",
-                      padding: "10px",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                      fontWeight: "bold",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "6px",
-                    }}
-                  >
+                <div className="action-buttons">
+                  <button onClick={() => navigate('/edit')} className="btn-edit">
                     <Pencil size={13} /> Edit Profile
                   </button>
-                  <button
-                    onClick={handleShare}
-                    style={{
-                      width: "40px",
-                      backgroundColor: copied
-                        ? "#D4EDDA"
-                        : "rgba(255,255,255,0.4)",
-                      border: `1px solid ${copied ? "#3A5A40" : "rgba(255,255,255,0.5)"}`,
-                      borderRadius: "12px",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {copied ? (
-                      <Check size={15} color="#3A5A40" />
-                    ) : (
-                      <Share2 size={15} color="#3A5A40" />
-                    )}
+                  <button onClick={handleShare} className="btn-share">
+                    {copied ? <Check size={15} color='#3A5A40' /> : <Share2 size={15} color='#3A5A40' />}
                   </button>
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px",
-                  }}
-                >
-                  <div style={{ display: "flex", gap: "10px" }}>
-                    <button
-                      onClick={() =>
-                        window.open(`https://t.me/${shop.telegram}`, "_blank")
-                      }
-                      style={{
-                        flex: 1,
-                        backgroundColor: "#598158",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "12px",
-                        padding: "10px",
-                        cursor: "pointer",
-                        fontSize: "13px",
-                        fontWeight: "bold",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "6px",
-                      }}
-                    >
+                <div className="action-buttons vertical">
+                  <div className="action-buttons">
+                    <a href={`https://t.me/${shop.telegram}`} target="_blank" rel="noopener noreferrer" className="btn-telegram">
                       <Send size={13} /> Telegram
-                    </button>
-                    <button
-                      onClick={handleShare}
-                      style={{
-                        width: "40px",
-                        backgroundColor: copied
-                          ? "#D4EDDA"
-                          : "rgba(255,255,255,0.4)",
-                        border: `1px solid ${copied ? "#3A5A40" : "rgba(255,255,255,0.5)"}`,
-                        borderRadius: "12px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {copied ? (
-                        <Check size={15} color="#3A5A40" />
-                      ) : (
-                        <Share2 size={15} color="#3A5A40" />
-                      )}
+                    </a>
+                    <button onClick={handleShare} className="btn-share">
+                      {copied ? <Check size={15} color='#3A5A40' /> : <Share2 size={15} color='#3A5A40' />}
                     </button>
                   </div>
-                  {/* Report button — public view, everyone can report */}
-                  <button
-                    onClick={() => setAdminModal("report")}
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "7px",
-                      padding: "9px",
-                      borderRadius: "12px",
-                      border: "1.5px solid rgba(192,57,43,0.25)",
-                      backgroundColor: "rgba(192,57,43,0.05)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                      fontWeight: "700",
-                      fontFamily: "Manrope, sans-serif",
-                      color: "#c0392b",
-                    }}
-                  >
+                  <button onClick={() => setAdminModal('report')} className="btn-report">
                     <Flag size={12} /> Report this shop
                   </button>
                 </div>
@@ -980,73 +1604,18 @@ const data = await res.json()
             </div>
 
             {/* Statistics */}
-            <div
-              style={{
-                ...glassStyle,
-                padding: "20px",
-                animation: "fadeUp 0.5s ease forwards",
-                animationDelay: "0.15s",
-                opacity: 0,
-              }}
-            >
-              <h3
-                style={{
-                  margin: "0 0 14px",
-                  color: "#2d3a2e",
-                  fontSize: "14px",
-                  fontWeight: "700",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
+            <div className="glass-card stats-card">
+              <h3 className="stats-title">
                 <BarChart2 size={15} /> Statistics
               </h3>
               {[
-                {
-                  label: "Total Adoptions",
-                  value: shop.totalAdoptions.toLocaleString(),
-                },
-                {
-                  label: "Customer Rating",
-                  value: shop.rating
-                    ? shop.rating.toFixed(1)
-                    : "No ratings yet",
-                  icon: shop.rating ? (
-                    <Star size={12} color="#D4830A" fill="#D4830A" />
-                  ) : null,
-                },
-                {
-                  label: "Monthly Visits",
-                  value: formatVisits(shop.monthlyVisits),
-                },
+                { label: 'Total Adoptions', value: shop.totalAdoptions.toLocaleString() },
+                { label: 'Customer Rating', value: shop.rating ? shop.rating.toFixed(1) : 'No ratings yet', icon: shop.rating ? <Star size={12} color='#D4830A' fill='#D4830A' /> : null, empty: !shop.rating },
+                { label: 'Monthly Visits', value: formatVisits(shop.monthlyVisits) },
               ].map((stat, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "10px 14px",
-                    backgroundColor: "rgba(255,255,255,0.3)",
-                    borderRadius: "10px",
-                    marginBottom: i < 2 ? "8px" : 0,
-                  }}
-                >
-                  <span style={{ fontSize: "13px", color: "#4a5a4c" }}>
-                    {stat.label}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "14px",
-                      fontWeight: "700",
-                      color:
-                        stat.value === "No ratings yet" ? "#aaa" : "#2d3a2e",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                    }}
-                  >
+                <div key={i} className="stat-row">
+                  <span className="stat-label">{stat.label}</span>
+                  <span className={`stat-value ${stat.empty ? 'empty' : ''}`}>
                     {stat.value} {stat.icon}
                   </span>
                 </div>
@@ -1055,377 +1624,87 @@ const data = await res.json()
           </div>
 
           {/* RIGHT COLUMN */}
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-          >
-            {/* Top cards */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "16px",
-              }}
-            >
-              {[
-                {
-                  href: "/pets",
-                  icon: <PawPrint size={18} color="#3A5A40" />,
-                  title: "Available Pets",
-                  desc: "14 furry friends waiting for their new families and forever homes.",
-                  delay: "0.1s",
-                  footer: (
-                    <div style={{ display: "flex", alignItems: "center" }}>
-                      {MOCK_PETS.slice(0, 3).map((p, i) => (
-                        <img
-                          key={p.id}
-                          src={getImageUrl(p.image)}
-                          alt=""
-                          style={{
-                            width: "28px",
-                            height: "28px",
-                            borderRadius: "50%",
-                            objectFit: "cover",
-                            border: "2px solid white",
-                            marginLeft: i > 0 ? "-8px" : 0,
-                          }}
-                        />
-                      ))}
-                      <span
-                        style={{
-                          marginLeft: "8px",
-                          fontSize: "12px",
-                          color: "#3A5A40",
-                          fontWeight: "600",
-                        }}
-                      >
-                        +11
-                      </span>
-                    </div>
-                  ),
-                },
-                {
-                  href: `/shop?owner=${id || user?._id}`,
-                  icon: <Package size={18} color="#3A5A40" />,
-                  title: "Products Listed",
-                  desc: "Manage 142 organic treats, sustainable toys, and premium accessories.",
-                  delay: "0.2s",
-                  footer: (
-                    <div
-                      style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}
-                    >
-                      {["Food", "Toys", "Grooming"].map((tag) => (
-                        <span
-                          key={tag}
-                          style={{
-                            fontSize: "10px",
-                            fontWeight: "600",
-                            padding: "3px 8px",
-                            borderRadius: "6px",
-                            backgroundColor: "rgba(58,90,64,0.12)",
-                            color: "#3A5A40",
-                            textTransform: "uppercase",
-                            letterSpacing: "0.5px",
-                          }}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  ),
-                },
-              ].map((card) => (
-                <a
-                  key={card.href}
-                  href={card.href}
-                  style={{ textDecoration: "none" }}
-                >
-                  <div
-                    style={{
-                      ...glassStyle,
-                      padding: "20px",
-                      animation: `fadeUp 0.5s ease forwards`,
-                      animationDelay: card.delay,
-                      opacity: 0,
-                      cursor: "pointer",
-                      transition: "transform 0.2s",
-                    }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.transform = "translateY(-2px)")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.transform = "translateY(0)")
-                    }
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        marginBottom: "10px",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: "36px",
-                          height: "36px",
-                          backgroundColor: "rgba(58,90,64,0.15)",
-                          borderRadius: "10px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        {card.icon}
-                      </div>
-                      <ChevronRight size={16} color="#888" />
-                    </div>
-                    <h3
-                      style={{
-                        margin: "0 0 6px",
-                        color: "#2d3a2e",
-                        fontSize: "15px",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {card.title}
-                    </h3>
-                    <p
-                      style={{
-                        margin: "0 0 14px",
-                        color: "#6a7a6c",
-                        fontSize: "12px",
-                        lineHeight: "1.5",
-                      }}
-                    >
-                      {card.desc}
-                    </p>
-                    {card.footer}
+          <div className="right-column">
+            {/* Top Cards */}
+            <div className="top-cards">
+              <a href='/pets' className="top-card" style={{ animationDelay: '0.1s' }}>
+                <div className="top-card-header">
+                  <div className="top-card-icon">
+                    <PawPrint size={18} color='#3A5A40' />
+
                   </div>
-                </a>
-              ))}
+                  <ChevronRight size={16} color='#888' />
+                </div>
+                <h3 className="top-card-title">Available Pets</h3>
+                <p className="top-card-desc">14 furry friends waiting for their new families and forever homes.</p>
+                <div className="pet-avatars">
+                  {MOCK_PETS.slice(0,3).map((p,i) => (
+                    <img key={p.id} src={getImageUrl(p.image)} alt='' />
+                  ))}
+                  <span className="pet-count">+11</span>
+                </div>
+              </a>
+
+              <a href='/shop' className="top-card" style={{ animationDelay: '0.2s' }}>
+                <div className="top-card-header">
+                  <div className="top-card-icon">
+                    <Package size={18} color='#3A5A40' />
+                  </div>
+                  <ChevronRight size={16} color='#888' />
+                </div>
+                <h3 className="top-card-title">Products Listed</h3>
+                <p className="top-card-desc">Manage 142 organic treats, sustainable toys, and premium accessories.</p>
+                <div className="product-tags">
+                  {['Food','Toys','Grooming'].map(tag => (
+                    <span key={tag} className="product-tag">{tag}</span>
+                  ))}
+                </div>
+              </a>
             </div>
 
             {/* Own profile: Orders */}
             {isOwnProfile && (
-              <div
-                style={{
-                  ...glassStyle,
-                  padding: "20px",
-                  animation: "fadeUp 0.5s ease forwards",
-                  animationDelay: "0.3s",
-                  opacity: 0,
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "16px",
-                  }}
-                >
+              <div className="glass-card orders-section">
+                <div className="orders-header">
                   <div>
-                    <h3
-                      style={{
-                        margin: "0 0 4px",
-                        color: "#2d3a2e",
-                        fontSize: "15px",
-                        fontWeight: "700",
-                      }}
-                    >
-                      Orders & Adoption Requests
-                    </h3>
-                    <p
-                      style={{ margin: 0, color: "#6a7a6c", fontSize: "12px" }}
-                    >
-                      Real-time tracking of pending and recent activities.
-                    </p>
+                    <h3 className="orders-title">Orders & Adoption Requests</h3>
+                    <p className="orders-subtitle">Real-time tracking of pending and recent activities.</p>
                   </div>
                   {unreadCount > 0 && (
-                    <span
-                      style={{
-                        backgroundColor: "#D4830A",
-                        color: "white",
-                        fontSize: "11px",
-                        fontWeight: "bold",
-                        padding: "4px 10px",
-                        borderRadius: "20px",
-                      }}
-                    >
-                      {unreadCount} New{" "}
-                      {unreadCount === 1 ? "Action" : "Actions"}
-                    </span>
+                    <span className="unread-badge">{unreadCount} New {unreadCount === 1 ? 'Action' : 'Actions'}</span>
                   )}
                 </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 2fr 1.5fr 1fr",
-                    gap: "8px",
-                    padding: "8px 12px",
-                    borderBottom: "1px solid rgba(0,0,0,0.08)",
-                    marginBottom: "6px",
-                  }}
-                >
-                  {["Reference", "Type", "Status", "Date"].map((h) => (
-                    <span
-                      key={h}
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: "700",
-                        color: "#4a5a4c",
-                      }}
-                    >
-                      {h}
-                    </span>
-                  ))}
+
+                <div className="orders-table-header">
+                  {['Reference','Type','Status','Date'].map(h => <span key={h}>{h}</span>)}
                 </div>
+
                 {visibleOrders.map((order, i) => (
-                  <div
-                    key={i}
-                    onClick={() =>
-                      order.isAdoption && setSelectedRequest(order)
-                    }
-                    style={{
-                      borderRadius: "12px",
-                      overflow: "hidden",
-                      marginBottom: "6px",
-                      borderLeft: !order.read
-                        ? "3px solid #D4830A"
-                        : "3px solid transparent",
-                      backgroundColor: !order.read
-                        ? "rgba(255,220,150,0.15)"
-                        : i % 2 === 0
-                          ? "rgba(255,255,255,0.2)"
-                          : "transparent",
-                      cursor: order.isAdoption ? "pointer" : "default",
-                    }}
+                  <div 
+                    key={i} 
+                    className={`order-row ${order.read ? 'read' : 'unread'}`}
+                    onClick={() => order.isAdoption && setSelectedRequest(order)}
                   >
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 2fr 1.5fr 1fr",
-                        gap: "8px",
-                        padding: "10px 12px",
-                        alignItems: "center",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          color: "#3A5A40",
-                          fontWeight: "600",
-                        }}
-                      >
-                        {order.ref}
-                      </span>
-                      <span style={{ fontSize: "12px", color: "#2d3a2e" }}>
-                        {order.type}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "10px",
-                          fontWeight: "700",
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          backgroundColor: order.statusBg,
-                          color: order.statusColor,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.5px",
-                          display: "inline-block",
-                        }}
-                      >
+                    <div className="order-main">
+                      <span className="order-ref">{order.ref}</span>
+                      <span className="order-type">{order.type}</span>
+                      <span className="order-status" style={{ backgroundColor: order.statusBg, color: order.statusColor }}>
                         {order.status}
                       </span>
-                      <span style={{ fontSize: "12px", color: "#6a7a6c" }}>
-                        {order.time}
-                      </span>
+                      <span className="order-time">{order.time}</span>
                     </div>
-                    {order.isAdoption &&
-                      order.status === "Pending" &&
-                      order.requester && (
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            padding: "10px 12px 12px",
-                            borderTop: "1px solid rgba(0,0,0,0.06)",
-                            gap: "12px",
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "10px",
-                            }}
-                          >
-                            <img
-                              src={getImageUrl(order.requester.photo)}
-                              alt={order.requester.name}
-                              style={{
-                                width: "36px",
-                                height: "36px",
-                                borderRadius: "50%",
-                                objectFit: "cover",
-                                border: "2px solid white",
-                                flexShrink: 0,
-                              }}
-                            />
-                            <div>
-                              <a
-                                href={`/profile/${order.requester.id}`}
-                                style={{
-                                  fontSize: "13px",
-                                  fontWeight: "600",
-                                  color: "#3A5A40",
-                                  textDecoration: "none",
-                                  display: "block",
-                                }}
-                                onMouseEnter={(e) =>
-                                  (e.currentTarget.style.textDecoration =
-                                    "underline")
-                                }
-                                onMouseLeave={(e) =>
-                                  (e.currentTarget.style.textDecoration =
-                                    "none")
-                                }
-                              >
-                                {order.requester.name}
-                              </a>
-                              <div
-                                style={{
-                                  display: "flex",
-                                  gap: "10px",
-                                  marginTop: "2px",
-                                }}
-                              >
-                                <span
-                                  style={{
-                                    fontSize: "11px",
-                                    color: "#888",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "3px",
-                                  }}
-                                >
-                                  <MapPin size={10} />{" "}
-                                  {order.requester.location}
-                                </span>
-                                <span
-                                  style={{
-                                    fontSize: "11px",
-                                    color: "#888",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "3px",
-                                  }}
-                                >
-                                  <Calendar size={10} /> Since{" "}
-                                  {order.requester.memberSince}
-                                </span>
-                              </div>
+                    
+                    {order.isAdoption && order.status === 'Pending' && order.requester && (
+                      <div className="order-actions">
+                        <div className="requester-info">
+                          <img src={order.requester.photo ? getImageUrl(order.requester.photo) : DEFAULT_AVATAR} alt={order.requester.name} />
+                          <div className="requester-details">
+                            <a href={`/profile/${order.requester.id}`} className="requester-name">
+                              {order.requester.name}
+                            </a>
+                            <div className="requester-meta">
+                              <span><MapPin size={10} /> {order.requester.location}</span>
+                              <span><Calendar size={10} /> Since {order.requester.memberSince}</span>
                             </div>
                           </div>
                           <div
@@ -1473,24 +1752,22 @@ const data = await res.json()
                             </button>
                           </div>
                         </div>
-                      )}
+                        <div className="action-buttons-row">
+                          <button onClick={() => handleAccept(order.id)} className="btn-accept">
+                            <CheckCircle size={13} /> Accept
+                          </button>
+                          <button onClick={() => handleDeny(order.id)} className="btn-deny">
+                            <XCircle size={13} /> Deny
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
+                
                 {orders.length > 3 && (
-                  <p
-                    onClick={() => setShowAllOrders((p) => !p)}
-                    style={{
-                      textAlign: "center",
-                      color: "#3A5A40",
-                      fontSize: "13px",
-                      cursor: "pointer",
-                      margin: "12px 0 0",
-                      fontWeight: "600",
-                    }}
-                  >
-                    {showAllOrders
-                      ? "Show Less ↑"
-                      : `View All (${orders.length}) ↓`}
+                  <p onClick={() => setShowAllOrders(p => !p)} className="view-all">
+                    {showAllOrders ? 'Show Less ↑' : `View All (${orders.length}) ↓`}
                   </p>
                 )}
               </div>
@@ -1498,152 +1775,52 @@ const data = await res.json()
 
             {/* Public profile: Reviews */}
             {!isOwnProfile && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "16px",
-                  animation: "fadeUp 0.5s ease forwards",
-                  animationDelay: "0.3s",
-                  opacity: 0,
-                }}
-              >
-                <div style={{ ...glassStyle, padding: "20px" }}>
-                  <h3
-                    style={{
-                      margin: "0 0 16px",
-                      color: "#2d3a2e",
-                      fontSize: "15px",
-                      fontWeight: "700",
-                    }}
-                  >
-                    Leave a Review
-                  </h3>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "4px",
-                      marginBottom: "14px",
-                    }}
-                  >
+              <div className="reviews-section">
+                <div className="glass-card review-form">
+                  <h3>Leave a Review</h3>
+                  <div className="star-rating">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <span
-                        key={i}
-                        onMouseEnter={() => setHoverRating(i + 1)}
+                      <span 
+                        key={i} 
+                        className={i < (hoverRating || selectedRating) ? 'filled' : ''}
+                        onMouseEnter={() => setHoverRating(i+1)}
                         onMouseLeave={() => setHoverRating(0)}
-                        onClick={() => setSelectedRating(i + 1)}
-                        style={{
-                          fontSize: "28px",
-                          cursor: "pointer",
-                          color:
-                            i < (hoverRating || selectedRating)
-                              ? "#3A5A40"
-                              : "#ccc",
-                          transition: "color 0.15s",
-                        }}
-                      >
-                        ★
-                      </span>
+                        onClick={() => setSelectedRating(i+1)}
+                      >★</span>
                     ))}
                     {selectedRating > 0 && (
-                      <span
-                        style={{
-                          marginLeft: "8px",
-                          fontSize: "13px",
-                          color: "#3A5A40",
-                          fontWeight: "600",
-                          alignSelf: "center",
-                        }}
-                      >
-                        {
-                          [
-                            "",
-                            "Poor",
-                            "Fair",
-                            "Good",
-                            "Very Good",
-                            "Excellent",
-                          ][selectedRating]
-                        }
+                      <span className="rating-label">
+                        {['','Poor','Fair','Good','Very Good','Excellent'][selectedRating]}
                       </span>
                     )}
                   </div>
-                  <textarea
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Share your experience with this shop..."
+                  <textarea 
+                    value={comment} 
+                    onChange={e => setComment(e.target.value)} 
+                    placeholder='Share your experience with this shop...'
                     rows={3}
-                    style={{
-                      width: "100%",
-                      padding: "12px",
-                      borderRadius: "12px",
-                      border: "1px solid rgba(255,255,255,0.5)",
-                      backgroundColor: "rgba(255,255,255,0.4)",
-                      fontSize: "13px",
-                      color: "#2d3a2e",
-                      resize: "none",
-                      fontFamily: "Manrope, sans-serif",
-                      boxSizing: "border-box",
-                    }}
+                    className="review-textarea"
                   />
-                  <button
-                    onClick={handleSubmitReview}
+                  <button 
+                    onClick={handleSubmitReview} 
                     disabled={!selectedRating || !comment.trim() || submitting}
-                    style={{
-                      marginTop: "10px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      backgroundColor:
-                        !selectedRating || !comment.trim()
-                          ? "rgba(58,90,64,0.3)"
-                          : "#3A5A40",
-                      color: "white",
-                      border: "none",
-                      borderRadius: "12px",
-                      padding: "10px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      cursor:
-                        !selectedRating || !comment.trim()
-                          ? "not-allowed"
-                          : "pointer",
-                    }}
+                    className="btn-submit-review"
                   >
-                    <Send size={13} />{" "}
-                    {submitting
-                      ? "Submitting..."
-                      : submitted
-                        ? "✓ Submitted!"
-                        : "Submit Review"}
+                    <Send size={13} /> {submitting ? 'Submitting...' : submitted ? '✓ Submitted!' : 'Submit Review'}
                   </button>
                 </div>
-                <div style={{ ...glassStyle, padding: "20px" }}>
-                  <h3
-                    style={{
-                      margin: "0 0 16px",
-                      color: "#2d3a2e",
-                      fontSize: "15px",
-                      fontWeight: "700",
-                    }}
-                  >
-                    Reviews ({reviews.length})
-                  </h3>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "14px",
-                    }}
-                  >
-                    {reviews.map((r) => (
-                      <TestimonialCard
-                        key={r.id}
-                        image={r.photo}
-                        name={r.name}
-                        date={r.date}
-                        review={r.review}
-                        rating={r.rating}
+
+                <div className="glass-card reviews-list">
+                  <h3>Reviews ({reviews.length})</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    {reviews.map(r => (
+                      <TestimonialCard 
+                        key={r.id} 
+                        image={r.photo} 
+                        name={r.name} 
+                        date={r.date} 
+                        review={r.review} 
+                        rating={r.rating} 
                       />
                     ))}
                   </div>
@@ -1653,7 +1830,17 @@ const data = await res.json()
           </div>
         </div>
       </div>
-      {/* Adoption Request Modal */}
+
+      <AdminModal 
+        modal={adminModal} 
+        shop={shop} 
+        adminReason={adminReason} 
+        setAdminReason={setAdminReason} 
+        adminDone={adminDone} 
+        onConfirm={handleAdminConfirm} 
+        onClose={closeModal} 
+      />
+      
       <AdoptionRequestModal
         request={selectedRequest}
         onClose={() => setSelectedRequest(null)}

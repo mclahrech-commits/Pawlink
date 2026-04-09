@@ -66,6 +66,7 @@ exports.register = async (req, res) => {
       });
     }
 
+
     const hashedPassword = await bcrypt.hash(password, 10);
     const photos = req.files?.map((f) => f.path) || [];
 
@@ -88,7 +89,6 @@ exports.register = async (req, res) => {
       user = await PetShop.create({
         ...userData,
         shopName,
-        licenseNumber,
         address,
       });
     } else {
