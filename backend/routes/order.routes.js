@@ -13,6 +13,6 @@ router.put(
   role("admin"),
   orderController.updateOrderStatus,
 );
-router.put("/:id/cancel", auth, role("user"), orderController.cancelOrder);
+router.put("/:id/cancel", auth, orderController.cancelOrder);
 
 module.exports = router;

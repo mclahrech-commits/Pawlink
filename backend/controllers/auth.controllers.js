@@ -58,7 +58,7 @@ exports.register = async (req, res) => {
       });
     }
 
-    if (mappedRole === "petshop" ) {
+    if (mappedRole === "petshop" && (!shopName || !licenseNumber || !address)) {
       return res.status(400).json({
         success: false,
         message:

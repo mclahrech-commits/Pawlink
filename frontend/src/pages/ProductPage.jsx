@@ -220,7 +220,7 @@ useEffect(() => {
   load()
 }, [id])
 
-  const [qty, setQty] = useState(1)
+  const [qty, setQty] = useState(0)
   const [form, setForm] = useState({
     name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash',
   })
@@ -232,11 +232,17 @@ useEffect(() => {
     try {
       const token = localStorage.getItem("token")
       if (!token) { navigate('/login'); return }
-      await fetch("http://localhost:3000/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ productId: product._id, quantity: qty })
-      })
+      // ✅ After
+const cartRes = await fetch("http://localhost:3000/api/cart", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+  body: JSON.stringify({ productId: product._id, quantity: qty })
+})
+const cartData = await cartRes.json()
+if (!cartData.success) {
+  alert(cartData.message)
+  return  // ← stop here, don't place order
+}
       const res = await fetch("http://localhost:3000/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -291,6 +297,10 @@ if (!product) return (
   }
 
   const handleBuy = async () => {
+    if (qty === 0) {
+    alert(product.quantity === 0 ? "Sorry, this product is out of stock!" : "Please select a quantity!")
+    return
+  }
     if (!validate()) return
     if (form.payment === 'card') {
       setShowCardModal(true)
@@ -416,11 +426,11 @@ if (!product) return (
               {/* Quantity selector */}
               <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Quantity</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0', marginBottom: '18px', width: 'fit-content', border: '1.5px solid #E0DDD6', borderRadius: '12px', overflow: 'hidden' }}>
-                <button onClick={() => setQty(q => Math.max(1, q - 1))} style={{ width: '40px', height: '40px', border: 'none', backgroundColor: '#F5F2EC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <button onClick={() => setQty(q => Math.max(0, q - 1))} style={{ width: '40px', height: '40px', border: 'none', backgroundColor: '#F5F2EC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Minus size={14} color='#3A5A40' />
                 </button>
                 <span style={{ width: '48px', textAlign: 'center', fontSize: '15px', fontWeight: '800', color: '#2d3a2e' }}>{qty}</span>
-                <button onClick={() => setQty(q => q + 1)} style={{ width: '40px', height: '40px', border: 'none', backgroundColor: '#F5F2EC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <button onClick={() => setQty(q => Math.min(product.quantity, q + 1))}style={{ width: '40px', height: '40px', border: 'none', backgroundColor: '#F5F2EC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Plus size={14} color='#3A5A40' />
                 </button>
               </div>

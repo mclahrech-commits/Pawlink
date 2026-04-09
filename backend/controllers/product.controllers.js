@@ -22,7 +22,10 @@ const getAllProducts = async (req, res) => {
     if (category && category !== "All") {
       filter.category = category;
     }
-
+   // Filter by owner
+if (req.query.owner) {
+  filter.owner = req.query.owner;
+}
     // Filter by species
     if (species && species !== "All") {
       filter.species = { $in: [species] };

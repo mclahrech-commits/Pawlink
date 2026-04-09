@@ -492,27 +492,40 @@ const PetShopProfile = () => {
     user?.role === "Admin" || !!localStorage.getItem("adminToken");
 
   useEffect(() => {
+  const load = async () => {
     if (id) {
-      const publicShop = MOCK_PUBLIC_SHOPS[id];
-      setShop(
-        publicShop || {
-          name: "Unknown Shop",
-          bio: "",
-          profilePhoto: null,
-          totalAdoptions: 0,
-          rating: null,
-          monthlyVisits: 0,
-        },
-      );
-      setPets(MOCK_PETS);
-      setReviews(MOCK_REVIEWS);
+       // ✅ NEW
+const token = localStorage.getItem('token')
+const res = await fetch(`http://localhost:3000/api/petshops/${id}`, {
+  headers: { Authorization: `Bearer ${token}` }
+})
+const data = await res.json()
+ setShop(data.success ? {
+  ...data.data,
+  name: data.data.shopName || data.data.name,
+  profilePhoto: data.data.image || null,
+  totalAdoptions: data.data.totalAdoptions || 0,
+  monthlyVisits: data.data.monthlyVisits || 0,
+  rating: data.data.rating || null,
+} : { 
+  name: "Unknown Shop", 
+  bio: "", 
+  profilePhoto: null, 
+  totalAdoptions: 0, 
+  rating: null, 
+  monthlyVisits: 0 
+})
+      setPets(MOCK_PETS)
+      setReviews(MOCK_REVIEWS)
     } else {
-      setShop(MOCK_SHOP);
-      setPets(MOCK_PETS);
-      setOrders(MOCK_ORDERS);
+      setShop(MOCK_SHOP)
+      setPets(MOCK_PETS)
+      setOrders(MOCK_ORDERS)
     }
-    setLoading(false);
-  }, [id]);
+    setLoading(false)
+  }
+  load()
+}, [id])
 
   const unreadCount = orders.filter((o) => !o.read).length;
   const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
@@ -1091,7 +1104,7 @@ const PetShopProfile = () => {
                   ),
                 },
                 {
-                  href: "/shop",
+                  href: `/shop?owner=${id || user?._id}`,
                   icon: <Package size={18} color="#3A5A40" />,
                   title: "Products Listed",
                   desc: "Manage 142 organic treats, sustainable toys, and premium accessories.",

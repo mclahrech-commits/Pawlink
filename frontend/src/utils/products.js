@@ -12,7 +12,8 @@ export const fetchProducts = async (filters = {}) => {
   if (filters.onSale)   params.append("onSale", "true");
   if (filters.search)   params.append("search", filters.search);
   if (filters.sortBy)   params.append("sortBy", filters.sortBy);
-
+  if (filters.owner) params.append("owner", filters.owner);
+  
   const res = await fetch(`${BASE_URL}/products?${params.toString()}`);
   const data = await res.json();
   return data.data;

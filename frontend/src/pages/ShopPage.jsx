@@ -18,6 +18,9 @@ import CartDrawer from "../components/CartDrawer";
 import { fetchProducts } from "../utils/products";
 import { getImageUrl } from "../utils/getImageUrl";
 
+import { useSearchParams } from 'react-router-dom'
+
+
 const ALL_TAGS = [
   "Food",
   "Toys",
@@ -474,6 +477,8 @@ const ShopPage = () => {
   const { user, updateUser, syncWishlist } = useUser();
   //my changes
   const [products, setProducts] = useState([]);
+  const [searchParams] = useSearchParams()  // ← ADD HERE inside
+  const ownerFilter = searchParams.get('owner')  // ← ADD HERE
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -481,7 +486,7 @@ const ShopPage = () => {
     const loadProducts = async () => {
       try {
         setLoading(true);
-        const data = await fetchProducts();
+        const data = await fetchProducts({ owner: ownerFilter });
         setProducts(data);
       } catch (err) {
         setError("Failed to load products");
@@ -490,7 +495,7 @@ const ShopPage = () => {
       }
     };
     loadProducts();
-  }, []);
+  }, [ownerFilter]);
   //
   const [inputValue, setInputValue] = useState("");
   const [searchTags, setSearchTags] = useState([]);
