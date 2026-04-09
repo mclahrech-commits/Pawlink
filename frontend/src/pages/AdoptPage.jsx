@@ -123,8 +123,8 @@ const AdoptPage = () => {
           </button>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
 
   return (
     <div className="adopt-page">

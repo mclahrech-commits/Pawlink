@@ -1300,6 +1300,7 @@ const UserProfile = () => {
                   }}>
                     <Calendar size={16} /> Upcoming Appointments
                   </h3>
+                  <Link to='/vets'>
                   <button style={{ 
                     backgroundColor: 'transparent', 
                     border: '1px solid #3A5A40', 
@@ -1314,7 +1315,7 @@ const UserProfile = () => {
                     whiteSpace: 'nowrap'
                   }}>
                     <Plus size={12} /> Book
-                  </button>
+                  </button></Link>
                 </div>
                 
                 {appointments.length === 0 ? (
