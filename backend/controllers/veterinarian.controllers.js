@@ -175,12 +175,20 @@ const getAppointments = async (req, res) => {
 const acceptAppointment = async (req, res) => {
   try {
     const vet = await Veterinarian.findById(req.params.id);
-    
+
     if (!vet) {
       return res
         .status(404)
         .json({ success: false, message: "Veterinarian not found" });
     }
+
+    if (req.params.id !== req.user.id.toString() && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only manage your own appointments",
+      });
+    }
+
     const appointment = vet.appointments.id(req.params.appointmentId);
     if (!appointment) {
       return res
@@ -213,6 +221,14 @@ const declineAppointment = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Veterinarian not found" });
     }
+
+    if (req.params.id !== req.user.id.toString() && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden - You can only manage your own appointments",
+      });
+    }
+
     const appointment = vet.appointments.id(req.params.appointmentId);
     if (!appointment) {
       return res
@@ -277,7 +293,6 @@ const cancelAppointment = async (req, res) => {
     }
 
     appointment.status = "cancelled";
-
 
     await vet.save();
     res.status(200).json({
