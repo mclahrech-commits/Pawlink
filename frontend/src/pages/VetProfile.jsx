@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -97,7 +98,7 @@ const darkCardStyle = {
   boxShadow: "0 2px 16px rgba(58,90,64,0.25)",
 };
 
-const OVERVIEW_CARDS = (vet, id) => [
+const OVERVIEW_CARDS = (vet, ownId) => [
   {
     icon: <Calendar size={20} color="#588157" />,
     title: "Schedule",
@@ -127,7 +128,7 @@ const OVERVIEW_CARDS = (vet, id) => [
     title: "Reviews",
     desc: `${vet.totalReviews}+ happy clients shared their experiences.`,
     link: "Read Feedback",
-    href: `/vet/${id}/reviews`,
+    href: `/vet/${ownId}/reviews`,
     disabled: false,
   },
 ];
@@ -436,11 +437,12 @@ const VetProfile = () => {
   const [adminDone, setAdminDone] = useState(null);
 
   const { id } = useParams();
-  const isOwnProfile = !id;
+  const isOwnProfile = !id || id === "profile";
 
   // Admin: real token in prod, mock role check in dev
   // TODO: in production, replace with: !!localStorage.getItem('adminToken')
   const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const ownId = savedUser?.id || savedUser?._id;
   const isAdmin = savedUser?.role === "admin" || user?.role === "admin";
 
   useEffect(() => {
@@ -1057,7 +1059,7 @@ const VetProfile = () => {
                 gap: "14px",
               }}
             >
-              {OVERVIEW_CARDS(vet, id).map((item, i) => {
+              {OVERVIEW_CARDS(vet, ownId).map((item, i) => {
                 const inner = (
                   <div
                     className={item.disabled ? "" : "overview-card"}

@@ -1,10 +1,10 @@
-const RegisteredUser = require("../models/RegisteredUser.model");
+const User = require("../models/user.model");
 const Product = require("../models/product.model");
 
 // GET wishlist
 const getWishlist = async (req, res) => {
   try {
-    const user = await RegisteredUser.findById(req.user.id)
+    const user = await User.findById(req.user.id)
       .populate("wishlist.product", "name price image description category");
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
     res.status(200).json({ success: true, data: user.wishlist });
@@ -21,10 +21,9 @@ const addToWishlist = async (req, res) => {
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ success: false, message: "Product not found" });
 
-    const user = await RegisteredUser.findById(req.user.id);
+    const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
 
-    // Check if already in wishlist
     const alreadyInWishlist = user.wishlist.some(
       (item) => item.product.toString() === productId
     );
@@ -44,7 +43,7 @@ const addToWishlist = async (req, res) => {
 // REMOVE from wishlist
 const removeFromWishlist = async (req, res) => {
   try {
-    const user = await RegisteredUser.findById(req.user.id);
+    const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
 
     const exists = user.wishlist.some(
