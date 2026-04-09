@@ -126,11 +126,9 @@ const Navbar = () => {
   const handleAdoptionUpload = () => {
     setShowAvatarMenu(false)
     setShowMobileMenu(false)
-    if (!isVerified) {
-      setShowVerificationModal(true)
-    } else {
+    
       navigate('/CreateAdoption')
-    }
+    
   }
 
   const unreadCount = notifications.filter(n => !n.read).length
