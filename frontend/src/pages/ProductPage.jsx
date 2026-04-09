@@ -5,12 +5,8 @@ import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import CartDrawer from '../components/CartDrawer'
-//my work
 import { fetchProductById } from '../utils/products'
 import { getImageUrl } from '../utils/getImageUrl'
-//
-// TODO: replace with GET /api/products/:id
-
 
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
@@ -24,21 +20,13 @@ const WILAYAS = [
   'El M\'Ghair','El Meniaa',
 ]
 
-const inputStyle = {
-  width: '100%', padding: '11px 14px', borderRadius: '12px',
-  border: '1.5px solid #E0DDD6', backgroundColor: 'white',
-  fontSize: '13px', fontFamily: 'Manrope, sans-serif', color: '#2d3a2e',
-  outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.2s',
-}
-
 const finalPrice = (price, discount) =>
   discount > 0 ? price * (1 - discount / 100) : price
 
 const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
 
-// ── Card Payment Simulation Modal ─────────────────────────────────────────────
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
-  const [step, setStep] = useState('form') // form | processing | done
+  const [step, setStep] = useState('form')
   const [card, setCard] = useState({ number: '', expiry: '', cvv: '', name: '' })
 
   const formatCardNumber = (v) => v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim()
@@ -55,53 +43,52 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   }
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div onClick={e => e.stopPropagation()} style={{ backgroundColor: 'white', borderRadius: '24px', width: '100%', maxWidth: '400px', padding: '28px', boxShadow: '0 24px 60px rgba(0,0,0,0.2)', fontFamily: 'Manrope, sans-serif' }}>
+    <div className="card-modal-overlay" onClick={onClose}>
+      <div className="card-modal-content" onClick={e => e.stopPropagation()}>
         {step === 'processing' && (
-          <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>💳</div>
-            <p style={{ margin: 0, fontWeight: '700', fontSize: '15px', color: '#2d3a2e' }}>Processing payment…</p>
-            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#888' }}>Please wait</p>
+          <div className="card-modal-processing">
+            <div className="card-modal-icon">💳</div>
+            <p className="card-modal-title">Processing payment…</p>
+            <p className="card-modal-subtitle">Please wait</p>
           </div>
         )}
         {step === 'done' && (
-          <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <CheckCircle size={48} color='#3A5A40' style={{ marginBottom: '16px' }} />
-            <p style={{ margin: 0, fontWeight: '700', fontSize: '15px', color: '#2d3a2e' }}>Payment successful!</p>
+          <div className="card-modal-success">
+            <CheckCircle size={48} color='#3A5A40' className="card-modal-check" />
+            <p className="card-modal-title">Payment successful!</p>
           </div>
         )}
         {step === 'form' && (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#2d3a2e' }}>Card Payment</h3>
-              <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} color='#aaa' /></button>
+            <div className="card-modal-header">
+              <h3>Card Payment</h3>
+              <button onClick={onClose}><X size={18} color='#aaa' /></button>
             </div>
-            <div style={{ backgroundColor: '#f0f8f4', borderRadius: '14px', padding: '14px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '13px', color: '#3A5A40', fontWeight: '600' }}>Total to pay</span>
-              <span style={{ fontSize: '18px', fontWeight: '800', color: '#3A5A40' }}>{fmt(total)}</span>
+            <div className="card-modal-total">
+              <span>Total to pay</span>
+              <span>{fmt(total)}</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="card-modal-form">
               <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Card Number</label>
-                <input value={card.number} onChange={e => setCard(p => ({ ...p, number: formatCardNumber(e.target.value) }))} placeholder='0000 0000 0000 0000' style={inputStyle} />
+                <label>Card Number</label>
+                <input value={card.number} onChange={e => setCard(p => ({ ...p, number: formatCardNumber(e.target.value) }))} placeholder='0000 0000 0000 0000' />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="card-modal-row">
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Expiry</label>
-                  <input value={card.expiry} onChange={e => setCard(p => ({ ...p, expiry: formatExpiry(e.target.value) }))} placeholder='MM/YY' style={inputStyle} />
+                  <label>Expiry</label>
+                  <input value={card.expiry} onChange={e => setCard(p => ({ ...p, expiry: formatExpiry(e.target.value) }))} placeholder='MM/YY' />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>CVV</label>
-                  <input value={card.cvv} onChange={e => setCard(p => ({ ...p, cvv: e.target.value.replace(/\D/g,'').slice(0,4) }))} placeholder='•••' style={inputStyle} />
+                  <label>CVV</label>
+                  <input value={card.cvv} onChange={e => setCard(p => ({ ...p, cvv: e.target.value.replace(/\D/g,'').slice(0,4) }))} placeholder='•••' />
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Cardholder Name</label>
-                <input value={card.name} onChange={e => setCard(p => ({ ...p, name: e.target.value }))} placeholder='Name on card' style={inputStyle} />
+                <label>Cardholder Name</label>
+                <input value={card.name} onChange={e => setCard(p => ({ ...p, name: e.target.value }))} placeholder='Name on card' />
               </div>
             </div>
-            <button onClick={handlePay} disabled={!canPay}
-              style={{ width: '100%', marginTop: '20px', padding: '13px', borderRadius: '100px', border: 'none', backgroundColor: canPay ? '#3A5A40' : '#E0DDD6', color: canPay ? 'white' : '#aaa', fontSize: '14px', fontWeight: '700', cursor: canPay ? 'pointer' : 'not-allowed', fontFamily: 'Manrope, sans-serif' }}>
+            <button onClick={handlePay} disabled={!canPay} className="card-modal-pay-btn">
               Pay {fmt(total)}
             </button>
           </>
@@ -111,8 +98,6 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   )
 }
 
-
-// ── Custom Wilaya Dropdown ─────────────────────────────────────────────────────
 const WilayaDropdown = ({ value, onChange, error }) => {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -128,66 +113,37 @@ const WilayaDropdown = ({ value, onChange, error }) => {
   const filtered = WILAYAS.filter(w => w.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      {/* Trigger */}
+    <div ref={ref} className="wilaya-dropdown">
       <button
         type='button'
         onClick={() => { setOpen(o => !o); setTimeout(() => inputRef.current?.focus(), 50) }}
-        style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: '8px',
-          padding: '11px 14px', borderRadius: '12px',
-          border: `1.5px solid ${error ? '#e74c3c' : open ? '#3A5A40' : '#E0DDD6'}`,
-          backgroundColor: 'white', cursor: 'pointer', fontFamily: 'Manrope, sans-serif',
-          fontSize: '13px', color: value ? '#2d3a2e' : '#aaa', fontWeight: value ? '600' : '400',
-          textAlign: 'left', transition: 'border-color 0.2s',
-        }}>
-        <MapPin size={13} color='#aaa' style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1 }}>{value || 'Select wilaya…'}</span>
-        <ChevronDown size={13} color='#aaa' style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s', flexShrink: 0 }} />
+        className={`wilaya-dropdown-toggle ${error ? 'error' : ''} ${open ? 'open' : ''}`}>
+        <MapPin size={13} color='#aaa' />
+        <span className="wilaya-dropdown-value">{value || 'Select wilaya…'}</span>
+        <ChevronDown size={13} color='#aaa' className={`wilaya-dropdown-chevron ${open ? 'open' : ''}`} />
       </button>
 
-      {/* Dropdown panel */}
       {open && (
-        <div style={{
-          position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
-          backgroundColor: 'white', borderRadius: '14px',
-          border: '1.5px solid #E0DDD6', boxShadow: '0 8px 28px rgba(0,0,0,0.12)',
-          zIndex: 200, overflow: 'hidden',
-        }}>
-          {/* Search inside dropdown */}
-          <div style={{ padding: '8px 8px 4px', borderBottom: '1px solid #F0EDE8' }}>
+        <div className="wilaya-dropdown-menu">
+          <div className="wilaya-dropdown-search">
             <input
               ref={inputRef}
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder='Search wilaya…'
-              style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1.5px solid #E0DDD6', fontSize: '12px', fontFamily: 'Manrope, sans-serif', color: '#2d3a2e', outline: 'none', boxSizing: 'border-box' }}
             />
           </div>
-          {/* Options */}
-          <div style={{ maxHeight: '200px', overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: '#E0DDD6 transparent' }}>
+          <div className="wilaya-dropdown-options">
             {filtered.length === 0 ? (
-              <p style={{ margin: 0, padding: '12px 14px', fontSize: '12px', color: '#aaa', textAlign: 'center' }}>No results</p>
+              <p className="wilaya-dropdown-empty">No results</p>
             ) : filtered.map(w => (
               <button
                 key={w}
                 type='button'
                 onMouseDown={() => { onChange(w); setOpen(false); setSearch('') }}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  width: '100%', textAlign: 'left', padding: '9px 14px',
-                  border: 'none', cursor: 'pointer', fontSize: '13px',
-                  fontFamily: 'Manrope, sans-serif',
-                  fontWeight: w === value ? '700' : '500',
-                  backgroundColor: w === value ? 'rgba(58,90,64,0.08)' : 'transparent',
-                  color: w === value ? '#3A5A40' : '#444',
-                  transition: 'background 0.1s',
-                }}
-                onMouseEnter={e => { if (w !== value) e.currentTarget.style.backgroundColor = '#F5F2EC' }}
-                onMouseLeave={e => { if (w !== value) e.currentTarget.style.backgroundColor = 'transparent' }}
-              >
+                className={`wilaya-dropdown-option ${w === value ? 'active' : ''}`}>
                 {w}
-                {w === value && <span style={{ color: '#3A5A40', fontSize: '12px' }}>✓</span>}
+                {w === value && <span>✓</span>}
               </button>
             ))}
           </div>
@@ -197,29 +153,12 @@ const WilayaDropdown = ({ value, onChange, error }) => {
   )
 }
 
-// ── Main Page ──────────────────────────────────────────────────────────────────
 const ProductPage = () => {
   const { addToCart, setCartOpen } = useUser()
   const { id } = useParams()
   const navigate = useNavigate()
-  // ✅ ADD THIS
-const [product, setProduct] = useState(null)
-const [loading, setLoading] = useState(true)
-
-useEffect(() => {
-  const load = async () => {
-    try {
-      const data = await fetchProductById(id)
-      setProduct(data)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
-  load()
-}, [id])
-
+  const [product, setProduct] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [qty, setQty] = useState(1)
   const [form, setForm] = useState({
     name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash',
@@ -228,7 +167,21 @@ useEffect(() => {
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
 
-   const placeOrder = async () => {
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const data = await fetchProductById(id)
+        setProduct(data)
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [id])
+
+  const placeOrder = async () => {
     try {
       const token = localStorage.getItem("token")
       if (!token) { navigate('/login'); return }
@@ -257,22 +210,22 @@ useEffect(() => {
       alert("Something went wrong!")
     }
   }
- // ✅ NEW
-if (loading) return (
-  <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
-    <p style={{ color: '#888', fontSize: '15px' }}>Loading product...</p>
-  </div>
-)
 
-if (!product) return (
-  <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
-    <div style={{ textAlign: 'center' }}>
-      <p style={{ fontSize: '40px' }}>🛍️</p>
-      <p style={{ color: '#888' }}>Product not found.</p>
-      <Link to='/shop' style={{ color: '#3A5A40', fontWeight: '700' }}>Back to Shop</Link>
+  if (loading) return (
+    <div className="product-page-loading">
+      <p>Loading product...</p>
     </div>
-  </div>
-)
+  )
+
+  if (!product) return (
+    <div className="product-page-loading">
+      <div className="product-page-not-found">
+        <p>🛍️</p>
+        <p>Product not found.</p>
+        <Link to='/shop'>Back to Shop</Link>
+      </div>
+    </div>
+  )
 
   const fp = finalPrice(product.price, product.discount)
   const hasDiscount = product.discount > 0
@@ -299,246 +252,1235 @@ if (!product) return (
     }
   }
 
-
   if (submitted) return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif', padding: '40px' }}>
-      <div style={{ textAlign: 'center', maxWidth: '440px' }}>
-        <div style={{ fontSize: '60px', marginBottom: '16px' }}>🎉</div>
-        <h2 style={{ margin: '0 0 10px', fontSize: '1.8rem', fontWeight: '800', color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic' }}>Order Placed!</h2>
-        <p style={{ margin: '0 0 8px', fontSize: '14px', color: '#5a6a5c', lineHeight: '1.7' }}>
-          Your order of <strong style={{ color: '#3A5A40' }}>{qty}x {product.name}</strong> has been sent to <strong style={{ color: '#3A5A40' }}>{product?.owner?.shopName || 'Pet Shop'}</strong>.
-        </p>
-        <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '16px', margin: '20px 0', border: '1px solid #E0DDD6', textAlign: 'left' }}>
-          {[
-            ['Delivery',  form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`],
-            ['Payment',   form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'],
-            ['Total',     fmt(total)],
-          ].map(([label, value]) => (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F5F2EC', fontSize: '13px' }}>
-              <span style={{ color: '#888', fontWeight: '600' }}>{label}</span>
-              <span style={{ color: '#2d3a2e', fontWeight: '700' }}>{value}</span>
+    <div className="product-page-success">
+      <div className="product-page-success-content">
+        <div className="product-page-success-icon">🎉</div>
+        <h2>Order Placed!</h2>
+        <p>Your order of <strong>{qty}x {product.name}</strong> has been sent to <strong>{product?.owner?.shopName || 'Pet Shop'}</strong>.</p>
+        <div className="product-page-success-details">
+          {[['Delivery', form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`],
+            ['Payment', form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'],
+            ['Total', fmt(total)]].map(([label, value]) => (
+            <div key={label}>
+              <span>{label}</span>
+              <span>{value}</span>
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <button onClick={() => navigate('/shop')} style={{ padding: '12px 24px', borderRadius: '12px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', color: '#3A5A40', fontSize: '13px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Manrope, sans-serif' }}>
-            Continue Shopping
-          </button>
-          <button onClick={() => navigate('/profile')} style={{ padding: '12px 24px', borderRadius: '12px', border: 'none', backgroundColor: '#3A5A40', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Manrope, sans-serif' }}>
-            My Orders
-          </button>
+        <div className="product-page-success-actions">
+          <button onClick={() => navigate('/shop')}>Continue Shopping</button>
+          <button onClick={() => navigate('/profile')} className="primary">My Orders</button>
         </div>
       </div>
     </div>
   )
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', fontFamily: 'Manrope, sans-serif', padding: '40px 48px', boxSizing: 'border-box' ,  marginTop:'-70px'}}>
+    <div className="product-page">
       <style>{`
-        input:focus, select:focus, textarea:focus { outline: none; border-color: #3A5A40 !important; }
-        .option-btn:hover { border-color: #3A5A40 !important; background-color: rgba(58,90,64,0.04) !important; }
+        .product-page {
+          min-height: 100vh;
+          background-color: #F5F2EC;
+          font-family: 'Manrope', sans-serif;
+          padding: 40px clamp(16px, 4vw, 48px);
+          box-sizing: border-box;
+          margin-top: -70px;
+        }
+
+        .product-page-loading {
+          min-height: 100vh;
+          background-color: #F5F2EC;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: 'Manrope', sans-serif;
+        }
+
+        .product-page-loading p {
+          color: #888;
+          font-size: 15px;
+        }
+
+        .product-page-not-found {
+          text-align: center;
+        }
+
+        .product-page-not-found p:first-child {
+          font-size: 40px;
+          margin: 0 0 12px;
+        }
+
+        .product-page-not-found p:nth-child(2) {
+          color: #888;
+          margin: 0 0 16px;
+        }
+
+        .product-page-not-found a {
+          color: #3A5A40;
+          font-weight: 700;
+          text-decoration: none;
+        }
+
+        .product-page-success {
+          min-height: 100vh;
+          background-color: #F5F2EC;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: 'Manrope', sans-serif;
+          padding: 40px 20px;
+        }
+
+        .product-page-success-content {
+          text-align: center;
+          max-width: 440px;
+          width: 100%;
+        }
+
+        .product-page-success-icon {
+          font-size: 60px;
+          margin-bottom: 16px;
+        }
+
+        .product-page-success-content h2 {
+          margin: 0 0 10px;
+          font-size: clamp(1.4rem, 4vw, 1.8rem);
+          font-weight: 800;
+          color: #2d3a2e;
+          font-family: 'Sail', serif;
+          font-style: italic;
+        }
+
+        .product-page-success-content > p {
+          margin: 0 0 8px;
+          font-size: 14px;
+          color: #5a6a5c;
+          line-height: 1.7;
+        }
+
+        .product-page-success-content strong {
+          color: #3A5A40;
+        }
+
+        .product-page-success-details {
+          background-color: white;
+          border-radius: 16px;
+          padding: 16px;
+          margin: 20px 0;
+          border: 1px solid #E0DDD6;
+          text-align: left;
+        }
+
+        .product-page-success-details div {
+          display: flex;
+          justify-content: space-between;
+          padding: 6px 0;
+          border-bottom: 1px solid #F5F2EC;
+          font-size: 13px;
+        }
+
+        .product-page-success-details div:last-child {
+          border-bottom: none;
+        }
+
+        .product-page-success-details span:first-child {
+          color: #888;
+          font-weight: 600;
+        }
+
+        .product-page-success-details span:last-child {
+          color: #2d3a2e;
+          font-weight: 700;
+        }
+
+        .product-page-success-actions {
+          display: flex;
+          gap: 12px;
+          justify-content: center;
+          flex-wrap: wrap;
+        }
+
+        .product-page-success-actions button {
+          padding: 12px 24px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          color: #3A5A40;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: 'Manrope', sans-serif;
+          transition: all 0.2s;
+        }
+
+        .product-page-success-actions button.primary {
+          background-color: #3A5A40;
+          color: white;
+          border-color: #3A5A40;
+        }
+
+        .product-page-success-actions button:hover {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.05);
+        }
+
+        .product-page-success-actions button.primary:hover {
+          background-color: #2d4431;
+        }
+
+        .product-container {
+          max-width: 1020px;
+          margin: 0 auto;
+        }
+
+        .product-back-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: none;
+          border: none;
+          color: #888;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          margin-bottom: 28px;
+          font-family: 'Manrope', sans-serif';
+          padding: 0;
+          transition: color 0.2s;
+        }
+
+        .product-back-btn:hover {
+          color: #3A5A40;
+        }
+
+        .product-layout {
+          display: grid;
+          grid-template-columns: 1fr 420px;
+          gap: 28px;
+          align-items: start;
+        }
+
+        .product-left {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .product-main-card {
+          background-color: white;
+          border-radius: 24px;
+          overflow: hidden;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 16px rgba(58,90,64,0.07);
+        }
+
+        .product-image-container {
+          position: relative;
+          height: 280px;
+          overflow: hidden;
+          background-color: #F5F2EC;
+        }
+
+        .product-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.3s;
+        }
+
+        .product-main-card:hover .product-image {
+          transform: scale(1.02);
+        }
+
+        .product-discount-badge {
+          position: absolute;
+          top: 16px;
+          left: 16px;
+          background-color: #c0392b;
+          color: white;
+          font-size: 12px;
+          font-weight: 800;
+          padding: 4px 12px;
+          border-radius: 100px;
+        }
+
+        .product-info {
+          padding: 24px;
+        }
+
+        .product-category {
+          display: inline-block;
+          background-color: rgba(58,90,64,0.09);
+          color: #3A5A40;
+          font-size: 11px;
+          font-weight: 700;
+          padding: 3px 12px;
+          border-radius: 100px;
+          margin-bottom: 10px;
+          letter-spacing: 0.3px;
+        }
+
+        .product-name {
+          margin: 0 0 8px;
+          font-size: clamp(1.3rem, 3vw, 1.6rem);
+          font-weight: 800;
+          color: #2d3a2e;
+          letter-spacing: -0.3px;
+        }
+
+        .product-description {
+          margin: 0 0 14px;
+          font-size: 14px;
+          color: #5a6a5c;
+          line-height: 1.7;
+        }
+
+        .product-rating {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 14px;
+        }
+
+        .product-rating-value {
+          font-size: 13px;
+          font-weight: 700;
+          color: #2d3a2e;
+        }
+
+        .product-rating-count {
+          font-size: 13px;
+          color: #aaa;
+        }
+
+        .product-price-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
+        .product-old-price {
+          font-size: 14px;
+          color: #bbb;
+          text-decoration: line-through;
+        }
+
+        .product-price {
+          font-size: 24px;
+          font-weight: 800;
+          color: #3A5A40;
+        }
+
+        .product-save-badge {
+          font-size: 12px;
+          font-weight: 700;
+          color: #c0392b;
+          background-color: rgba(192,57,43,0.08);
+          padding: 3px 10px;
+          border-radius: 100px;
+        }
+
+        .product-details-card,
+        .product-shop-card {
+          background-color: white;
+          border-radius: 20px;
+          padding: 22px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 12px rgba(58,90,64,0.05);
+        }
+
+        .product-details-card h3,
+        .product-order-section h3 {
+          margin: 0 0 12px;
+          font-size: 14px;
+          font-weight: 800;
+          color: #2d3a2e;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .product-details-card p {
+          margin: 0;
+          font-size: 13px;
+          color: #5a6a5c;
+          line-height: 1.8;
+        }
+
+        .product-shop-card {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 18px 22px;
+        }
+
+        .product-shop-info p:first-child {
+          margin: 0 0 2px;
+          font-size: 11px;
+          color: #aaa;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .product-shop-info p:last-child {
+          margin: 0;
+          font-size: 14px;
+          font-weight: 700;
+          color: #3A5A40;
+        }
+
+        .product-shop-link {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 12px;
+          font-weight: 700;
+          color: #3A5A40;
+          text-decoration: none;
+        }
+
+        .product-right {
+          position: sticky;
+          top: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .product-order-section {
+          background-color: white;
+          border-radius: 20px;
+          padding: 22px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 16px rgba(58,90,64,0.07);
+        }
+
+        .product-order-section h3 {
+          margin: 0 0 16px;
+          font-size: 15px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+
+        .product-quantity-label,
+        .product-form-label {
+          display: block;
+          font-size: 11px;
+          font-weight: 700;
+          color: #888;
+          margin-bottom: 8px;
+          text-transform: uppercase;
+          letter-spacing: 0.8px;
+        }
+
+        .product-quantity-selector {
+          display: flex;
+          align-items: center;
+          gap: 0;
+          margin-bottom: 18px;
+          width: fit-content;
+          border: 1.5px solid #E0DDD6;
+          border-radius: 12px;
+          overflow: hidden;
+        }
+
+        .product-quantity-btn {
+          width: 40px;
+          height: 40px;
+          border: none;
+          background-color: #F5F2EC;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background-color 0.2s;
+        }
+
+        .product-quantity-btn:hover {
+          background-color: #E0DDD6;
+        }
+
+        .product-quantity-value {
+          width: 48px;
+          text-align: center;
+          font-size: 15px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+
+        .product-price-summary {
+          background-color: #F5F2EC;
+          border-radius: 14px;
+          padding: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 4px;
+        }
+
+        .product-price-row-summary {
+          display: flex;
+          justify-content: space-between;
+          font-size: 12px;
+        }
+
+        .product-price-row-summary span:first-child {
+          color: #888;
+          font-weight: 600;
+        }
+
+        .product-price-row-summary span:last-child {
+          color: #2d3a2e;
+          font-weight: 700;
+        }
+
+        .product-price-total {
+          border-top: 1px solid #E0DDD6;
+          padding-top: 8px;
+          display: flex;
+          justify-content: space-between;
+        }
+
+        .product-price-total span:first-child {
+          font-size: 13px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+
+        .product-price-total span:last-child {
+          font-size: 16px;
+          font-weight: 800;
+          color: #3A5A40;
+        }
+
+        .product-form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .product-input-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .product-input-group label {
+          font-size: 11px;
+          font-weight: 700;
+          color: #888;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+        }
+
+        .product-input,
+        .product-textarea {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          font-size: 13px;
+          font-family: 'Manrope', sans-serif;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+          transition: border-color 0.2s;
+        }
+
+        .product-input:focus,
+        .product-textarea:focus {
+          border-color: #3A5A40;
+        }
+
+        .product-input-group.error .product-input,
+        .product-input-group.error .product-textarea {
+          border-color: #e74c3c;
+        }
+
+        .product-input-with-icon {
+          position: relative;
+        }
+
+        .product-input-with-icon svg {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+
+        .product-input-with-icon .product-input {
+          padding-left: 34px;
+        }
+
+        .product-error-text {
+          margin: 4px 0 0;
+          font-size: 11px;
+          color: #e74c3c;
+          font-weight: 600;
+        }
+
+        .product-hint-text {
+          margin: 4px 0 0;
+          font-size: 11px;
+          color: #D4830A;
+          font-weight: 600;
+        }
+
+        .product-option-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+
+        .product-option-btn {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
+          padding: 12px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          cursor: pointer;
+          font-family: 'Manrope', sans-serif;
+          transition: all 0.15s;
+        }
+
+        .product-option-btn:hover {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.04);
+        }
+
+        .product-option-btn.active {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.07);
+        }
+
+        .product-option-btn svg {
+          color: #888;
+        }
+
+        .product-option-btn.active svg {
+          color: #3A5A40;
+        }
+
+        .product-option-btn span:first-of-type {
+          font-size: 13px;
+          font-weight: 700;
+          color: #2d3a2e;
+        }
+
+        .product-option-btn.active span:first-of-type {
+          color: #3A5A40;
+        }
+
+        .product-option-btn span:last-child {
+          font-size: 11px;
+          color: #aaa;
+        }
+
+        .product-buy-btn {
+          width: 100%;
+          padding: 14px;
+          border-radius: 100px;
+          border: none;
+          background-color: #3A5A40;
+          color: white;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+          font-family: 'Manrope', sans-serif;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 4px;
+          transition: background 0.15s;
+        }
+
+        .product-buy-btn:hover {
+          background-color: #2d4431;
+        }
+
+        .product-buy-btn:disabled {
+          background-color: #E0DDD6;
+          color: #aaa;
+          cursor: not-allowed;
+        }
+
+        /* Wilaya Dropdown Styles */
+        .wilaya-dropdown {
+          position: relative;
+        }
+
+        .wilaya-dropdown-toggle {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          cursor: pointer;
+          font-family: 'Manrope', sans-serif;
+          font-size: 13px;
+          text-align: left;
+          transition: border-color 0.2s;
+        }
+
+        .wilaya-dropdown-toggle.error {
+          border-color: #e74c3c;
+        }
+
+        .wilaya-dropdown-toggle.open {
+          border-color: #3A5A40;
+        }
+
+        .wilaya-dropdown-value {
+          flex: 1;
+          color: #2d3a2e;
+          font-weight: 600;
+        }
+
+        .wilaya-dropdown-value:empty {
+          color: #aaa;
+          font-weight: 400;
+        }
+
+        .wilaya-dropdown-chevron {
+          flex-shrink: 0;
+          transition: transform 0.2s;
+        }
+
+        .wilaya-dropdown-chevron.open {
+          transform: rotate(180deg);
+        }
+
+        .wilaya-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 4px);
+          left: 0;
+          right: 0;
+          background-color: white;
+          border-radius: 14px;
+          border: 1.5px solid #E0DDD6;
+          box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+          z-index: 200;
+          overflow: hidden;
+        }
+
+        .wilaya-dropdown-search {
+          padding: 8px 8px 4px;
+          border-bottom: 1px solid #F0EDE8;
+        }
+
+        .wilaya-dropdown-search input {
+          width: 100%;
+          padding: 7px 10px;
+          border-radius: 8px;
+          border: 1.5px solid #E0DDD6;
+          font-size: 12px;
+          font-family: 'Manrope', sans-serif;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+        }
+
+        .wilaya-dropdown-search input:focus {
+          border-color: #3A5A40;
+        }
+
+        .wilaya-dropdown-options {
+          max-height: 200px;
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: #E0DDD6 transparent;
+        }
+
+        .wilaya-dropdown-empty {
+          margin: 0;
+          padding: 12px 14px;
+          font-size: 12px;
+          color: #aaa;
+          text-align: center;
+        }
+
+        .wilaya-dropdown-option {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+          text-align: left;
+          padding: 9px 14px;
+          border: none;
+          cursor: pointer;
+          font-size: 13px;
+          font-family: 'Manrope', sans-serif;
+          font-weight: 500;
+          background-color: transparent;
+          color: #444;
+          transition: background 0.1s;
+        }
+
+        .wilaya-dropdown-option:hover {
+          background-color: #F5F2EC;
+        }
+
+        .wilaya-dropdown-option.active {
+          background-color: rgba(58,90,64,0.08);
+          color: #3A5A40;
+          font-weight: 700;
+        }
+
+        .wilaya-dropdown-option span {
+          color: #3A5A40;
+          font-size: 12px;
+        }
+
+        /* Card Modal Styles */
+        .card-modal-overlay {
+          position: fixed;
+          inset: 0;
+          background-color: rgba(0,0,0,0.5);
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          box-sizing: border-box;
+        }
+
+        .card-modal-content {
+          background-color: white;
+          border-radius: 24px;
+          width: 100%;
+          max-width: 400px;
+          padding: 28px;
+          box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+          font-family: 'Manrope', sans-serif;
+          box-sizing: border-box;
+        }
+
+        .card-modal-processing,
+        .card-modal-success {
+          text-align: center;
+          padding: 20px 0;
+        }
+
+        .card-modal-icon {
+          font-size: 48px;
+          margin-bottom: 16px;
+        }
+
+        .card-modal-check {
+          margin-bottom: 16px;
+        }
+
+        .card-modal-title {
+          margin: 0;
+          font-weight: 700;
+          font-size: 15px;
+          color: #2d3a2e;
+        }
+
+        .card-modal-subtitle {
+          margin: 6px 0 0;
+          font-size: 13px;
+          color: #888;
+        }
+
+        .card-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 20px;
+        }
+
+        .card-modal-header h3 {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+
+        .card-modal-header button {
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 4px;
+          display: flex;
+        }
+
+        .card-modal-total {
+          background-color: #f0f8f4;
+          border-radius: 14px;
+          padding: 14px;
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .card-modal-total span:first-child {
+          font-size: 13px;
+          color: #3A5A40;
+          font-weight: 600;
+        }
+
+        .card-modal-total span:last-child {
+          font-size: 18px;
+          font-weight: 800;
+          color: #3A5A40;
+        }
+
+        .card-modal-form {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .card-modal-form label {
+          display: block;
+          font-size: 11px;
+          font-weight: 700;
+          color: #888;
+          margin-bottom: 6px;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+        }
+
+        .card-modal-form input {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          font-size: 13px;
+          font-family: 'Manrope', sans-serif;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+          transition: border-color 0.2s;
+        }
+
+        .card-modal-form input:focus {
+          border-color: #3A5A40;
+        }
+
+        .card-modal-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+
+        .card-modal-pay-btn {
+          width: 100%;
+          margin-top: 20px;
+          padding: 13px;
+          border-radius: 100px;
+          border: none;
+          background-color: #3A5A40;
+          color: white;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: 'Manrope', sans-serif;
+          transition: background-color 0.2s;
+        }
+
+        .card-modal-pay-btn:hover {
+          background-color: #2d4431;
+        }
+
+        .card-modal-pay-btn:disabled {
+          background-color: #E0DDD6;
+          color: #aaa;
+          cursor: not-allowed;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 968px) {
+          .product-layout {
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+          }
+
+          .product-image-container {
+            height: 240px;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .product-page {
+            padding: 24px 16px;
+            margin-top: -60px;
+          }
+
+          .product-layout {
+            grid-template-columns: 1fr;
+            gap: 24px;
+          }
+
+          .product-right {
+            position: static;
+            order: -1;
+          }
+
+          .product-image-container {
+            height: 220px;
+          }
+
+          .product-info {
+            padding: 20px;
+          }
+
+          .product-price {
+            font-size: 20px;
+          }
+
+          .product-order-section,
+          .product-details-card,
+          .product-shop-card {
+            padding: 18px;
+          }
+
+          .card-modal-content {
+            padding: 24px 20px;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .product-image-container {
+            height: 200px;
+          }
+
+          .product-option-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .product-price-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+          }
+
+          .product-success-actions {
+            flex-direction: column;
+          }
+
+          .product-success-actions button {
+            width: 100%;
+          }
+
+          .card-modal-row {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .product-page {
+            padding: 16px 12px;
+          }
+
+          .product-image-container {
+            height: 180px;
+          }
+
+          .product-info {
+            padding: 16px;
+          }
+
+          .product-main-card,
+          .product-details-card,
+          .product-shop-card,
+          .product-order-section {
+            border-radius: 16px;
+          }
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+          .product-quantity-btn,
+          .product-option-btn,
+          .product-buy-btn,
+          .card-modal-pay-btn,
+          .wilaya-dropdown-option {
+            min-height: 44px;
+          }
+
+          .product-main-card:hover .product-image {
+            transform: none;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .product-image,
+          .product-quantity-btn,
+          .product-option-btn,
+          .product-buy-btn {
+            transition: none;
+          }
+        }
       `}</style>
 
-      {showCardModal && (
-        <CardPaymentModal total={total} onClose={() => setShowCardModal(false)} onSuccess={() => { setShowCardModal(false); placeOrder() }} />
-      )}
-
-      <div style={{ maxWidth: '1020px', margin: '0 auto' }}>
-
-        {/* Back */}
-        <button onClick={() => navigate('/shop')} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: '#888', fontSize: '13px', fontWeight: '600', cursor: 'pointer', marginBottom: '28px', fontFamily: 'Manrope, sans-serif', padding: 0 }}>
+      <div className="product-container">
+        <button onClick={() => navigate('/shop')} className="product-back-btn">
           <ArrowLeft size={15} /> Back to Shop
         </button>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: '28px', alignItems: 'start' }}>
-
-          {/* LEFT — Product details */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-            {/* Image + basic info */}
-            <div style={{ backgroundColor: 'white', borderRadius: '24px', overflow: 'hidden', border: '1px solid #E0DDD6', boxShadow: '0 2px 16px rgba(58,90,64,0.07)' }}>
-              <div style={{ position: 'relative', height: '280px', overflow: 'hidden', backgroundColor: '#F5F2EC' }}>
-                <img src={getImageUrl(product.image)} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                {hasDiscount && (
-                  <span style={{ position: 'absolute', top: '16px', left: '16px', backgroundColor: '#c0392b', color: 'white', fontSize: '12px', fontWeight: '800', padding: '4px 12px', borderRadius: '100px' }}>-{product.discount}%</span>
-                )}
+        <div className="product-layout">
+          <div className="product-left">
+            <div className="product-main-card">
+              <div className="product-image-container">
+                <img src={getImageUrl(product.image)} alt={product.name} className="product-image" />
+                {hasDiscount && <span className="product-discount-badge">-{product.discount}%</span>}
               </div>
-              <div style={{ padding: '24px' }}>
-                <span style={{ display: 'inline-block', backgroundColor: 'rgba(58,90,64,0.09)', color: '#3A5A40', fontSize: '11px', fontWeight: '700', padding: '3px 12px', borderRadius: '100px', marginBottom: '10px', letterSpacing: '0.3px' }}>{product.category}</span>
-                <h1 style={{ margin: '0 0 8px', fontSize: '1.6rem', fontWeight: '800', color: '#2d3a2e', letterSpacing: '-0.3px' }}>{product.name}</h1>
-                <p style={{ margin: '0 0 14px', fontSize: '14px', color: '#5a6a5c', lineHeight: '1.7' }}>{product.description}</p>
-
-                {/* Rating */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '14px' }}>
+              <div className="product-info">
+                <span className="product-category">{product.category}</span>
+                <h1 className="product-name">{product.name}</h1>
+                <p className="product-description">{product.description}</p>
+                <div className="product-rating">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} size={14} fill={i < Math.floor(product.rating) ? '#D4830A' : 'none'} color='#D4830A' />
                   ))}
-                  <span style={{ fontSize: '13px', fontWeight: '700', color: '#2d3a2e' }}>{product.rating}</span>
-                  <span style={{ fontSize: '13px', color: '#aaa' }}>({product.reviews} reviews)</span>
+                  <span className="product-rating-value">{product.rating}</span>
+                  <span className="product-rating-count">({product.reviews} reviews)</span>
                 </div>
-
-                {/* Price */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  {hasDiscount && <span style={{ fontSize: '14px', color: '#bbb', textDecoration: 'line-through' }}>{fmt(product.price)}</span>}
-                  <span style={{ fontSize: '24px', fontWeight: '800', color: '#3A5A40' }}>{fmt(fp)}</span>
-                  {hasDiscount && <span style={{ fontSize: '12px', fontWeight: '700', color: '#c0392b', backgroundColor: 'rgba(192,57,43,0.08)', padding: '3px 10px', borderRadius: '100px' }}>Save {fmt(product.price - fp)}</span>}
+                <div className="product-price-row">
+                  {hasDiscount && <span className="product-old-price">{fmt(product.price)}</span>}
+                  <span className="product-price">{fmt(fp)}</span>
+                  {hasDiscount && <span className="product-save-badge">Save {fmt(product.price - fp)}</span>}
                 </div>
               </div>
             </div>
 
-            {/* Product details */}
-            <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '22px', border: '1px solid #E0DDD6', boxShadow: '0 2px 12px rgba(58,90,64,0.05)' }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '14px', fontWeight: '800', color: '#2d3a2e', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Package size={15} color='#3A5A40' /> Product Details
-              </h3>
-              <p style={{ margin: 0, fontSize: '13px', color: '#5a6a5c', lineHeight: '1.8' }}>{product.details}</p>
+            <div className="product-details-card">
+              <h3><Package size={15} color='#3A5A40' /> Product Details</h3>
+              <p>{product.details}</p>
             </div>
 
-            {/* Shop info */}
-            <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '18px 22px', border: '1px solid #E0DDD6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <p style={{ margin: '0 0 2px', fontSize: '11px', color: '#aaa', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Sold by</p>
-                <p style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: '#3A5A40' }}>{product?.owner?.shopName || 'Pet Shop'}</p>
+            <div className="product-shop-card">
+              <div className="product-shop-info">
+                <p>Sold by</p>
+                <p>{product?.owner?.shopName || 'Pet Shop'}</p>
               </div>
-              <Link to={`/petshop/${product?.owner?._id}`} style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: '700', color: '#3A5A40', textDecoration: 'none' }}>
+              <Link to={`/petshop/${product?.owner?._id}`} className="product-shop-link">
                 Visit Shop <ChevronRight size={14} />
               </Link>
             </div>
           </div>
 
-          {/* RIGHT — Order form */}
-          <div style={{ position: 'sticky', top: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-            {/* Quantity + price summary */}
-            <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '22px', border: '1px solid #E0DDD6', boxShadow: '0 2px 16px rgba(58,90,64,0.07)' }}>
-              <h3 style={{ margin: '0 0 16px', fontSize: '15px', fontWeight: '800', color: '#2d3a2e' }}>Your Order</h3>
-
-              {/* Quantity selector */}
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Quantity</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0', marginBottom: '18px', width: 'fit-content', border: '1.5px solid #E0DDD6', borderRadius: '12px', overflow: 'hidden' }}>
-                <button onClick={() => setQty(q => Math.max(1, q - 1))} style={{ width: '40px', height: '40px', border: 'none', backgroundColor: '#F5F2EC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="product-right">
+            <div className="product-order-section">
+              <h3>Your Order</h3>
+              <label className="product-quantity-label">Quantity</label>
+              <div className="product-quantity-selector">
+                <button onClick={() => setQty(q => Math.max(1, q - 1))} className="product-quantity-btn">
                   <Minus size={14} color='#3A5A40' />
                 </button>
-                <span style={{ width: '48px', textAlign: 'center', fontSize: '15px', fontWeight: '800', color: '#2d3a2e' }}>{qty}</span>
-                <button onClick={() => setQty(q => q + 1)} style={{ width: '40px', height: '40px', border: 'none', backgroundColor: '#F5F2EC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span className="product-quantity-value">{qty}</span>
+                <button onClick={() => setQty(q => q + 1)} className="product-quantity-btn">
                   <Plus size={14} color='#3A5A40' />
                 </button>
               </div>
 
-              {/* Price breakdown */}
-              <div style={{ backgroundColor: '#F5F2EC', borderRadius: '14px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="product-price-summary">
                 {[
-                  ['Unit price',    fmt(fp)],
-                  ['Quantity',      `× ${qty}`],
-                  ['Delivery fee',  fmt(deliveryFee)],
+                  ['Unit price', fmt(fp)],
+                  ['Quantity', `× ${qty}`],
+                  ['Delivery fee', fmt(deliveryFee)]
                 ].map(([label, value]) => (
-                  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                    <span style={{ color: '#888', fontWeight: '600' }}>{label}</span>
-                    <span style={{ color: '#2d3a2e', fontWeight: '700' }}>{value}</span>
+                  <div key={label} className="product-price-row-summary">
+                    <span>{label}</span>
+                    <span>{value}</span>
                   </div>
                 ))}
-                <div style={{ borderTop: '1px solid #E0DDD6', paddingTop: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '800', color: '#2d3a2e' }}>Total</span>
-                  <span style={{ fontSize: '16px', fontWeight: '800', color: '#3A5A40' }}>{fmt(total)}</span>
+                <div className="product-price-total">
+                  <span>Total</span>
+                  <span>{fmt(total)}</span>
                 </div>
               </div>
             </div>
 
-            {/* Order form */}
-            <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '22px', border: '1px solid #E0DDD6', boxShadow: '0 2px 16px rgba(58,90,64,0.07)' }}>
-              <h3 style={{ margin: '0 0 18px', fontSize: '15px', fontWeight: '800', color: '#2d3a2e' }}>Delivery Info</h3>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-
-                {/* Name */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Full Name</label>
-                  <input value={form.name} onChange={e => set('name', e.target.value)} placeholder='Your full name' style={{ ...inputStyle, borderColor: errors.name ? '#e74c3c' : '#E0DDD6' }} />
-                  {errors.name && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.name}</p>}
+            <div className="product-order-section">
+              <h3>Delivery Info</h3>
+              <div className="product-form-group">
+                <div className={`product-input-group ${errors.name ? 'error' : ''}`}>
+                  <label>Full Name</label>
+                  <input value={form.name} onChange={e => set('name', e.target.value)} placeholder='Your full name' className="product-input" />
+                  {errors.name && <p className="product-error-text">{errors.name}</p>}
                 </div>
 
-                {/* Phone */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Phone Number</label>
-                  <div style={{ position: 'relative' }}>
-                    <Phone size={13} color='#aaa' style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-                    <input
-                      value={form.phone}
-                      onChange={e => set('phone', e.target.value.replace(/\D/g,'').slice(0,10))}
-                      placeholder='0xxxxxxxxx' inputMode='numeric'
-                      style={{ ...inputStyle, paddingLeft: '34px', borderColor: errors.phone ? '#e74c3c' : '#E0DDD6' }}
-                    />
+                <div className={`product-input-group ${errors.phone ? 'error' : ''}`}>
+                  <label>Phone Number</label>
+                  <div className="product-input-with-icon">
+                    <Phone size={13} color='#aaa' />
+                    <input value={form.phone} onChange={e => set('phone', e.target.value.replace(/\D/g,'').slice(0,10))} placeholder='0xxxxxxxxx' inputMode='numeric' className="product-input" />
                   </div>
-                  {errors.phone && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.phone}</p>}
-                  {form.phone.length > 0 && form.phone.length < 10 && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#D4830A', fontWeight: '600' }}>{form.phone.length}/10 digits</p>}
+                  {errors.phone && <p className="product-error-text">{errors.phone}</p>}
+                  {form.phone.length > 0 && form.phone.length < 10 && <p className="product-hint-text">{form.phone.length}/10 digits</p>}
                 </div>
 
-                {/* Wilaya */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Wilaya</label>
+                <div className={`product-input-group ${errors.wilaya ? 'error' : ''}`}>
+                  <label>Wilaya</label>
                   <WilayaDropdown value={form.wilaya} onChange={v => set('wilaya', v)} error={errors.wilaya} />
-                  {errors.wilaya && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.wilaya}</p>}
+                  {errors.wilaya && <p className="product-error-text">{errors.wilaya}</p>}
                 </div>
 
-                {/* Delivery type */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Delivery Method</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <label className="product-form-label">Delivery Method</label>
+                  <div className="product-option-grid">
                     {[
                       { value: 'desk', icon: <Building2 size={15} />, label: 'Desk', sub: 'Pickup point' },
-                      { value: 'home', icon: <Truck size={15} />,     label: 'Home', sub: 'Door delivery' },
+                      { value: 'home', icon: <Truck size={15} />, label: 'Home', sub: 'Door delivery' },
                     ].map(opt => (
-                      <button key={opt.value} className='option-btn' onClick={() => set('delivery', opt.value)}
-                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px', padding: '12px', borderRadius: '12px', border: `1.5px solid ${form.delivery === opt.value ? '#3A5A40' : '#E0DDD6'}`, backgroundColor: form.delivery === opt.value ? 'rgba(58,90,64,0.07)' : 'white', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', transition: 'all 0.15s' }}>
-                        <div style={{ color: form.delivery === opt.value ? '#3A5A40' : '#888' }}>{opt.icon}</div>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: form.delivery === opt.value ? '#3A5A40' : '#2d3a2e' }}>{opt.label}</span>
-                        <span style={{ fontSize: '11px', color: '#aaa' }}>{opt.sub}</span>
+                      <button key={opt.value} onClick={() => set('delivery', opt.value)} className={`product-option-btn ${form.delivery === opt.value ? 'active' : ''}`}>
+                        {opt.icon}
+                        <span>{opt.label}</span>
+                        <span>{opt.sub}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Home address — only if home delivery */}
                 {form.delivery === 'home' && (
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Street Address</label>
-                    <textarea value={form.address} onChange={e => set('address', e.target.value)} rows={2} placeholder='Street, building, apartment…'
-                      style={{ ...inputStyle, resize: 'none', borderColor: errors.address ? '#e74c3c' : '#E0DDD6' }} />
-                    {errors.address && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.address}</p>}
+                  <div className={`product-input-group ${errors.address ? 'error' : ''}`}>
+                    <label>Street Address</label>
+                    <textarea value={form.address} onChange={e => set('address', e.target.value)} rows={2} placeholder='Street, building, apartment…' className="product-textarea" />
+                    {errors.address && <p className="product-error-text">{errors.address}</p>}
                   </div>
                 )}
 
-                {/* Payment method */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Payment</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <label className="product-form-label">Payment</label>
+                  <div className="product-option-grid">
                     {[
-                      { value: 'cash', icon: <Banknote size={15} />,    label: 'Cash',   sub: 'Pay on delivery' },
-                      { value: 'card', icon: <CreditCard size={15} />,  label: 'Card',   sub: 'Pay now' },
+                      { value: 'cash', icon: <Banknote size={15} />, label: 'Cash', sub: 'Pay on delivery' },
+                      { value: 'card', icon: <CreditCard size={15} />, label: 'Card', sub: 'Pay now' },
                     ].map(opt => (
-                      <button key={opt.value} className='option-btn' onClick={() => set('payment', opt.value)}
-                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px', padding: '12px', borderRadius: '12px', border: `1.5px solid ${form.payment === opt.value ? '#3A5A40' : '#E0DDD6'}`, backgroundColor: form.payment === opt.value ? 'rgba(58,90,64,0.07)' : 'white', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', transition: 'all 0.15s' }}>
-                        <div style={{ color: form.payment === opt.value ? '#3A5A40' : '#888' }}>{opt.icon}</div>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: form.payment === opt.value ? '#3A5A40' : '#2d3a2e' }}>{opt.label}</span>
-                        <span style={{ fontSize: '11px', color: '#aaa' }}>{opt.sub}</span>
+                      <button key={opt.value} onClick={() => set('payment', opt.value)} className={`product-option-btn ${form.payment === opt.value ? 'active' : ''}`}>
+                        {opt.icon}
+                        <span>{opt.label}</span>
+                        <span>{opt.sub}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Buy button */}
-                <button onClick={handleBuy}
-                  style={{ width: '100%', padding: '14px', borderRadius: '100px', border: 'none', backgroundColor: '#3A5A40', color: 'white', fontSize: '14px', fontWeight: '800', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '4px', transition: 'background 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}>
+                <button onClick={handleBuy} className="product-buy-btn">
                   {form.payment === 'card' ? <><CreditCard size={16} /> Pay {fmt(total)}</> : <><ShoppingCart size={16} /> Place Order — {fmt(total)}</>}
                 </button>
-
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {showCardModal && <CardPaymentModal total={total} onClose={() => setShowCardModal(false)} onSuccess={() => { setShowCardModal(false); placeOrder() }} />}
       <CartDrawer />
     </div>
   )

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react'
+// CheckoutPage.jsx
+import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, ChevronDown, X, CheckCircle, Trash2 } from 'lucide-react'
 import '@fontsource/manrope'
@@ -20,22 +21,19 @@ const WILAYAS = [
 const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
 const itemFinalPrice = (item) => item.discount > 0 ? item.price * (1 - item.discount / 100) : item.price
 
-const inputStyle = {
-  width: '100%', padding: '11px 14px', borderRadius: '12px',
-  border: '1.5px solid #E0DDD6', backgroundColor: 'white',
-  fontSize: '13px', fontFamily: 'Manrope, sans-serif', color: '#2d3a2e',
-  outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.2s',
-}
-
-// ── Wilaya Dropdown (same as ProductPage) ─────────────────────────────────────
 const WilayaDropdown = ({ value, onChange, error }) => {
-  const [open, setOpen]     = useState(false)
+  const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const ref      = useRef(null)
-  const inputRef = useRef(null)
+  const ref = React.useRef(null)
+  const inputRef = React.useRef(null)
 
-  useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setSearch('') } }
+  React.useEffect(() => {
+    const handler = (e) => { 
+      if (ref.current && !ref.current.contains(e.target)) { 
+        setOpen(false); 
+        setSearch('') 
+      } 
+    }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
@@ -43,26 +41,35 @@ const WilayaDropdown = ({ value, onChange, error }) => {
   const filtered = WILAYAS.filter(w => w.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <button type='button' onClick={() => { setOpen(o => !o); setTimeout(() => inputRef.current?.focus(), 50) }}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 14px', borderRadius: '12px', border: `1.5px solid ${error ? '#e74c3c' : open ? '#3A5A40' : '#E0DDD6'}`, backgroundColor: 'white', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', fontSize: '13px', color: value ? '#2d3a2e' : '#aaa', fontWeight: value ? '600' : '400', textAlign: 'left' }}>
-        <MapPin size={13} color='#aaa' style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1 }}>{value || 'Select wilaya…'}</span>
-        <ChevronDown size={13} color='#aaa' style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s', flexShrink: 0 }} />
+    <div ref={ref} className="wilaya-dropdown">
+      <button 
+        type='button' 
+        onClick={() => { setOpen(o => !o); setTimeout(() => inputRef.current?.focus(), 50) }}
+        className={`wilaya-btn ${error ? 'error' : ''} ${open ? 'open' : ''}`}
+      >
+        <MapPin size={13} color='#aaa' />
+        <span className="wilaya-text">{value || 'Select wilaya…'}</span>
+        <ChevronDown size={13} color='#aaa' className={open ? 'rotate' : ''} />
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, backgroundColor: 'white', borderRadius: '14px', border: '1.5px solid #E0DDD6', boxShadow: '0 8px 28px rgba(0,0,0,0.12)', zIndex: 200, overflow: 'hidden' }}>
-          <div style={{ padding: '8px 8px 4px', borderBottom: '1px solid #F0EDE8' }}>
-            <input ref={inputRef} value={search} onChange={e => setSearch(e.target.value)} placeholder='Search wilaya…'
-              style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1.5px solid #E0DDD6', fontSize: '12px', fontFamily: 'Manrope, sans-serif', color: '#2d3a2e', outline: 'none', boxSizing: 'border-box' }} />
+        <div className="wilaya-menu">
+          <div className="wilaya-search">
+            <input 
+              ref={inputRef} 
+              value={search} 
+              onChange={e => setSearch(e.target.value)} 
+              placeholder='Search wilaya…'
+            />
           </div>
-          <div style={{ maxHeight: '200px', overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: '#E0DDD6 transparent' }}>
+          <div className="wilaya-list">
             {filtered.map(w => (
-              <button key={w} type='button' onMouseDown={() => { onChange(w); setOpen(false); setSearch('') }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left', padding: '9px 14px', border: 'none', cursor: 'pointer', fontSize: '13px', fontFamily: 'Manrope, sans-serif', fontWeight: w === value ? '700' : '500', backgroundColor: w === value ? 'rgba(58,90,64,0.08)' : 'transparent', color: w === value ? '#3A5A40' : '#444' }}
-                onMouseEnter={e => { if (w !== value) e.currentTarget.style.backgroundColor = '#F5F2EC' }}
-                onMouseLeave={e => { if (w !== value) e.currentTarget.style.backgroundColor = 'transparent' }}>
-                {w} {w === value && <span style={{ color: '#3A5A40' }}>✓</span>}
+              <button 
+                key={w} 
+                type='button' 
+                onMouseDown={() => { onChange(w); setOpen(false); setSearch('') }}
+                className={`wilaya-option ${w === value ? 'selected' : ''}`}
+              >
+                {w} {w === value && <span>✓</span>}
               </button>
             ))}
           </div>
@@ -72,13 +79,15 @@ const WilayaDropdown = ({ value, onChange, error }) => {
   )
 }
 
-// ── Card Payment Modal ─────────────────────────────────────────────────────────
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   const [step, setStep] = useState('form')
   const [card, setCard] = useState({ number: '', expiry: '', cvv: '', name: '' })
 
   const formatCardNumber = (v) => v.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim()
-  const formatExpiry     = (v) => { const d = v.replace(/\D/g,'').slice(0,4); return d.length > 2 ? d.slice(0,2)+'/'+d.slice(2) : d }
+  const formatExpiry = (v) => { 
+    const d = v.replace(/\D/g,'').slice(0,4); 
+    return d.length > 2 ? d.slice(0,2)+'/'+d.slice(2) : d 
+  }
   const canPay = card.number.replace(/\s/g,'').length === 16 && card.expiry.length === 5 && card.cvv.length >= 3 && card.name.trim().length > 2
 
   const handlePay = () => {
@@ -87,42 +96,67 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   }
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div onClick={e => e.stopPropagation()} style={{ backgroundColor: 'white', borderRadius: '24px', width: '100%', maxWidth: '400px', padding: '28px', boxShadow: '0 24px 60px rgba(0,0,0,0.2)', fontFamily: 'Manrope, sans-serif' }}>
-        {step === 'processing' && <div style={{ textAlign: 'center', padding: '20px 0' }}><div style={{ fontSize: '48px', marginBottom: '16px' }}>💳</div><p style={{ margin: 0, fontWeight: '700', fontSize: '15px', color: '#2d3a2e' }}>Processing payment…</p></div>}
-        {step === 'done'       && <div style={{ textAlign: 'center', padding: '20px 0' }}><CheckCircle size={48} color='#3A5A40' style={{ marginBottom: '16px' }} /><p style={{ margin: 0, fontWeight: '700', fontSize: '15px', color: '#2d3a2e' }}>Payment successful!</p></div>}
+    <div onClick={onClose} className="modal-overlay">
+      <div onClick={e => e.stopPropagation()} className="modal-content card-modal">
+        {step === 'processing' && (
+          <div className="modal-processing">
+            <div className="processing-icon">💳</div>
+            <p>Processing payment…</p>
+          </div>
+        )}
+        {step === 'done' && (
+          <div className="modal-success">
+            <CheckCircle size={48} color='#3A5A40' />
+            <p>Payment successful!</p>
+          </div>
+        )}
         {step === 'form' && (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#2d3a2e' }}>Card Payment</h3>
-              <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} color='#aaa' /></button>
+            <div className="modal-header">
+              <h3>Card Payment</h3>
+              <button onClick={onClose}><X size={18} /></button>
             </div>
-            <div style={{ backgroundColor: '#f0f8f4', borderRadius: '14px', padding: '14px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '13px', color: '#3A5A40', fontWeight: '600' }}>Total to pay</span>
-              <span style={{ fontSize: '18px', fontWeight: '800', color: '#3A5A40' }}>{fmt(total)}</span>
+            <div className="payment-total">
+              <span>Total to pay</span>
+              <span>{fmt(total)}</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Card Number</label>
-                <input value={card.number} onChange={e => setCard(p => ({ ...p, number: formatCardNumber(e.target.value) }))} placeholder='0000 0000 0000 0000' style={inputStyle} />
+            <div className="card-form">
+              <div className="form-group">
+                <label>Card Number</label>
+                <input 
+                  value={card.number} 
+                  onChange={e => setCard(p => ({ ...p, number: formatCardNumber(e.target.value) }))} 
+                  placeholder='0000 0000 0000 0000' 
+                />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Expiry</label>
-                  <input value={card.expiry} onChange={e => setCard(p => ({ ...p, expiry: formatExpiry(e.target.value) }))} placeholder='MM/YY' style={inputStyle} />
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Expiry</label>
+                  <input 
+                    value={card.expiry} 
+                    onChange={e => setCard(p => ({ ...p, expiry: formatExpiry(e.target.value) }))} 
+                    placeholder='MM/YY' 
+                  />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>CVV</label>
-                  <input value={card.cvv} onChange={e => setCard(p => ({ ...p, cvv: e.target.value.replace(/\D/g,'').slice(0,4) }))} placeholder='•••' style={inputStyle} />
+                <div className="form-group">
+                  <label>CVV</label>
+                  <input 
+                    value={card.cvv} 
+                    onChange={e => setCard(p => ({ ...p, cvv: e.target.value.replace(/\D/g,'').slice(0,4) }))} 
+                    placeholder='•••' 
+                  />
                 </div>
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Cardholder Name</label>
-                <input value={card.name} onChange={e => setCard(p => ({ ...p, name: e.target.value }))} placeholder='Name on card' style={inputStyle} />
+              <div className="form-group">
+                <label>Cardholder Name</label>
+                <input 
+                  value={card.name} 
+                  onChange={e => setCard(p => ({ ...p, name: e.target.value }))} 
+                  placeholder='Name on card' 
+                />
               </div>
             </div>
-            <button onClick={handlePay} disabled={!canPay}
-              style={{ width: '100%', marginTop: '20px', padding: '13px', borderRadius: '100px', border: 'none', backgroundColor: canPay ? '#3A5A40' : '#E0DDD6', color: canPay ? 'white' : '#aaa', fontSize: '14px', fontWeight: '700', cursor: canPay ? 'pointer' : 'not-allowed', fontFamily: 'Manrope, sans-serif' }}>
+            <button onClick={handlePay} disabled={!canPay} className="pay-btn">
               Pay {fmt(total)}
             </button>
           </>
@@ -132,15 +166,21 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   )
 }
 
-// ── Main Page ──────────────────────────────────────────────────────────────────
 const CheckoutPage = () => {
   const { cart, cartTotal, clearCart, removeFromCart } = useUser()
   const navigate = useNavigate()
 
-  const [form, setForm] = useState({ name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash' })
-  const [errors, setErrors]         = useState({})
+  const [form, setForm] = useState({ 
+    name: '', 
+    phone: '', 
+    wilaya: '', 
+    delivery: 'desk', 
+    address: '', 
+    payment: 'cash' 
+  })
+  const [errors, setErrors] = useState({})
   const [showCardModal, setShowCardModal] = useState(false)
-  const [submitted, setSubmitted]   = useState(false)
+  const [submitted, setSubmitted] = useState(false)
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
@@ -149,9 +189,9 @@ const CheckoutPage = () => {
 
   const validate = () => {
     const e = {}
-    if (!form.name.trim())        e.name    = 'Required'
-    if (form.phone.length !== 10) e.phone   = 'Must be 10 digits'
-    if (!form.wilaya)             e.wilaya  = 'Required'
+    if (!form.name.trim()) e.name = 'Required'
+    if (form.phone.length !== 10) e.phone = 'Must be 10 digits'
+    if (!form.wilaya) e.wilaya = 'Required'
     if (form.delivery === 'home' && !form.address.trim()) e.address = 'Required for home delivery'
     setErrors(e)
     return Object.keys(e).length === 0
@@ -164,153 +204,1004 @@ const CheckoutPage = () => {
   }
 
   const placeOrder = () => {
-    // TODO: POST /api/orders/bulk {
-    //   items: cart.map(i => ({ productId: i.id, qty: i.qty })),
-    //   customerName: form.name, phone: form.phone,
-    //   wilaya: form.wilaya, delivery: form.delivery,
-    //   address: form.address, payment: form.payment, total
-    // }
-    // TODO: POST /api/notifications/shops — notify each unique shop in cart
     clearCart()
     setSubmitted(true)
   }
 
-  // Redirect if cart is empty and not submitted
   if (cart.length === 0 && !submitted) return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
-      <div style={{ textAlign: 'center' }}>
-        <p style={{ fontSize: '40px' }}>🛒</p>
-        <p style={{ fontSize: '15px', fontWeight: '700', color: '#2d3a2e', margin: '0 0 8px' }}>Your cart is empty</p>
-        <Link to='/shop' style={{ color: '#3A5A40', fontWeight: '700', fontSize: '13px' }}>Browse the shop →</Link>
+    <div className="checkout-page empty">
+      <div className="empty-content">
+        <p className="empty-icon">🛒</p>
+        <p className="empty-title">Your cart is empty</p>
+        <Link to='/shop'>Browse the shop →</Link>
       </div>
     </div>
   )
 
-  // ── Success screen ────────────────────────────────────────────────────────
   if (submitted) return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif', padding: '40px' }}>
-      <div style={{ textAlign: 'center', maxWidth: '440px' }}>
-        <div style={{ fontSize: '60px', marginBottom: '16px' }}>🎉</div>
-        <h2 style={{ margin: '0 0 10px', fontSize: '1.8rem', fontWeight: '800', color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic' }}>Order Placed!</h2>
-        <p style={{ margin: '0 0 20px', fontSize: '14px', color: '#5a6a5c', lineHeight: '1.7' }}>
-          Your order has been sent to the shop{cart.length > 0 ? 's' : ''}. You'll receive a confirmation soon.
-        </p>
-        <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '16px', marginBottom: '20px', border: '1px solid #E0DDD6', textAlign: 'left' }}>
-          {[
-            ['Delivery', form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`],
-            ['Payment',  form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'],
-            ['Total',    fmt(total)],
+    <div className="checkout-page success">
+      <div className="success-content">
+        <div className="success-icon">🎉</div>
+        <h2>Order Placed!</h2>
+        <p>Your order has been sent to the shop{cart.length > 0 ? 's' : ''}. You'll receive a confirmation soon.</p>
+        <div className="success-details">
+          {[['Delivery', form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`],
+            ['Payment', form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'],
+            ['Total', fmt(total)]
           ].map(([label, value]) => (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F5F2EC', fontSize: '13px' }}>
-              <span style={{ color: '#888', fontWeight: '600' }}>{label}</span>
-              <span style={{ color: '#2d3a2e', fontWeight: '700' }}>{value}</span>
+            <div key={label} className="detail-row">
+              <span>{label}</span>
+              <span>{value}</span>
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <button onClick={() => navigate('/shop')} style={{ padding: '12px 24px', borderRadius: '12px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', color: '#3A5A40', fontSize: '13px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Manrope, sans-serif' }}>
-            Continue Shopping
-          </button>
-          <button onClick={() => navigate('/profile')} style={{ padding: '12px 24px', borderRadius: '12px', border: 'none', backgroundColor: '#3A5A40', color: 'white', fontSize: '13px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Manrope, sans-serif' }}>
-            My Orders
-          </button>
+        <div className="success-buttons">
+          <button onClick={() => navigate('/shop')} className="btn-secondary">Continue Shopping</button>
+          <button onClick={() => navigate('/profile')} className="btn-primary">My Orders</button>
         </div>
       </div>
     </div>
   )
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', fontFamily: 'Manrope, sans-serif', padding: '40px 48px', boxSizing: 'border-box' , marginTop:'-70px'}}>
-      <style>{`input:focus,select:focus,textarea:focus{outline:none;border-color:#3A5A40!important;} .opt-btn:hover{border-color:#3A5A40!important;background:rgba(58,90,64,0.04)!important;}`}</style>
+    <div className="checkout-page">
+      <style>{`
+        .checkout-page {
+          min-height: 100vh;
+          background-color: #F5F2EC;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          padding: 40px clamp(16px, 4vw, 48px);
+          box-sizing: border-box;
+          margin-top: -70px;
+          padding-top: 110px;
+        }
+        
+        .checkout-page.empty,
+        .checkout-page.success {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding-top: 40px;
+          margin-top: 0;
+        }
+        
+        .checkout-container {
+          max-width: 1020px;
+          margin: 0 auto;
+        }
+        
+        .back-button {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: none;
+          border: none;
+          color: #888;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          margin-bottom: 28px;
+          font-family: inherit;
+          padding: 8px 0;
+          transition: color 0.2s;
+        }
+        
+        .back-button:hover {
+          color: #3A5A40;
+        }
+        
+        .page-title {
+          margin: 0 0 24px;
+          font-size: clamp(1.5rem, 4vw, 2rem);
+          font-weight: 800;
+          color: #2d3a2e;
+          letter-spacing: -0.5px;
+        }
+        
+        .checkout-grid {
+          display: grid;
+          grid-template-columns: 1fr 400px;
+          gap: 28px;
+          align-items: start;
+        }
+        
+        /* Form Section */
+        .form-section {
+          background-color: white;
+          border-radius: 24px;
+          padding: 28px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 16px rgba(58,90,64,0.07);
+        }
+        
+        .section-title {
+          margin: 0 0 22px;
+          font-size: 16px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+        
+        .form-fields {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        
+        .form-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+        }
+        
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        
+        .field-label {
+          font-size: 11px;
+          font-weight: 700;
+          color: #888;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+        }
+        
+        .form-input {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          font-size: 13px;
+          font-family: inherit;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+          transition: border-color 0.2s;
+        }
+        
+        .form-input:focus {
+          border-color: #3A5A40;
+        }
+        
+        .form-input.error {
+          border-color: #e74c3c;
+        }
+        
+        .input-with-icon {
+          position: relative;
+        }
+        
+        .input-with-icon .icon-left {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #aaa;
+        }
+        
+        .input-with-icon input {
+          padding-left: 34px;
+        }
+        
+        .error-text {
+          margin: 0;
+          font-size: 11px;
+          color: #e74c3c;
+          font-weight: 600;
+        }
+        
+        .hint-text {
+          margin: 0;
+          font-size: 11px;
+          color: #D4830A;
+          font-weight: 600;
+        }
+        
+        /* Wilaya Dropdown */
+        .wilaya-dropdown {
+          position: relative;
+        }
+        
+        .wilaya-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          cursor: pointer;
+          font-family: inherit;
+          font-size: 13px;
+          text-align: left;
+          transition: all 0.2s;
+        }
+        
+        .wilaya-btn.error {
+          border-color: #e74c3c;
+        }
+        
+        .wilaya-btn.open {
+          border-color: #3A5A40;
+        }
+        
+        .wilaya-text {
+          flex: 1;
+          color: #2d3a2e;
+          font-weight: 600;
+        }
+        
+        .wilaya-text:empty,
+        .wilaya-text:not(:empty)[data-placeholder="true"] {
+          color: #aaa;
+          font-weight: 400;
+        }
+        
+        .wilaya-btn svg.rotate {
+          transform: rotate(180deg);
+        }
+        
+        .wilaya-menu {
+          position: absolute;
+          top: calc(100% + 4px);
+          left: 0;
+          right: 0;
+          background-color: white;
+          border-radius: 14px;
+          border: 1.5px solid #E0DDD6;
+          box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+          z-index: 200;
+          overflow: hidden;
+        }
+        
+        .wilaya-search {
+          padding: 8px 8px 4px;
+          border-bottom: 1px solid #F0EDE8;
+        }
+        
+        .wilaya-search input {
+          width: 100%;
+          padding: 7px 10px;
+          border-radius: 8px;
+          border: 1.5px solid #E0DDD6;
+          font-size: 12px;
+          font-family: inherit;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+        }
+        
+        .wilaya-list {
+          max-height: 200px;
+          overflow-y: auto;
+        }
+        
+        .wilaya-option {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+          text-align: left;
+          padding: 9px 14px;
+          border: none;
+          cursor: pointer;
+          font-size: 13px;
+          font-family: inherit;
+          background-color: transparent;
+          color: #444;
+          transition: background-color 0.15s;
+        }
+        
+        .wilaya-option:hover {
+          background-color: #F5F2EC;
+        }
+        
+        .wilaya-option.selected {
+          background-color: rgba(58,90,64,0.08);
+          color: #3A5A40;
+          font-weight: 700;
+        }
+        
+        /* Option Buttons */
+        .options-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        
+        .option-btn {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 14px;
+          border-radius: 14px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          cursor: pointer;
+          font-family: inherit;
+          text-align: left;
+          transition: all 0.15s;
+        }
+        
+        .option-btn:hover {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.04);
+        }
+        
+        .option-btn.selected {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.07);
+        }
+        
+        .option-btn .icon {
+          color: #aaa;
+          flex-shrink: 0;
+        }
+        
+        .option-btn.selected .icon {
+          color: #3A5A40;
+        }
+        
+        .option-btn .label {
+          margin: 0;
+          font-size: 13px;
+          font-weight: 700;
+          color: #2d3a2e;
+        }
+        
+        .option-btn.selected .label {
+          color: #3A5A40;
+        }
+        
+        .option-btn .sub {
+          margin: 0;
+          font-size: 11px;
+          color: #aaa;
+        }
+        
+        textarea.form-input {
+          resize: none;
+          min-height: 80px;
+        }
+        
+        /* Order Summary */
+        .summary-section {
+          position: sticky;
+          top: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        
+        .summary-card {
+          background-color: white;
+          border-radius: 20px;
+          padding: 20px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 12px rgba(58,90,64,0.06);
+        }
+        
+        .summary-title {
+          margin: 0 0 16px;
+          font-size: 14px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+        
+        .cart-items {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        
+        .cart-item {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        
+        .item-image {
+          width: 48px;
+          height: 48px;
+          border-radius: 10px;
+          overflow: hidden;
+          flex-shrink: 0;
+          background-color: #F5F2EC;
+        }
+        
+        .item-image img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        
+        .item-details {
+          flex: 1;
+          min-width: 0;
+        }
+        
+        .item-name {
+          margin: 0;
+          font-size: 12px;
+          font-weight: 700;
+          color: #2d3a2e;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        
+        .item-meta {
+          margin: 0;
+          font-size: 11px;
+          color: #aaa;
+        }
+        
+        .item-price {
+          font-size: 13px;
+          font-weight: 800;
+          color: #3A5A40;
+          flex-shrink: 0;
+        }
+        
+        .item-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+        
+        .remove-btn {
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #ddd;
+          padding: 4px;
+          display: flex;
+          transition: color 0.2s;
+        }
+        
+        .remove-btn:hover {
+          color: #e74c3c;
+        }
+        
+        .price-breakdown {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 16px;
+        }
+        
+        .price-row {
+          display: flex;
+          justify-content: space-between;
+          font-size: 13px;
+        }
+        
+        .price-row span:first-child {
+          color: #888;
+          font-weight: 600;
+        }
+        
+        .price-row span:last-child {
+          color: #2d3a2e;
+          font-weight: 700;
+        }
+        
+        .price-row.total {
+          border-top: 1px solid #E0DDD6;
+          padding-top: 10px;
+          margin-top: 2px;
+        }
+        
+        .price-row.total span:first-child {
+          font-size: 15px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+        
+        .price-row.total span:last-child {
+          font-size: 18px;
+          font-weight: 800;
+          color: #3A5A40;
+        }
+        
+        .checkout-btn {
+          width: 100%;
+          padding: 14px;
+          border-radius: 100px;
+          border: none;
+          background-color: #3A5A40;
+          color: white;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+          font-family: inherit;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          transition: background-color 0.15s;
+        }
+        
+        .checkout-btn:hover {
+          background-color: #2d4431;
+        }
+        
+        /* Empty State */
+        .empty-content {
+          text-align: center;
+        }
+        
+        .empty-icon {
+          font-size: 40px;
+          margin: 0 0 8px;
+        }
+        
+        .empty-title {
+          font-size: 15px;
+          font-weight: 700;
+          color: #2d3a2e;
+          margin: 0 0 8px;
+        }
+        
+        .empty-content a {
+          color: #3A5A40;
+          font-weight: 700;
+          font-size: 13px;
+          text-decoration: none;
+        }
+        
+        /* Success State */
+        .success-content {
+          text-align: center;
+          max-width: 440px;
+          padding: 20px;
+        }
+        
+        .success-icon {
+          font-size: 60px;
+          margin-bottom: 16px;
+        }
+        
+        .success-content h2 {
+          margin: 0 0 10px;
+          font-size: 1.8rem;
+          font-weight: 800;
+          color: #2d3a2e;
+          font-family: 'Sail', serif;
+          font-style: italic;
+        }
+        
+        .success-content > p {
+          margin: 0 0 20px;
+          font-size: 14px;
+          color: #5a6a5c;
+          line-height: 1.7;
+        }
+        
+        .success-details {
+          background-color: white;
+          border-radius: 16px;
+          padding: 16px;
+          margin-bottom: 20px;
+          border: 1px solid #E0DDD6;
+          text-align: left;
+        }
+        
+        .detail-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 6px 0;
+          border-bottom: 1px solid #F5F2EC;
+          font-size: 13px;
+        }
+        
+        .detail-row:last-child {
+          border-bottom: none;
+        }
+        
+        .detail-row span:first-child {
+          color: #888;
+          font-weight: 600;
+        }
+        
+        .detail-row span:last-child {
+          color: #2d3a2e;
+          font-weight: 700;
+        }
+        
+        .success-buttons {
+          display: flex;
+          gap: 12px;
+          justify-content: center;
+          flex-wrap: wrap;
+        }
+        
+        .btn-primary,
+        .btn-secondary {
+          padding: 12px 24px;
+          border-radius: 12px;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.2s;
+          border: none;
+        }
+        
+        .btn-primary {
+          background-color: #3A5A40;
+          color: white;
+        }
+        
+        .btn-primary:hover {
+          background-color: #2d4431;
+        }
+        
+        .btn-secondary {
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          color: #3A5A40;
+        }
+        
+        .btn-secondary:hover {
+          border-color: #3A5A40;
+        }
+        
+        /* Modal */
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          background-color: rgba(0,0,0,0.5);
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          box-sizing: border-box;
+        }
+        
+        .modal-content {
+          background-color: white;
+          border-radius: 24px;
+          width: 100%;
+          max-width: 400px;
+          padding: 28px;
+          box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+          font-family: 'Manrope', sans-serif;
+          box-sizing: border-box;
+        }
+        
+        .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 20px;
+        }
+        
+        .modal-header h3 {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 800;
+          color: #2d3a2e;
+        }
+        
+        .modal-header button {
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #aaa;
+          padding: 4px;
+          display: flex;
+        }
+        
+        .payment-total {
+          background-color: #f0f8f4;
+          border-radius: 14px;
+          padding: 14px;
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        
+        .payment-total span:first-child {
+          font-size: 13px;
+          color: #3A5A40;
+          font-weight: 600;
+        }
+        
+        .payment-total span:last-child {
+          font-size: 18px;
+          font-weight: 800;
+          color: #3A5A40;
+        }
+        
+        .card-form {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        
+        .card-form .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        
+        .card-form label {
+          font-size: 11px;
+          font-weight: 700;
+          color: #888;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+        }
+        
+        .card-form input {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          font-size: 13px;
+          font-family: inherit;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+        }
+        
+        .card-form input:focus {
+          border-color: #3A5A40;
+        }
+        
+        .pay-btn {
+          width: 100%;
+          margin-top: 20px;
+          padding: 13px;
+          border-radius: 100px;
+          border: none;
+          background-color: #3A5A40;
+          color: white;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          transition: background-color 0.2s;
+        }
+        
+        .pay-btn:disabled {
+          background-color: #E0DDD6;
+          color: #aaa;
+          cursor: not-allowed;
+        }
+        
+        .pay-btn:not(:disabled):hover {
+          background-color: #2d4431;
+        }
+        
+        .modal-processing,
+        .modal-success {
+          text-align: center;
+          padding: 20px 0;
+        }
+        
+        .modal-processing .processing-icon {
+          font-size: 48px;
+          margin-bottom: 16px;
+        }
+        
+        .modal-processing p,
+        .modal-success p {
+          margin: 0;
+          font-weight: 700;
+          font-size: 15px;
+          color: #2d3a2e;
+        }
+        
+        /* Tablet Breakpoint */
+        @media (max-width: 968px) {
+          .checkout-grid {
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+          }
+          
+          .form-section {
+            padding: 24px;
+          }
+          
+          .form-row {
+            gap: 12px;
+          }
+        }
+        
+        /* Mobile Breakpoint */
+        @media (max-width: 768px) {
+          .checkout-page {
+            padding-top: 80px;
+          }
+          
+          .checkout-grid {
+            grid-template-columns: 1fr;
+          }
+          
+          .summary-section {
+            position: relative;
+            top: 0;
+            order: -1;
+          }
+          
+          .form-row {
+            grid-template-columns: 1fr;
+          }
+          
+          .options-grid {
+            grid-template-columns: 1fr;
+          }
+          
+          .page-title {
+            margin-bottom: 16px;
+          }
+          
+          .form-section {
+            padding: 20px;
+            border-radius: 20px;
+          }
+          
+          .summary-card {
+            padding: 16px;
+          }
+          
+          .modal-content {
+            padding: 24px 20px;
+          }
+          
+          .success-buttons {
+            flex-direction: column;
+          }
+          
+          .btn-primary,
+          .btn-secondary {
+            width: 100%;
+          }
+        }
+        
+        /* Touch devices */
+        @media (hover: none) and (pointer: coarse) {
+          .form-input,
+          .option-btn,
+          .checkout-btn,
+          .pay-btn {
+            font-size: 16px; /* Prevent zoom on iOS */
+          }
+          
+          .option-btn:hover {
+            border-color: #E0DDD6;
+            background-color: white;
+          }
+          
+          .option-btn.selected:hover {
+            border-color: #3A5A40;
+            background-color: rgba(58,90,64,0.07);
+          }
+        }
+      `}</style>
 
-      {showCardModal && <CardPaymentModal total={total} onClose={() => setShowCardModal(false)} onSuccess={() => { setShowCardModal(false); placeOrder() }} />}
+      {showCardModal && (
+        <CardPaymentModal 
+          total={total} 
+          onClose={() => setShowCardModal(false)} 
+          onSuccess={() => { setShowCardModal(false); placeOrder() }} 
+        />
+      )}
 
-      <div style={{ maxWidth: '1020px', margin: '0 auto' }}>
-
-        <button onClick={() => navigate('/shop')} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: '#888', fontSize: '13px', fontWeight: '600', cursor: 'pointer', marginBottom: '28px', fontFamily: 'Manrope, sans-serif', padding: 0 }}>
+      <div className="checkout-container">
+        <button onClick={() => navigate('/shop')} className="back-button">
           <ArrowLeft size={15} /> Back to Shop
         </button>
 
-        <h1 style={{ margin: '0 0 24px', fontSize: '2rem', fontWeight: '800', color: '#2d3a2e', letterSpacing: '-0.5px' }}>Checkout</h1>
+        <h1 className="page-title">Checkout</h1>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 400px', gap: '28px', alignItems: 'start' }}>
-
+        <div className="checkout-grid">
           {/* LEFT — Delivery form */}
-          <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', border: '1px solid #E0DDD6', boxShadow: '0 2px 16px rgba(58,90,64,0.07)' }}>
-            <h3 style={{ margin: '0 0 22px', fontSize: '16px', fontWeight: '800', color: '#2d3a2e' }}>Delivery Information</h3>
+          <div className="form-section">
+            <h3 className="section-title">Delivery Information</h3>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-              {/* Name + Phone */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Full Name</label>
-                  <input value={form.name} onChange={e => set('name', e.target.value)} placeholder='Your full name' style={{ ...inputStyle, borderColor: errors.name ? '#e74c3c' : '#E0DDD6' }} />
-                  {errors.name && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.name}</p>}
+            <div className="form-fields">
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="field-label">Full Name</label>
+                  <input 
+                    value={form.name} 
+                    onChange={e => set('name', e.target.value)} 
+                    placeholder='Your full name' 
+                    className={`form-input ${errors.name ? 'error' : ''}`}
+                  />
+                  {errors.name && <p className="error-text">{errors.name}</p>}
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Phone Number</label>
-                  <div style={{ position: 'relative' }}>
-                    <Phone size={13} color='#aaa' style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-                    <input value={form.phone} onChange={e => set('phone', e.target.value.replace(/\D/g,'').slice(0,10))} placeholder='0xxxxxxxxx' inputMode='numeric'
-                      style={{ ...inputStyle, paddingLeft: '34px', borderColor: errors.phone ? '#e74c3c' : '#E0DDD6' }} />
+                <div className="form-group">
+                  <label className="field-label">Phone Number</label>
+                  <div className="input-with-icon">
+                    <Phone size={13} className="icon-left" />
+                    <input 
+                      value={form.phone} 
+                      onChange={e => set('phone', e.target.value.replace(/\D/g,'').slice(0,10))} 
+                      placeholder='0xxxxxxxxx' 
+                      inputMode='numeric'
+                      className={`form-input ${errors.phone ? 'error' : ''}`}
+                    />
                   </div>
-                  {errors.phone   && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.phone}</p>}
-                  {form.phone.length > 0 && form.phone.length < 10 && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#D4830A', fontWeight: '600' }}>{form.phone.length}/10 digits</p>}
+                  {errors.phone && <p className="error-text">{errors.phone}</p>}
+                  {form.phone.length > 0 && form.phone.length < 10 && (
+                    <p className="hint-text">{form.phone.length}/10 digits</p>
+                  )}
                 </div>
               </div>
 
-              {/* Wilaya */}
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Wilaya</label>
-                <WilayaDropdown value={form.wilaya} onChange={v => set('wilaya', v)} error={errors.wilaya} />
-                {errors.wilaya && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.wilaya}</p>}
+              <div className="form-group">
+                <label className="field-label">Wilaya</label>
+                <WilayaDropdown 
+                  value={form.wilaya} 
+                  onChange={v => set('wilaya', v)} 
+                  error={errors.wilaya} 
+                />
+                {errors.wilaya && <p className="error-text">{errors.wilaya}</p>}
               </div>
 
-              {/* Delivery method */}
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Delivery Method</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="form-group">
+                <label className="field-label">Delivery Method</label>
+                <div className="options-grid">
                   {[
                     { value: 'desk', icon: <Building2 size={16} />, label: 'Desk Pickup', sub: '200 DZD' },
-                    { value: 'home', icon: <Truck      size={16} />, label: 'Home Delivery', sub: '500 DZD' },
+                    { value: 'home', icon: <Truck size={16} />, label: 'Home Delivery', sub: '500 DZD' },
                   ].map(opt => (
-                    <button key={opt.value} className='opt-btn' onClick={() => set('delivery', opt.value)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px', borderRadius: '14px', border: `1.5px solid ${form.delivery === opt.value ? '#3A5A40' : '#E0DDD6'}`, backgroundColor: form.delivery === opt.value ? 'rgba(58,90,64,0.07)' : 'white', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', transition: 'all 0.15s', textAlign: 'left' }}>
-                      <div style={{ color: form.delivery === opt.value ? '#3A5A40' : '#aaa', flexShrink: 0 }}>{opt.icon}</div>
+                    <button 
+                      key={opt.value} 
+                      className={`option-btn ${form.delivery === opt.value ? 'selected' : ''}`}
+                      onClick={() => set('delivery', opt.value)}
+                    >
+                      <div className="icon">{opt.icon}</div>
                       <div>
-                        <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: form.delivery === opt.value ? '#3A5A40' : '#2d3a2e' }}>{opt.label}</p>
-                        <p style={{ margin: 0, fontSize: '11px', color: '#aaa' }}>{opt.sub}</p>
+                        <p className="label">{opt.label}</p>
+                        <p className="sub">{opt.sub}</p>
                       </div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Home address */}
               {form.delivery === 'home' && (
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Street Address</label>
-                  <textarea value={form.address} onChange={e => set('address', e.target.value)} rows={2} placeholder='Street, building, apartment…'
-                    style={{ ...inputStyle, resize: 'none', borderColor: errors.address ? '#e74c3c' : '#E0DDD6' }} />
-                  {errors.address && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#e74c3c', fontWeight: '600' }}>{errors.address}</p>}
+                <div className="form-group">
+                  <label className="field-label">Street Address</label>
+                  <textarea 
+                    value={form.address} 
+                    onChange={e => set('address', e.target.value)} 
+                    rows={2} 
+                    placeholder='Street, building, apartment…'
+                    className={`form-input ${errors.address ? 'error' : ''}`}
+                  />
+                  {errors.address && <p className="error-text">{errors.address}</p>}
                 </div>
               )}
 
-              {/* Payment method */}
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#888', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Payment Method</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="form-group">
+                <label className="field-label">Payment Method</label>
+                <div className="options-grid">
                   {[
-                    { value: 'cash', icon: <Banknote    size={16} />, label: 'Cash', sub: 'Pay on delivery' },
-                    { value: 'card', icon: <CreditCard  size={16} />, label: 'Card', sub: 'Pay now online'  },
+                    { value: 'cash', icon: <Banknote size={16} />, label: 'Cash', sub: 'Pay on delivery' },
+                    { value: 'card', icon: <CreditCard size={16} />, label: 'Card', sub: 'Pay now online' },
                   ].map(opt => (
-                    <button key={opt.value} className='opt-btn' onClick={() => set('payment', opt.value)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px', borderRadius: '14px', border: `1.5px solid ${form.payment === opt.value ? '#3A5A40' : '#E0DDD6'}`, backgroundColor: form.payment === opt.value ? 'rgba(58,90,64,0.07)' : 'white', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', transition: 'all 0.15s', textAlign: 'left' }}>
-                      <div style={{ color: form.payment === opt.value ? '#3A5A40' : '#aaa', flexShrink: 0 }}>{opt.icon}</div>
+                    <button 
+                      key={opt.value} 
+                      className={`option-btn ${form.payment === opt.value ? 'selected' : ''}`}
+                      onClick={() => set('payment', opt.value)}
+                    >
+                      <div className="icon">{opt.icon}</div>
                       <div>
-                        <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: form.payment === opt.value ? '#3A5A40' : '#2d3a2e' }}>{opt.label}</p>
-                        <p style={{ margin: 0, fontSize: '11px', color: '#aaa' }}>{opt.sub}</p>
+                        <p className="label">{opt.label}</p>
+                        <p className="sub">{opt.sub}</p>
                       </div>
                     </button>
                   ))}
@@ -320,28 +1211,29 @@ const CheckoutPage = () => {
           </div>
 
           {/* RIGHT — Order summary */}
-          <div style={{ position: 'sticky', top: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-            {/* Items */}
-            <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '20px', border: '1px solid #E0DDD6', boxShadow: '0 2px 12px rgba(58,90,64,0.06)' }}>
-              <h3 style={{ margin: '0 0 16px', fontSize: '14px', fontWeight: '800', color: '#2d3a2e' }}>Order Summary ({cart.reduce((s,i) => s+i.qty,0)} items)</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="summary-section">
+            <div className="summary-card">
+              <h3 className="summary-title">
+                Order Summary ({cart.reduce((s,i) => s+i.qty,0)} items)
+              </h3>
+              <div className="cart-items">
                 {cart.map(item => {
                   const fp = itemFinalPrice(item)
                   return (
-                    <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ width: '48px', height: '48px', borderRadius: '10px', overflow: 'hidden', flexShrink: 0, backgroundColor: '#F5F2EC' }}>
-                        <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <div key={item.id} className="cart-item">
+                      <div className="item-image">
+                        <img src={item.image} alt={item.name} />
                       </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: '#2d3a2e', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</p>
-                        <p style={{ margin: 0, fontSize: '11px', color: '#aaa' }}>×{item.qty} · {fmt(fp)} each</p>
+                      <div className="item-details">
+                        <p className="item-name">{item.name}</p>
+                        <p className="item-meta">×{item.qty} · {fmt(fp)} each</p>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                        <span style={{ fontSize: '13px', fontWeight: '800', color: '#3A5A40' }}>{fmt(fp * item.qty)}</span>
-                        <button onClick={() => removeFromCart(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ddd', display: 'flex', padding: 0 }}
-                          onMouseEnter={e => e.currentTarget.style.color = '#e74c3c'}
-                          onMouseLeave={e => e.currentTarget.style.color = '#ddd'}>
+                      <div className="item-actions">
+                        <span className="item-price">{fmt(fp * item.qty)}</span>
+                        <button 
+                          onClick={() => removeFromCart(item.id)} 
+                          className="remove-btn"
+                        >
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -351,29 +1243,28 @@ const CheckoutPage = () => {
               </div>
             </div>
 
-            {/* Price breakdown + buy */}
-            <div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '20px', border: '1px solid #E0DDD6', boxShadow: '0 2px 12px rgba(58,90,64,0.06)' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
-                {[
-                  ['Subtotal',     fmt(cartTotal)],
-                  ['Delivery fee', fmt(deliveryFee)],
-                ].map(([label, value]) => (
-                  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                    <span style={{ color: '#888', fontWeight: '600' }}>{label}</span>
-                    <span style={{ color: '#2d3a2e', fontWeight: '700' }}>{value}</span>
-                  </div>
-                ))}
-                <div style={{ borderTop: '1px solid #E0DDD6', paddingTop: '10px', display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '15px', fontWeight: '800', color: '#2d3a2e' }}>Total</span>
-                  <span style={{ fontSize: '18px', fontWeight: '800', color: '#3A5A40' }}>{fmt(total)}</span>
+            <div className="summary-card">
+              <div className="price-breakdown">
+                <div className="price-row">
+                  <span>Subtotal</span>
+                  <span>{fmt(cartTotal)}</span>
+                </div>
+                <div className="price-row">
+                  <span>Delivery fee</span>
+                  <span>{fmt(deliveryFee)}</span>
+                </div>
+                <div className="price-row total">
+                  <span>Total</span>
+                  <span>{fmt(total)}</span>
                 </div>
               </div>
 
-              <button onClick={handleBuy}
-                style={{ width: '100%', padding: '14px', borderRadius: '100px', border: 'none', backgroundColor: '#3A5A40', color: 'white', fontSize: '14px', fontWeight: '800', cursor: 'pointer', fontFamily: 'Manrope, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'background 0.15s' }}
-                onMouseEnter={e => e.currentTarget.style.backgroundColor = '#2d4431'}
-                onMouseLeave={e => e.currentTarget.style.backgroundColor = '#3A5A40'}>
-                {form.payment === 'card' ? <><CreditCard size={16} /> Pay {fmt(total)}</> : <>Place Order — {fmt(total)}</>}
+              <button onClick={handleBuy} className="checkout-btn">
+                {form.payment === 'card' ? (
+                  <><CreditCard size={16} /> Pay {fmt(total)}</>
+                ) : (
+                  <>Place Order — {fmt(total)}</>
+                )}
               </button>
             </div>
           </div>

@@ -162,7 +162,7 @@ const VetProfile = () => {
   const { user } = useUser()
   const navigate = useNavigate()
   const [vet, setVet]               = useState(null)
-  const [reviews, setReviews]       = useState(MOCK_REVIEWS)
+  const [reviews, setReviews]       = useState(null)
   const [loading, setLoading]       = useState(true)
   const [copied, setCopied]         = useState(false)
   const [hoverRating, setHoverRating]     = useState(0)

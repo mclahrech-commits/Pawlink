@@ -12,11 +12,12 @@ router.get("/", productController.getAllProducts);
 router.get("/:id", productController.getProductById);
 
 // Petshop only
+// Change from single to array upload (max 5 images)
 router.post(
   "/",
   auth,
   role("petshop"),
-  uploadProduct.single("image"),
+  uploadProduct.array("images", 5), // Allow up to 5 images
   productController.createProduct,
 );
 router.put("/:id", auth, role("petshop"), productController.updateProduct);

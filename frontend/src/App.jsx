@@ -21,6 +21,10 @@ import ShopPage from './pages/ShopPage'
 import ProductPage from './pages/ProductPage'
 import CheckoutPage from './pages/CheckoutPage'
 import OAuthSuccessPage from "./pages/OAuthSuccessPage"; // new path check it
+import Vets from "./pages/Vets"
+import BookAppointment from "./pages/BookAppointment"
+import ProductUploadForm from './pages/ProductUploadForm'
+import AnimalUploadForm from './pages/AnimalUploadForm'
 
 const App = () => {
   return (
@@ -38,10 +42,12 @@ const App = () => {
             <Route path='/shop'        element={<ShopPage />} />
             <Route path='/product/:id' element={<ProductPage />} />
             <Route path='/checkout'    element={<CheckoutPage />} />
+            <Route path='/CreateAdoption'       element={<AnimalUploadForm />} />
 
             {/* PetShop routes */}
             <Route path='/petshop/profile' element={<PetShopProfile />} />
             <Route path='/petshop/:id'     element={<PetShopProfile />} />
+            <Route path='/productUpload'   element={<ProductUploadForm/>}/>
 
             {/* Vet routes */}
             <Route path='/vet/profile'  element={<VetProfile />} />
@@ -49,6 +55,8 @@ const App = () => {
             <Route path='/vet/schedule' element={<VetSchedule />} />
             <Route path='/vet/patients' element={<VetPatients />} />
             <Route path='/vet/:id'      element={<VetProfile />} />
+            <Route path='/vets'         element={<Vets />} />
+            <Route path='/book/:vetId'         element={<BookAppointment />} />
           </Route>
 
             {/* Google auth routes */}
