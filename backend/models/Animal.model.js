@@ -111,4 +111,4 @@ PetSchema.virtual("formattedAge").get(function () {
 });
 
 
-module.exports = mongoose.model("Pet", PetSchema);
+module.exports = mongoose.model("Animal", PetSchema);

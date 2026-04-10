@@ -49,13 +49,22 @@ const fetchWithAuth = async (url, options = {}) => {
     headers,
   });
   
-  const data = await response.json();
-  
   if (!response.ok) {
-    throw new Error(data.message || 'Something went wrong');
+    let errorMessage = 'Something went wrong';
+    try {
+      const data = await response.json();
+      errorMessage = data.message || errorMessage;
+    } catch (e) {
+      errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+    }
+    throw new Error(errorMessage);
   }
   
-  return data;
+  try {
+    return await response.json();
+  } catch (e) {
+    throw new Error('Invalid response format from server');
+  }
 };
 
 const FilterSection = ({ label, children, defaultOpen = true }) => {
@@ -182,11 +191,11 @@ const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
   const isPending = pet.status === 'Pending';
 
   return (
-    <div onClick={() => navigate(`/adopt/${pet.id}`)} className="pet-card">
+    <div onClick={() => navigate(`/adopt/${pet._id}`)} className="pet-card">
       <div className="pet-card-image-container">
         <img src={pet.image} alt={pet.name} className="pet-card-image" />
         <div className="pet-card-gradient" />
-        <button onClick={e => { e.stopPropagation(); onWishlist(pet.id) }} className="pet-card-wishlist-btn">
+        <button onClick={e => { e.stopPropagation(); onWishlist(pet._id) }} className="pet-card-wishlist-btn">
           <Heart size={16} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />
         </button>
         {isPending && <span className="pet-card-badge pending">PENDING</span>}
@@ -327,15 +336,31 @@ const PetsPage = () => {
   const fetchMyRequests = async () => {
     if (!user) return;
     try {
-      const data = await fetchWithAuth(`${API_URL}/pets/my-requests`);
+      const data = await fetchWithAuth(`${API_URL}/animals/my-requests`);
       if (data.success) {
         const pendingPetIds = data.data
-          .filter(r => r.status === 'pending')
+          .filter(r => r.status === 'pending' && r.pet)
           .map(r => r.pet._id);
         updateUser({ adoptionRequests: pendingPetIds });
       }
     } catch (err) {
       console.error('Fetch requests error:', err);
+    }
+  };
+
+  // Fetch user's wishlist from backend
+  const fetchWishlist = async () => {
+    if (!user) return;
+    try {
+      const data = await fetchWithAuth(`${API_URL}/wishlist`);
+      if (data.success) {
+        const animalWishlistIds = data.data
+          .filter(item => item.type === 'animal')
+          .map(item => item._id);
+        updateUser({ wishlist: animalWishlistIds });
+      }
+    } catch (err) {
+      console.error('Fetch wishlist error:', err);
     }
   };
   
@@ -346,6 +371,7 @@ const PetsPage = () => {
   useEffect(() => {
     if (user) {
       fetchMyRequests();
+      fetchWishlist();
     }
   }, [user]);
   
@@ -359,10 +385,13 @@ const PetsPage = () => {
     
     try {
       if (isWishlisted) {
-        await fetchWithAuth(`${API_URL}/shop/wishlist/${petId}`, { method: 'DELETE' });
+        await fetchWithAuth(`${API_URL}/wishlist/animal/${petId}`, { method: 'DELETE' });
         updateUser({ wishlist: current.filter(id => id !== petId) });
       } else {
-        await fetchWithAuth(`${API_URL}/shop/wishlist/${petId}`, { method: 'POST' });
+        await fetchWithAuth(`${API_URL}/wishlist/animal`, {
+          method: 'POST',
+          body: JSON.stringify({ animalId: petId }),
+        });
         updateUser({ wishlist: [...current, petId] });
       }
     } catch (err) {

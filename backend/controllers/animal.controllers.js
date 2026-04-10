@@ -187,7 +187,7 @@ const createAdoptionRequest = async (req, res) => {
 };
 const getMyRequests = async (req, res) => {
   try {
-    const AdoptionRequest = require("../models/adoptionRequestModel");
+    const AdoptionRequest = require("../models/adoptionRequest.model");
     
     const requests = await AdoptionRequest.find({ user: req.user.id })
       .populate("pet", "name image breed species adoptionStatus")

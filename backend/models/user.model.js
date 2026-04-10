@@ -4,7 +4,6 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, "Name is required"],
       trim: true,
     },
     email: {
@@ -100,11 +99,15 @@ const userSchema = new mongoose.Schema(
         },
       },
     ],
-    wishlist: [       // ← ADD THIS
+    wishlist: [       
   {
     product: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Product",
+    },
+    animal: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Animal",
     },
   },
 ],

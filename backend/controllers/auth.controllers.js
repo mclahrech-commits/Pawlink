@@ -34,7 +34,7 @@ exports.register = async (req, res) => {
     const mappedRole = roleMap[role] || "user";
 
     // contact removed from required
-    if (!name || !email || !password) {
+    if (!email || !password) {
       return res.status(400).json({
         success: false,
         message: "Please provide all required fields",
@@ -58,11 +58,11 @@ exports.register = async (req, res) => {
       });
     }
 
-    if (mappedRole === "petshop" && (!shopName || !licenseNumber || !address)) {
+    if (mappedRole === "petshop" && !shopName) {
       return res.status(400).json({
         success: false,
         message:
-          "Shop name, license number and address are required for pet shops",
+          "Shop name is required for pet shops",
       });
     }
 
