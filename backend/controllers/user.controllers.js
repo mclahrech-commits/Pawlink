@@ -63,7 +63,21 @@ const updateUser = async (req, res) => {
     if (location) updates.location = location;
 
     if (req.files?.image) {
-      updates.image = req.files.image[0].path;
+      const imagePath = req.files.image[0].path;
+
+      // Security check: ensure path is within uploads directory
+      const path = require("path");
+      const uploadDir = path.resolve("uploads");
+      const resolvedPath = path.resolve(imagePath);
+
+      if (!resolvedPath.startsWith(uploadDir)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid file path detected",
+        });
+      }
+
+      updates.image = imagePath;
     }
 
     if (password) {
