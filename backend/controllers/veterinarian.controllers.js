@@ -123,10 +123,26 @@ const bookAppointment = async (req, res) => {
     }
 
     // Prevent booking in the past
-    if (new Date(date) < new Date()) {
+    // Prevent booking in the past (with 1 minute buffer)
+    const appointmentDate = new Date(date);
+    const now = new Date();
+    const oneMinuteAgo = new Date(now.getTime() - 60000);
+
+    if (appointmentDate < oneMinuteAgo) {
       return res.status(400).json({
         success: false,
         message: "Cannot book an appointment in the past",
+      });
+    }
+
+    // Prevent booking too far in future (max 1 year)
+    const oneYearFromNow = new Date();
+    oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
+
+    if (appointmentDate > oneYearFromNow) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot book appointments more than 1 year in advance",
       });
     }
 
