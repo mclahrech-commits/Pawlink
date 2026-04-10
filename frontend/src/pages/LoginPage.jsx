@@ -34,32 +34,26 @@ const LoginPage = () => {
 
   const navigate = useNavigate();
 
-useEffect(() => {
-  const params = new URLSearchParams(window.location.search);
-  const token = params.get("token");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
 
-  if (token) {
-    // Save token
-    localStorage.setItem("token", token);
-
-    // Fetch user data (optional but improves UX)
-    fetch("http://localhost:3000/api/auth/me", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          localStorage.setItem("user", JSON.stringify(data.user));
-        }
+    if (token) {
+      localStorage.setItem("token", token);
+      fetch("http://localhost:3000/api/auth/me", {
+        headers: { Authorization: `Bearer ${token}` },
       })
-      .finally(() => {
-        // Redirect to home
-        window.location.href = "/";
-      });
-  }
-}, []);
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success) {
+            localStorage.setItem("user", JSON.stringify(data.user));
+          }
+        })
+        .finally(() => {
+          window.location.href = "/";
+        });
+    }
+  }, []);
 
   const onSubmit = async (data) => {
     setSubmitting(true);
@@ -81,7 +75,6 @@ useEffect(() => {
         setSubmitError(result.message);
       }
     } catch (error) {
-
       setSubmitError("Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
@@ -90,7 +83,6 @@ useEffect(() => {
 
   useEffect(() => {
     const pressed = new Set();
-
     const onDown = (e) => {
       pressed.add(e.key.toLowerCase());
       if (pressed.has("control") && pressed.has("a") && pressed.has("d")) {
@@ -98,7 +90,6 @@ useEffect(() => {
         navigate("/admin/login");
       }
     };
-
     const onUp = (e) => pressed.delete(e.key.toLowerCase());
 
     window.addEventListener("keydown", onDown);
@@ -107,360 +98,446 @@ useEffect(() => {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [navigate]); 
-
-  const socialButtonStyle = {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "10px",
-    flex: 1,
-    padding: "11px 16px",
-    borderRadius: "10px",
-    border: "2px solid #DAD7CD",
-    backgroundColor: "white",
-    fontSize: "14px",
-    fontWeight: "600",
-    cursor: "pointer",
-    color: "#333",
-  };
+  }, [navigate]);
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#DAD7CD",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        boxSizing: "border-box",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "row",
-          borderRadius: "20px",
-          overflow: "hidden",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-          width: "900px",
-          height: "560px",
-        }}
-      >
+    <div className="login-page">
+      <style>{`
+        .login-page {
+          min-height: 100vh;
+          background-color: #DAD7CD;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          box-sizing: border-box;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        .login-container {
+          display: flex;
+          flex-direction: row;
+          background-color: white;
+          border-radius: 20px;
+          overflow: hidden;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+          width: 100%;
+          max-width: 900px;
+          min-height: 560px;
+        }
+        
+        .slider-section {
+          position: relative;
+          flex: 1;
+          overflow: hidden;
+          min-height: 200px;
+        }
+        
+        .slider-track {
+          display: flex;
+          height: 100%;
+          transition: transform 0.5s ease-in-out;
+        }
+        
+        .slider-image {
+          min-width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        
+        .slider-dots {
+          position: absolute;
+          bottom: 12px;
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          gap: 8px;
+          padding: 0 10px;
+          box-sizing: border-box;
+        }
+        
+        .slider-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          cursor: pointer;
+          background-color: rgba(255,255,255,0.7);
+          transition: background-color 0.3s;
+          border: none;
+          padding: 0;
+        }
+        
+        .slider-dot.active {
+          background-color: #3A5A40;
+        }
+        
+        .form-section {
+          flex: 1;
+          padding: 40px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          overflow-y: auto;
+          box-sizing: border-box;
+        }
+        
+        .login-title {
+          color: #3A5A40;
+          margin: 0 0 8px 0;
+          font-size: clamp(1.5rem, 4vw, 2rem);
+          text-align: center;
+        }
+        
+        .login-subtitle {
+          text-align: center;
+          margin: 0 0 24px 0;
+          color: #666;
+          font-size: 14px;
+        }
+        
+        .signup-link {
+          color: #3A5A40;
+          font-weight: bold;
+          text-decoration: none;
+          transition: color 0.2s;
+        }
+        
+        .signup-link:hover {
+          color: #2d4431;
+          text-decoration: underline;
+        }
+        
+        .form-group {
+          margin-bottom: 20px;
+        }
+        
+        .form-label {
+          display: block;
+          color: #3A5A40;
+          font-weight: bold;
+          margin-bottom: 8px;
+          font-size: 14px;
+        }
+        
+        .form-input {
+          width: 100%;
+          padding: 12px 16px;
+          border-radius: 10px;
+          border: 2px solid #DAD7CD;
+          outline: none;
+          font-size: 14px;
+          box-sizing: border-box;
+          transition: border-color 0.2s;
+          font-family: inherit;
+        }
+        
+        .form-input:focus {
+          border-color: #3A5A40;
+        }
+        
+        .form-input.error {
+          border-color: red;
+        }
+        
+        .error-message {
+          color: red;
+          font-size: 12px;
+          margin: 4px 0 0 0;
+        }
+        
+        .password-wrapper {
+          position: relative;
+        }
+        
+        .password-toggle {
+          position: absolute;
+          right: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          color: #888;
+          transition: color 0.2s;
+        }
+        
+        .password-toggle:hover {
+          color: #3A5A40;
+        }
+        
+        .submit-error {
+          color: red;
+          font-size: 13px;
+          text-align: center;
+          margin: 0 0 12px 0;
+          background-color: #fff0f0;
+          padding: 8px 12px;
+          border-radius: 8px;
+          border: 1px solid #fcc;
+        }
+        
+        .login-button {
+          width: 100%;
+          padding: 14px;
+          background-color: #3A5A40;
+          color: white;
+          border: none;
+          border-radius: 10px;
+          font-size: 16px;
+          font-weight: bold;
+          cursor: pointer;
+          transition: background-color 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          font-family: inherit;
+        }
+        
+        .login-button:hover:not(:disabled) {
+          background-color: #2d4431;
+        }
+        
+        .login-button:disabled {
+          background-color: #588157;
+          cursor: not-allowed;
+          opacity: 0.8;
+        }
+        
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        
+        .spinner {
+          animation: spin 1s linear infinite;
+        }
+        
+        .divider {
+          display: flex;
+          align-items: center;
+          margin: 20px 0;
+          gap: 10px;
+        }
+        
+        .divider-line {
+          flex: 1;
+          height: 1px;
+          background-color: #588157;
+        }
+        
+        .divider-text {
+          color: #588157;
+          font-weight: 500;
+          font-size: 14px;
+          white-space: nowrap;
+        }
+        
+        .social-buttons {
+          display: flex;
+          gap: 12px;
+        }
+        
+        .social-button {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          flex: 1;
+          padding: 11px 16px;
+          border-radius: 10px;
+          border: 2px solid #DAD7CD;
+          background-color: white;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          color: #333;
+          transition: all 0.2s;
+          font-family: inherit;
+        }
+        
+        .social-button:hover {
+          border-color: #3A5A40;
+          background-color: #f9f9f9;
+        }
+        
+        .social-button img {
+          width: 20px;
+          height: 20px;
+        }
+        
+        /* Tablet breakpoint */
+        @media (max-width: 768px) {
+          .login-container {
+            flex-direction: column;
+            max-width: 500px;
+            min-height: auto;
+          }
+          
+          .slider-section {
+            height: 200px;
+            min-height: 200px;
+          }
+          
+          .form-section {
+            padding: 30px 24px;
+          }
+        }
+        
+        /* Mobile breakpoint */
+        @media (max-width: 480px) {
+          .login-page {
+            padding: 0;
+            align-items: flex-start;
+          }
+          
+          .login-container {
+            border-radius: 0;
+            box-shadow: none;
+            min-height: 100vh;
+          }
+          
+          .slider-section {
+            display: none;
+          }
+          
+          .form-section {
+            padding: 40px 20px;
+            justify-content: flex-start;
+            padding-top: 60px;
+          }
+          
+          .social-buttons {
+            flex-direction: column;
+          }
+          
+          .login-title {
+            font-size: 1.75rem;
+          }
+        }
+        
+        /* Touch devices */
+        @media (hover: none) and (pointer: coarse) {
+          .form-input, .login-button, .social-button {
+            font-size: 16px; /* Prevents zoom on iOS */
+          }
+        }
+      `}</style>
+
+      <div className="login-container">
         {/* LEFT: Image Slider */}
-        <div style={{ position: "relative", flex: 1, overflow: "hidden" }}>
-          <div
-            style={{
-              display: "flex",
-              height: "100%",
-              transform: `translateX(-${currentIndex * 100}%)`,
-              transition: "transform 0.5s ease-in-out",
-            }}
+        <div className="slider-section">
+          <div 
+            className="slider-track"
+            style={{ transform: `translateX(-${currentIndex * 100}%)` }}
           >
             {images.map((src, i) => (
               <img
                 key={i}
                 src={src}
                 alt={`slide-${i}`}
-                style={{ minWidth: "100%", height: "100%", objectFit: "cover" }}
+                className="slider-image"
               />
             ))}
           </div>
-          <div
-            style={{
-              position: "absolute",
-              bottom: "12px",
-              width: "100%",
-              display: "flex",
-              justifyContent: "center",
-              gap: "8px",
-            }}
-          >
+          <div className="slider-dots">
             {images.map((_, i) => (
-              <div
+              <button
                 key={i}
                 onClick={() => setCurrentIndex(i)}
-                style={{
-                  width: "10px",
-                  height: "10px",
-                  borderRadius: "50%",
-                  cursor: "pointer",
-                  backgroundColor:
-                    i === currentIndex ? "#3A5A40" : "rgba(255,255,255,0.7)",
-                  transition: "background-color 0.3s",
-                }}
+                className={`slider-dot ${i === currentIndex ? 'active' : ''}`}
+                aria-label={`Go to slide ${i + 1}`}
               />
             ))}
           </div>
         </div>
 
         {/* RIGHT: Login Form */}
-        <div
-          style={{
-            flex: 1,
-            backgroundColor: "white",
-            padding: "40px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            overflowY: "auto",
-          }}
-        >
-          <h1
-            style={{
-              color: "#3A5A40",
-              margin: "0 0 8px 0",
-              fontSize: "2rem",
-              display: "flex",
-              justifyContent: "center",
-            }}
-          >
-            Welcome Back
-          </h1>
-          <p
-            style={{
-              textAlign: "center",
-              marginTop: "0px",
-              color: "#666",
-              fontSize: "14px",
-            }}
-          >
+        <div className="form-section">
+          <h1 className="login-title">Welcome Back</h1>
+          <p className="login-subtitle">
             Don't have an account?{" "}
-            <a
-              href="/register"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = "#2d4431";
-                e.currentTarget.style.textDecoration = "underline";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = "#3A5A40";
-                e.currentTarget.style.textDecoration = "none";
-              }}
-              style={{
-                color: "#3A5A40",
-                fontWeight: "bold",
-                textDecoration: "none",
-              }}
-            >
+            <a href="/register" className="signup-link">
               Sign up
             </a>
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)}>
-            <div style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  color: "#3A5A40",
-                  fontWeight: "bold",
-                  marginBottom: "8px",
-                }}
-              >
-                Email
-              </label>
+            <div className="form-group">
+              <label className="form-label">Email</label>
               <input
                 type="email"
                 placeholder="john.doe@example.com"
                 {...register("email")}
-                style={{
-                  width: "100%",
-                  padding: "12px 16px",
-                  borderRadius: "10px",
-                  border: errors.email ? "2px solid red" : "2px solid #DAD7CD",
-                  outline: "none",
-                  fontSize: "14px",
-                  boxSizing: "border-box",
-                }}
+                className={`form-input ${errors.email ? 'error' : ''}`}
               />
               {errors.email && (
-                <p
-                  style={{
-                    color: "red",
-                    fontSize: "12px",
-                    margin: "4px 0 0 0",
-                  }}
-                >
-                  {errors.email.message}
-                </p>
+                <p className="error-message">{errors.email.message}</p>
               )}
             </div>
 
-            <div style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  color: "#3A5A40",
-                  fontWeight: "bold",
-                  marginBottom: "8px",
-                }}
-              >
-                Password
-              </label>
-              <div style={{ position: "relative" }}>
+            <div className="form-group">
+              <label className="form-label">Password</label>
+              <div className="password-wrapper">
                 <input
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   {...register("password")}
-                  style={{
-                    width: "100%",
-                    padding: "12px 16px",
-                    paddingRight: "44px",
-                    borderRadius: "10px",
-                    border: errors.password
-                      ? "2px solid red"
-                      : "2px solid #DAD7CD",
-                    outline: "none",
-                    fontSize: "14px",
-                    boxSizing: "border-box",
-                  }}
+                  className={`form-input ${errors.password ? 'error' : ''}`}
+                  style={{ paddingRight: '44px' }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  style={{
-                    position: "absolute",
-                    right: "12px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    color: "#888",
-                  }}
+                  className="password-toggle"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
               {errors.password && (
-                <p
-                  style={{
-                    color: "red",
-                    fontSize: "12px",
-                    margin: "4px 0 0 0",
-                  }}
-                >
-                  {errors.password.message}
-                </p>
+                <p className="error-message">{errors.password.message}</p>
               )}
             </div>
 
             {submitError && (
-              <p
-                style={{
-                  color: "red",
-                  fontSize: "13px",
-                  textAlign: "center",
-                  margin: "0 0 12px 0",
-                  backgroundColor: "#fff0f0",
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  border: "1px solid #fcc",
-                }}
-              >
-                {submitError}
-              </p>
+              <p className="submit-error">{submitError}</p>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              onMouseEnter={(e) =>
-                !submitting &&
-                (e.currentTarget.style.backgroundColor = "#2d4431")
-              }
-              onMouseLeave={(e) =>
-                !submitting &&
-                (e.currentTarget.style.backgroundColor = "#3A5A40")
-              }
-              style={{
-                width: "100%",
-                padding: "14px",
-                backgroundColor: submitting ? "#588157" : "#3A5A40",
-                color: "white",
-                border: "none",
-                borderRadius: "10px",
-                fontSize: "16px",
-                fontWeight: "bold",
-                cursor: submitting ? "not-allowed" : "pointer",
-                transition: "background-color 0.2s",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                opacity: submitting ? 0.8 : 1,
-              }}
-            >
+            <button type="submit" disabled={submitting} className="login-button">
               {submitting ? (
                 <>
-                  <Loader
-                    size={18}
-                    style={{ animation: "spin 1s linear infinite" }}
-                  />{" "}
-                  Logging in...
+                  <Loader size={18} className="spinner" /> Logging in...
                 </>
               ) : (
                 "Login"
               )}
             </button>
 
-            <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                margin: "20px 0",
-              }}
-            >
-              <div
-                style={{ flex: 1, height: "1px", backgroundColor: "#588157" }}
-              />
-              <span
-                style={{
-                  padding: "0 10px",
-                  color: "#588157",
-                  fontWeight: "500",
-                }}
-              >
-                Or Continue With
-              </span>
-              <div
-                style={{ flex: 1, height: "1px", backgroundColor: "#588157" }}
-              />
+            <div className="divider">
+              <div className="divider-line" />
+              <span className="divider-text">Or Continue With</span>
+              <div className="divider-line" />
             </div>
 
-            <div style={{ display: "flex", gap: "12px" }}>
+            <div className="social-buttons">
               <button
                 type="button"
-                style={socialButtonStyle}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.borderColor = "#3A5A40")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.borderColor = "#DAD7CD")
-                }
+                className="social-button"
                 onClick={() =>
-                  (window.location.href =
-                    "http://localhost:3000/api/auth/google")
+                  (window.location.href = "http://localhost:3000/api/auth/google")
                 }
               >
                 <img src="/Google.svg" alt="Google" /> Google
               </button>
               <button
                 type="button"
-                style={socialButtonStyle}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.borderColor = "#1877F2")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.borderColor = "#DAD7CD")
-                }
+                className="social-button"
                 onClick={() =>
-                  (window.location.href =
-                    "http://localhost:3000/api/auth/facebook")
+                  (window.location.href = "http://localhost:3000/api/auth/facebook")
                 }
               >
                 <img src="/Facebook2.svg" alt="Facebook" /> Facebook

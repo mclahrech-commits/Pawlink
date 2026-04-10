@@ -17,6 +17,10 @@ const productSchema = new mongoose.Schema(
       required: [true, "Description is required"],
       trim: true,
     },
+     details: {
+    type: String,
+    default: "",
+   },
     price: {
       type: Number,
       required: [true, "Product price is required"],

@@ -21,10 +21,11 @@ const {
 // ==================== PUBLIC ROUTES ====================
 router.get("/", getAllAnimals);
 router.get("/stats", getAnimalStats);
-router.get("/:id", getAnimalById);
 
-router.get("/my-requests", auth, getMyRequests);           
-router.post("/:petId/adopt", auth, createAdoptionRequest); 
+// Must come before /:id to avoid route matching conflict
+router.get("/my-requests", auth, getMyRequests);
+router.post("/:petId/adopt", auth, createAdoptionRequest);
+router.get("/:id", getAnimalById); 
 // ==================== PROTECTED ROUTES ====================
 router.get("/pending-approval", auth, checkRole("veterinarian", "admin"), getPendingApproval);
 router.post("/", auth, checkRole("shelter", "veterinarian", "admin"), upload.single("image"), createAnimal);
