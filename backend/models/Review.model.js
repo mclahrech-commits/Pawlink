@@ -48,4 +48,34 @@ reviewSchema.index(
   { unique: true },
 );
 
+reviewSchema.post("save", async function (doc) {
+  try {
+    if (doc.targetModel === "Veterinarian") {
+      const Veterinarian = require("./Veterinarian.model");
+      const vet = await Veterinarian.findById(doc.target);
+      if (vet && vet.updateRating) {
+        await vet.updateRating();
+      }
+    }
+  } catch (error) {
+    console.error("Error updating rating after review save:", error);
+  }
+});
+
+reviewSchema.post("findOneAndDelete", async function (doc) {
+  if (doc) {
+    try {
+      if (doc.targetModel === "Veterinarian") {
+        const Veterinarian = require("./Veterinarian.model");
+        const vet = await Veterinarian.findById(doc.target);
+        if (vet && vet.updateRating) {
+          await vet.updateRating();
+        }
+      }
+    } catch (error) {
+      console.error("Error updating rating after review delete:", error);
+    }
+  }
+});
+
 module.exports = mongoose.model("Review", reviewSchema);
