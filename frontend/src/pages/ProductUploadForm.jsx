@@ -142,7 +142,7 @@ const ProductUploadForm = () => {
         formData.append('images', img.file)
       })
 
-      const response = await fetch('/api/products', {
+      const response = await fetch('http://localhost:3000/api/products', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -971,14 +971,17 @@ const ProductUploadForm = () => {
                 <label className="field-label">Discount (%)</label>
                 <div className="input-with-icon">
                   <Percent size={13} className="icon-left" />
-                  <input 
-                    type="number"
-                    value={form.discount}
-                    onChange={e => set('discount', e.target.value)}
+                <input 
+                   type="number"
+                   value={form.discount}
+                   onChange={e => {
+                   const val = Math.min(100, Math.max(0, Number(e.target.value)))
+                   set('discount', val === 0 && e.target.value === '' ? '' : val)
+                   }}
                     placeholder="0"
                     min="0"
                     max="100"
-                    className={`form-input ${errors.discount ? 'error' : ''}`}
+                   className={`form-input ${errors.discount ? 'error' : ''}`}
                   />
                 </div>
                 {errors.discount && <p className="error-text"><AlertCircle size={11} /> {errors.discount}</p>}
@@ -997,7 +1000,7 @@ const ProductUploadForm = () => {
               }}>
                 <span style={{ color: '#3A5A40', fontWeight: 600 }}>Final Price</span>
                 <span style={{ color: '#3A5A40', fontWeight: 800, fontSize: '16px' }}>
-                  {fmt(Number(form.price) * (1 - Number(form.discount) / 100))}
+                {(Number(form.price) * (1 - Number(form.discount) / 100)).toLocaleString("fr-DZ") + " DZD"}
                 </span>
               </div>
             )}
