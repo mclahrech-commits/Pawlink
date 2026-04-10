@@ -2,8 +2,28 @@ const PetShop = require("../models/petShop.model");
 
 const getAllPetShops = async (req, res) => {
   try {
-    const petShops = await PetShop.find().select("-password");
-    res.status(200).json({ success: true, data: petShops });
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const petShops = await PetShop.find()
+      .select("-password")
+      .limit(limit)
+      .skip(skip)
+      .sort({ createdAt: -1 });
+
+    const total = await PetShop.countDocuments();
+
+    res.status(200).json({
+      success: true,
+      data: petShops,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        totalRecords: total,
+        limit: limit,
+      },
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -34,13 +54,13 @@ const updatePetShop = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const { shopName, address, licenseNumber , name ,bio } = req.body;
+    const { shopName, address, licenseNumber, name, bio } = req.body;
     const updates = {};
     if (shopName) updates.shopName = shopName;
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
-    if (name) updates.name = name
-    if (bio) updates.bio = bio
+    if (name) updates.name = name;
+    if (bio) updates.bio = bio;
 
     const updatedPetShop = await PetShop.findByIdAndUpdate(
       req.params.id,
