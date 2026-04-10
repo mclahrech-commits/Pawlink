@@ -4,10 +4,32 @@ const Review = require("../models/Review.model");
 // CRUD operations for Veterinarian
 const getAllVeterinarians = async (req, res) => {
   try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
     const veterinarians = await Veterinarian.find({
       verificationStatus: "approved",
-    }).select("-password");
-    res.status(200).json({ success: true, data: veterinarians });
+    })
+      .select("-password")
+      .limit(limit)
+      .skip(skip)
+      .sort({ rating: -1 }); // Highest rated first
+
+    const total = await Veterinarian.countDocuments({
+      verificationStatus: "approved",
+    });
+
+    res.status(200).json({
+      success: true,
+      data: veterinarians,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        totalRecords: total,
+        limit: limit,
+      },
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
