@@ -61,11 +61,9 @@ exports.register = async (req, res) => {
     if (mappedRole === "petshop" && !shopName) {
       return res.status(400).json({
         success: false,
-        message:
-          "Shop name is required for pet shops",
+        message: "Shop name is required for pet shops",
       });
     }
-
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const photos = req.files?.map((f) => f.path) || [];
@@ -190,6 +188,7 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         verified: user.verified,
+        verificationStatus: user.verificationStatus ?? null,
       },
     });
   } catch (error) {
@@ -431,6 +430,7 @@ exports.getMe = async (req, res) => {
         role: user.role,
         image: user.image,
         verified: user.verified,
+        verificationStatus: user.verificationStatus ?? null,
       },
     });
   } catch (error) {
