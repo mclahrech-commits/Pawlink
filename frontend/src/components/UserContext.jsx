@@ -100,30 +100,30 @@ export const UserProvider = ({ children }) => {
   };
 
   const syncWishlist = async (action, productId) => {
-    const token = getToken();
-    const storedUser = JSON.parse(localStorage.getItem("user"));
-    if (!token || !storedUser) return;
+  const token = getToken();
+  const storedUser = JSON.parse(localStorage.getItem("user"));
+  if (!token || !storedUser) return;
 
-    try {
-      if (action === "add") {
-        await fetch(`${BASE_URL}/wishlist`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ productId }),
-        });
-      } else if (action === "remove") {
-        await fetch(`${BASE_URL}/wishlist/${productId}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
-    } catch (err) {
-      console.error("Wishlist sync error:", err);
+  try {
+    if (action === "add") {
+      await fetch(`${BASE_URL}/wishlist/product`, {  // ← add /product
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ productId }),
+      });
+    } else if (action === "remove") {
+      await fetch(`${BASE_URL}/wishlist/product/${productId}`, {  // ← add /product/
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
     }
-  };
+  } catch (err) {
+    console.error("Wishlist sync error:", err);
+  }
+};
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
 

@@ -496,7 +496,7 @@ const UserProfile = () => {
 
     try {
       if (isWishlisted) {
-        const res = await fetch(`http://localhost:3000/api/wishlist/${petId}`, {
+        const res = await fetch(`http://localhost:3000/api/wishlist/animal/${petId}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` }
         })
@@ -538,38 +538,36 @@ const UserProfile = () => {
     }
   }
 
-  const removeFromWishlist = async (itemId) => {
-    const token = localStorage.getItem('token')
-    const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
-    const userId = savedUser?._id || savedUser?.id
-    
-    if (!token || !userId) {
+  const removeFromWishlist = async (itemId, type = 'product') => {
+  const token = localStorage.getItem('token')
+  if (!token) { navigate('/login'); return }
+
+  try {
+    const url = type === 'animal' 
+      ? `http://localhost:3000/api/wishlist/animal/${itemId}`
+      : `http://localhost:3000/api/wishlist/product/${itemId}`
+
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (res.status === 401) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
       navigate('/login')
       return
     }
 
-    try {
-      const res = await fetch(`http://localhost:3000/api/wishlist/${itemId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      })
-
-      if (res.status === 401) {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        navigate('/login')
-        return
-      }
-
-      if (res.ok) {
-        setWishlist(prev => prev.filter(item => (item.product?._id || item._id) !== itemId))
-        const current = contextUser?.productWishlist || []
-        updateUser({ productWishlist: current.filter(id => id !== itemId) })
-      }
-    } catch (err) {
-      console.error('Failed to remove from wishlist:', err)
+    if (res.ok) {
+      setWishlist(prev => prev.filter(item => item._id !== itemId))
+      const current = contextUser?.productWishlist || []
+      updateUser({ productWishlist: current.filter(id => id !== itemId) })
     }
+  } catch (err) {
+    console.error('Failed to remove from wishlist:', err)
   }
+}
 
   const visibleOrders = showAllOrders ? orders : orders.slice(0, 2)
   const visibleAppointments = showAllAppointments ? appointments : appointments.slice(0, 2)
@@ -1542,7 +1540,7 @@ const UserProfile = () => {
                           <button 
                             onClick={(e) => { 
                               e.stopPropagation(); 
-                              removeFromWishlist(item.product?._id || item._id || item.id); 
+                              removeFromWishlist(item._id || item.product?._id, item.type)
                             }} 
                             style={{ 
                               position: 'absolute', 

@@ -4,12 +4,14 @@ const productController = require("../controllers/product.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
 const createUploader = require("../middlewares/upload.middleware");
-
+const reviewController = require("../controllers/review.controllers");
 const uploadProduct = createUploader("products");
 
 // Public
-router.get("/", productController.getAllProducts);
-router.get("/:id", productController.getProductById);
+router.get("/", productController.getAllProducts)
+router.get("/:id/reviews", reviewController.getProductReviews) 
+router.get("/:id", productController.getProductById)
+router.post("/:id/reviews", auth, reviewController.createProductReview)
 
 // Petshop only
 // Change from single to array upload (max 5 images)

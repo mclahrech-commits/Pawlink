@@ -21,7 +21,7 @@ const reviewSchema = new mongoose.Schema(
     targetModel: {
       // tells Mongoose which collection to look in for populate()
       type: String,
-      enum: ["Veterinarian", "PetShop"],
+      enum: ["Veterinarian", "PetShop","Product"],
       required: true,
     },
 
