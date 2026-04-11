@@ -1837,7 +1837,7 @@ const PetShopProfile = () => {
               </a>
 
               <a
-                href="/shop"
+                href={`/shop?owner=${id || user?._id}`}
                 className="top-card"
                 style={{ animationDelay: "0.2s" }}
               >
