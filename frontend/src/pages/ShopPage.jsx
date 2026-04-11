@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
   ShoppingCart,
@@ -388,6 +388,9 @@ const ShopPage = () => {
     cartCount,
     setCartOpen,
   } = useUser();
+  const [searchParams] = useSearchParams()
+  const ownerFilter = searchParams.get('owner')
+
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -412,19 +415,19 @@ const ShopPage = () => {
   const isPetShop = user?.role === "petshop";
   const isVerified = user?.verificationStatus === "approved";
   useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        setLoading(true);
-        const data = await fetchProducts();
-        setProducts(data);
-      } catch (err) {
-        setError("Failed to load products");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadProducts();
-  }, []);
+  const loadProducts = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchProducts({ owner: ownerFilter });
+      setProducts(data);
+    } catch (err) {
+      setError("Failed to load products");
+    } finally {
+      setLoading(false);
+    }
+  };
+  loadProducts();
+}, [ownerFilter]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -476,14 +479,14 @@ const ShopPage = () => {
           const t = tag.toLowerCase();
           return (
             p.name.toLowerCase().includes(t) ||
-            p.tag.toLowerCase().includes(t) ||
+            (p.tag || '').toLowerCase().includes(t) ||
             p.description.toLowerCase().includes(t)
           );
         });
       const matchText =
         !inputValue ||
         p.name.toLowerCase().includes(inputValue.toLowerCase()) ||
-        p.tag.toLowerCase().includes(inputValue.toLowerCase());
+        (p.tag || '').toLowerCase().includes(inputValue.toLowerCase())
       const matchCategory = categoryF === "All" || p.category === categoryF;
       const matchSpecies = speciesF === "All" || p.species.includes(speciesF);
       const matchWilaya = wilayaF === "All" || p.wilaya === wilayaF;
