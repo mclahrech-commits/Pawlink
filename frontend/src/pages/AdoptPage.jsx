@@ -29,12 +29,21 @@ const STEPS = [
   { id: 3, icon: <User size={16} />, label: "About You" },
   { id: 4, icon: <MessageSquare size={16} />, label: "Your Message" },
 ];
-
+const formatAge = (weeks) => {
+  if (!weeks) return 'Age unknown'
+  if (weeks < 8) return `${weeks}w old`
+  const months = Math.floor(weeks / 4)
+  if (months < 12) return `${months}mo old`
+  const years = Math.floor(months / 12)
+  return `${years}yr old`
+}
 const AdoptPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const pet = MOCK_PETS[id];
-
+  const { user } = useUser() 
+  const [pet, setPet] = useState(null)     
+  const [loading, setLoading] = useState(true)  
+  const [error, setError] = useState(null)     
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [existingReq, setExistingReq] = useState(null);
@@ -61,6 +70,7 @@ const AdoptPage = () => {
         const data = await response.json();
 
         if (data.success) {
+          console.log(data.data)
           setPet(data.data);
         } else {
           setError(data.message || "Pet not found");
@@ -115,7 +125,7 @@ const AdoptPage = () => {
   };
 
   const handleSubmit = () => {
-    saveRequest(pet.id, pet.name, pet.shop.name);
+    saveRequest(pet.id, pet.name, pet.owner?.name);
     setSubmitted(true);
   };
 
@@ -124,13 +134,17 @@ const AdoptPage = () => {
     setExistingReq(null);
     setShowCancelConfirm(false);
   };
+  if (loading) return (
+  <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
+  </div>
+)
 
-  if (!pet)
-    return (
-      <div className="adopt-page not-found">
-        <p>Pet not found.</p>
-      </div>
-    );
+if (error) return (
+  <div className="adopt-page not-found">
+    <p>{error}</p>
+  </div>
+)
 
   if (submitted)
     return (
@@ -140,7 +154,7 @@ const AdoptPage = () => {
           <h2>Request Sent!</h2>
           <p>
             Your adoption request for <strong>{pet.name}</strong> has been
-            submitted to <strong>{pet.shop.name}</strong>. They'll review your
+            submitted to <strong>{pet.owner?.name}</strong>. They'll review your
             application and get back to you soon.
           </p>
           <div className="success-buttons">
@@ -148,10 +162,10 @@ const AdoptPage = () => {
               Browse More Pets
             </button>
             <button
-              onClick={() => navigate(`/petshop/${pet.shop.id}`)}
+              onClick={() => navigate(`/petshop/${pet.owner?._id}`)}
               className="btn-primary"
             >
-              Visit {pet.shop.name}
+              Visit {pet.owner?.name}
             </button>
           </div>
         </div>
@@ -1110,7 +1124,7 @@ const AdoptPage = () => {
                 </div>
                 <div className="shop-info">
                   <p className="shop-label">Listed by</p>
-                  <p className="shop-name">{pet.shop.name}</p>
+                  <p className="shop-name">{pet.owner?.name}</p>
                 </div>
               </div>
             </div>
@@ -1380,7 +1394,7 @@ const AdoptPage = () => {
                     <div>
                       <h3 className="form-title">Your Message</h3>
                       <p className="form-subtitle">
-                        Tell {pet.shop.name} why {pet.name} would be a great
+                        Tell {pet.owner?.name} why {pet.name} would be a great
                         fit.
                       </p>
 
