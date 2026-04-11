@@ -200,9 +200,6 @@ const AnimalUploadForm = () => {
       images.forEach((img) => URL.revokeObjectURL(img.preview));
 
       setSuccess(true);
-      setTimeout(() => {
-        navigate("/pets");
-      }, 2000);
     } catch (err) {
       console.error("Upload error:", err);
       setErrors((p) => ({ ...p, submit: err.message }));

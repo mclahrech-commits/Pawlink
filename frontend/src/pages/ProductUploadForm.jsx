@@ -167,10 +167,6 @@ const ProductUploadForm = () => {
 
       images.forEach((img) => URL.revokeObjectURL(img.preview));
 
-      setSuccess(true);
-      setTimeout(() => {
-        navigate("/shop");
-      }, 2000);
     } catch (err) {
       console.error("Product upload error:", err);
       setErrors((p) => ({ ...p, submit: err.message }));
