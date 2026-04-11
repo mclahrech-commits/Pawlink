@@ -419,7 +419,22 @@ exports.resetPassword = async (req, res) => {
 
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    let user;
+    const { role, id } = req.user;
+
+    if (role === "petshop") {
+      user = await PetShop.findById(id).select("-password");
+    } else if (role === "veterinarian") {
+      user = await Veterinarian.findById(id).select("-password");
+    } else {
+      user = await User.findById(id).select("-password");
+    }
+
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+
     res.json({
       success: true,
       user: {
