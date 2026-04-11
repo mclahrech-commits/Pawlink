@@ -46,7 +46,7 @@ const getPetShopById = async (req, res) => {
 const updatePetShop = async (req, res) => {
   try {
     // Ownership check
-    if (req.params.id !== req.user.id && req.user.role !== "admin") {
+    if (req.params.id !== req.user.id.toString() && req.user.role !== "admin") {
       return res.status(403).json({
         success: false,
         message: "Forbidden - You can only update your own shop",
@@ -61,6 +61,28 @@ const updatePetShop = async (req, res) => {
     if (licenseNumber) updates.licenseNumber = licenseNumber;
     if (name) updates.name = name;
     if (bio) updates.bio = bio;
+
+    if (req.files?.image) {
+      const imagePath = req.files.image[0].path;
+
+      const path = require("path");
+      const uploadDir = path.join(__dirname, "../uploads");
+      const resolvedPath = path.resolve(imagePath);
+
+      if (!resolvedPath.startsWith(uploadDir)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid file path detected",
+        });
+      }
+      const relativePath = path
+        .relative(
+          path.join(__dirname, ".."), // backend root
+          imagePath,
+        )
+        .replace(/\\/g, "/");
+      updates.image = relativePath;
+    }
 
     const updatedPetShop = await PetShop.findByIdAndUpdate(
       req.params.id,

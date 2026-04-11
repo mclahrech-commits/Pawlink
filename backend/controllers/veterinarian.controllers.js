@@ -84,6 +84,26 @@ const updateVeterinarian = async (req, res) => {
     if (contact) updates.contact = contact;
     if (bio) updates.bio = bio;
 
+    if (req.files?.image) {
+      const imagePath = req.files.image[0].path;
+
+      const path = require("path");
+      const uploadDir = path.join(__dirname, "../uploads");
+      const resolvedPath = path.resolve(imagePath);
+
+      if (!resolvedPath.startsWith(uploadDir)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid file path detected",
+        });
+      }
+      const relativePath = path
+        .relative(path.join(__dirname, ".."), imagePath)
+        .replace(/\\/g, "/");
+
+      updates.image = relativePath;
+    }
+
     const veterinarian = await Veterinarian.findByIdAndUpdate(
       req.params.id,
       updates,
