@@ -290,7 +290,21 @@ const getSimpleVerificationEmail = (verificationLink, userName = "there") => {
   `;
 };
 
+const getPasswordResetTemplate = (resetUrl, userName) => {
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2>Hello ${userName},</h2>
+      <p>You requested a password reset for your Pawlink account.</p>
+      <p>Click the button below to set a new password:</p>
+      <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0;">Reset Password</a>
+      <p>This link expires in 30 minutes.</p>
+      <p>If you didn't request this, please ignore this email.</p>
+    </div>
+  `;
+};
+
 module.exports = {
   getVerificationEmailTemplate,
   getSimpleVerificationEmail,
+  getPasswordResetTemplate,
 };

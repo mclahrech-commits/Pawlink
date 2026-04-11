@@ -21,6 +21,11 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
               { email: profile.emails?.[0]?.value },
             ],
           });
+
+          if (user && user.isBanned) {
+            return done(new Error("Account banned"), null);
+          }
+
           if (!user) {
             const email = profile.emails?.[0]?.value;
             if (!email) {
@@ -72,6 +77,11 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
               { email: profile.emails?.[0]?.value },
             ],
           });
+
+          if (user && user.isBanned) {
+            return done(new Error("Account banned"), null);
+          }
+
           if (!user) {
             const email = profile.emails?.[0]?.value;
             if (email) {

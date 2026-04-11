@@ -3,8 +3,28 @@ const bcrypt = require("bcryptjs");
 
 const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().select("-password");
-    res.status(200).json({ success: true, data: users });
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const users = await User.find()
+      .select("-password")
+      .limit(limit)
+      .skip(skip)
+      .sort({ createdAt: -1 }); // Newest first
+
+    const total = await User.countDocuments();
+
+    res.status(200).json({
+      success: true,
+      data: users,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        totalRecords: total,
+        limit: limit,
+      },
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: "Error fetching users" });
   }
@@ -43,7 +63,26 @@ const updateUser = async (req, res) => {
     if (location) updates.location = location;
 
     if (req.files?.image) {
-      updates.image = req.files.image[0].path;
+      const imagePath = req.files.image[0].path;
+
+      const path = require("path");
+      const uploadDir = path.join(__dirname, "../uploads");
+      const resolvedPath = path.resolve(imagePath);
+
+      if (!resolvedPath.startsWith(uploadDir)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid file path detected",
+        });
+      }
+      const relativePath = path
+        .relative(
+          path.join(__dirname, ".."), // backend root
+          imagePath,
+        )
+        .replace(/\\/g, "/");
+
+      updates.image = relativePath;
     }
 
     if (password) {
@@ -63,7 +102,6 @@ const updateUser = async (req, res) => {
     }
 
     res.status(200).json({ success: true, data: user });
-
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

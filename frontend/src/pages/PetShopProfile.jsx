@@ -1,10 +1,31 @@
-import React, { useState, useEffect } from 'react'
-import AdoptionRequestModal from '../components/AdoptionRequestModal'
-import { useParams, useNavigate } from 'react-router-dom'
-import { Pencil, Share2, PawPrint, Package, BarChart2, Star, ChevronRight, ShieldCheck, Check, CheckCircle, XCircle, MapPin, Calendar, Send, Flag, ShieldAlert, AlertTriangle, Trash2, Ban, X } from 'lucide-react'
-import { useUser } from '../components/UserContext'
-import '@fontsource/manrope'
-import { getImageUrl } from '../utils/getImageUrl'
+import React, { useState, useEffect } from "react";
+import AdoptionRequestModal from "../components/AdoptionRequestModal";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+  Pencil,
+  Share2,
+  PawPrint,
+  Package,
+  BarChart2,
+  Star,
+  ChevronRight,
+  ShieldCheck,
+  Check,
+  CheckCircle,
+  XCircle,
+  MapPin,
+  Calendar,
+  Send,
+  Flag,
+  ShieldAlert,
+  AlertTriangle,
+  Trash2,
+  Ban,
+  X,
+} from "lucide-react";
+import { useUser } from "../components/UserContext";
+import "@fontsource/manrope";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const MOCK_SHOP = {
   name: "Pawlink Pet Shop",
@@ -174,7 +195,8 @@ const MOCK_PUBLIC_SHOPS = {
 
 const DEFAULT_AVATAR = "/public/petshop-default.jpg";
 
-const formatVisits = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString()
+const formatVisits = (n) =>
+  n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString();
 
 const TestimonialCard = ({ image, name, date, review, rating }) => (
   <div className="testimonial-card">
@@ -188,23 +210,53 @@ const TestimonialCard = ({ image, name, date, review, rating }) => (
     <p className="testimonial-review">"{review}"</p>
     <div className="testimonial-rating">
       {Array.from({ length: 5 }).map((_, i) => (
-        <span key={i} className={i < rating ? 'filled' : ''}>★</span>
+        <span key={i} className={i < rating ? "filled" : ""}>
+          ★
+        </span>
       ))}
     </div>
   </div>
 );
 
-const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onConfirm, onClose }) => {
-  if (!modal) return null
-  const colors     = { ban: '#c0392b', delete: '#c0392b', warn: '#D4830A', report: '#3A5A40' }
-  const labels     = { ban: '🚫 Ban Pet Shop', warn: '⚠️ Send Warning', delete: '🗑️ Delete Account', report: '🚩 Report Pet Shop' }
-  const descs      = { ban: `This will prevent ${shop?.name} from appearing in listings.`, warn: `A warning will be sent to ${shop?.name}.`, delete: `This permanently deletes ${shop?.name}'s account. Cannot be undone.`, report: 'Your report will be reviewed by the admin team.' }
-  const doneLabels = { ban: 'Account banned', warn: 'Warning sent', delete: 'Account deleted', report: 'Report submitted' }
-  const doneIcons  = { ban: '🚫', warn: '⚠️', delete: '🗑️', report: '🚩' }
+const AdminModal = ({
+  modal,
+  shop,
+  adminReason,
+  setAdminReason,
+  adminDone,
+  onConfirm,
+  onClose,
+}) => {
+  if (!modal) return null;
+  const colors = {
+    ban: "#c0392b",
+    delete: "#c0392b",
+    warn: "#D4830A",
+    report: "#3A5A40",
+  };
+  const labels = {
+    ban: "🚫 Ban Pet Shop",
+    warn: "⚠️ Send Warning",
+    delete: "🗑️ Delete Account",
+    report: "🚩 Report Pet Shop",
+  };
+  const descs = {
+    ban: `This will prevent ${shop?.name} from appearing in listings.`,
+    warn: `A warning will be sent to ${shop?.name}.`,
+    delete: `This permanently deletes ${shop?.name}'s account. Cannot be undone.`,
+    report: "Your report will be reviewed by the admin team.",
+  };
+  const doneLabels = {
+    ban: "Account banned",
+    warn: "Warning sent",
+    delete: "Account deleted",
+    report: "Report submitted",
+  };
+  const doneIcons = { ban: "🚫", warn: "⚠️", delete: "🗑️", report: "🚩" };
 
   return (
     <div className="admin-modal-overlay" onClick={onClose}>
-      <div className="admin-modal-content" onClick={e => e.stopPropagation()}>
+      <div className="admin-modal-content" onClick={(e) => e.stopPropagation()}>
         {adminDone ? (
           <div className="admin-modal-success">
             <div className="success-icon">{doneIcons[adminDone]}</div>
@@ -214,22 +266,30 @@ const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onCon
           <>
             <div className="admin-modal-header">
               <h3 style={{ color: colors[modal] }}>{labels[modal]}</h3>
-              <button onClick={onClose}><X size={18} /></button>
+              <button onClick={onClose}>
+                <X size={18} />
+              </button>
             </div>
             <p className="admin-modal-desc">{descs[modal]}</p>
             <label className="admin-modal-label">
-              {modal === 'warn' ? 'Warning message' : 'Reason'}
+              {modal === "warn" ? "Warning message" : "Reason"}
             </label>
             <textarea
               value={adminReason}
-              onChange={e => setAdminReason(e.target.value)}
-              placeholder={modal === 'warn' ? 'Write the warning message...' : 'Describe the reason...'}
+              onChange={(e) => setAdminReason(e.target.value)}
+              placeholder={
+                modal === "warn"
+                  ? "Write the warning message..."
+                  : "Describe the reason..."
+              }
               rows={3}
             />
             <div className="admin-modal-actions">
-              <button onClick={onClose} className="btn-cancel">Cancel</button>
-              <button 
-                onClick={() => onConfirm(modal)} 
+              <button onClick={onClose} className="btn-cancel">
+                Cancel
+              </button>
+              <button
+                onClick={() => onConfirm(modal)}
                 disabled={!adminReason.trim()}
                 className="btn-confirm"
                 style={{ backgroundColor: colors[modal] }}
@@ -245,71 +305,150 @@ const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onCon
 };
 
 const PetShopProfile = () => {
-  const { user } = useUser()
-  const [shop, setShop] = useState(null)
-  const [pets, setPets] = useState([])
-  const [orders, setOrders] = useState([])
-  const [reviews, setReviews] = useState(MOCK_REVIEWS)
-  const [loading, setLoading] = useState(true)
-  const [showAllOrders, setShowAllOrders] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [hoverRating, setHoverRating] = useState(0)
-  const [selectedRating, setSelectedRating] = useState(0)
-  const [comment, setComment] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  const [selectedRequest, setSelectedRequest] = useState(null)
-  const [adminModal, setAdminModal] = useState(null)
-  const [adminReason, setAdminReason] = useState('')
-  const [adminDone, setAdminDone] = useState(null)
+  const { user } = useUser();
+  const [shop, setShop] = useState(null);
+  const [pets, setPets] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [reviews, setReviews] = useState(MOCK_REVIEWS);
+  const [loading, setLoading] = useState(true);
+  const [showAllOrders, setShowAllOrders] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [adminModal, setAdminModal] = useState(null);
+  const [adminReason, setAdminReason] = useState("");
+  const [adminDone, setAdminDone] = useState(null);
 
-  const { id } = useParams()
-  const isOwnProfile = !id
-  const navigate = useNavigate()
+  const { id } = useParams();
+  const isOwnProfile = !id;
+  const navigate = useNavigate();
 
-  const isAdmin = user?.role === 'Admin' || !!localStorage.getItem('adminToken')
+  const isAdmin =
+    user?.role === "Admin" || !!localStorage.getItem("adminToken");
 
   useEffect(() => {
-  const load = async () => {
-    if (id) {
-       // ✅ NEW
-const token = localStorage.getItem('token')
-const res = await fetch(`http://localhost:3000/api/petshops/${id}`, {
-  headers: { Authorization: `Bearer ${token}` }
-})
-const data = await res.json()
- setShop(data.success ? {
-  ...data.data,
-  name: data.data.shopName || data.data.name,
-  profilePhoto: data.data.image || null,
-  totalAdoptions: data.data.totalAdoptions || 0,
-  monthlyVisits: data.data.monthlyVisits || 0,
-  rating: data.data.rating || null,
-} : { 
-  name: "Unknown Shop", 
-  bio: "", 
-  profilePhoto: null, 
-  totalAdoptions: 0, 
-  rating: null, 
-  monthlyVisits: 0 
-})
-      setPets(MOCK_PETS)
-      setReviews(MOCK_REVIEWS)
-    } else {
-      setShop(MOCK_SHOP)
-      setPets(MOCK_PETS)
-      setOrders(MOCK_ORDERS)
-    }
-    setLoading(false)
-  }
-  load()
-}, [id])
+    const load = async () => {
+      try {
+        setLoading(true);
+        const token = localStorage.getItem("token");
 
-  const unreadCount = orders.filter(o => !o.read).length
-  const visibleOrders = showAllOrders ? orders : orders.slice(0, 3)
+        if (id) {
+          // Public profile view - fetch specific shop by ID
+          const res = await fetch(`http://localhost:3000/api/petshops/${id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          setShop(
+            data.success
+              ? {
+                  ...data.data,
+                  name: data.data.shopName || data.data.name,
+                  profilePhoto: data.data.image || null,
+                  totalAdoptions: data.data.totalAdoptions || 0,
+                  monthlyVisits: data.data.monthlyVisits || 0,
+                  rating: data.data.rating || null,
+                }
+              : {
+                  name: "Unknown Shop",
+                  bio: "",
+                  profilePhoto: null,
+                  totalAdoptions: 0,
+                  rating: null,
+                  monthlyVisits: 0,
+                },
+          );
+          setPets(MOCK_PETS);
+          setReviews(MOCK_REVIEWS);
+        } else {
+          // OWN PROFILE - Fetch current user data from API instead of MOCK_SHOP
+          if (!token) {
+            navigate("/login");
+            return;
+          }
 
-  const handleAccept = (orderId) => setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Finalized', statusColor: '#3A5A40', statusBg: '#D4EDDA', read: true } : o))
-  const handleDeny = (orderId) => setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Denied', statusColor: '#888', statusBg: '#EAE7E0', read: true } : o))
+          // Fetch fresh user data from auth endpoint
+          const res = await fetch("http://localhost:3000/api/auth/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && data.user) {
+              const userData = data.user;
+              setShop({
+                name: userData.shopName || userData.name || "My Pet Shop",
+                bio:
+                  userData.bio || "Providing premium care for furry friends.",
+                profilePhoto: userData.image || null,
+                totalAdoptions: userData.totalAdoptions || 0,
+                monthlyVisits: userData.monthlyVisits || 843,
+                rating: userData.rating || 4.3,
+                telegram: userData.telegram || "",
+                role: userData.role,
+              });
+              // Update localStorage with fresh data
+              localStorage.setItem("user", JSON.stringify(userData));
+            }
+          } else {
+            // Fallback to localStorage if API fails
+            const stored = JSON.parse(localStorage.getItem("user") || "{}");
+            setShop({
+              name: stored.shopName || stored.name || "My Pet Shop",
+              bio: stored.bio || "Providing premium care for furry friends.",
+              profilePhoto: stored.image || null,
+              totalAdoptions: stored.totalAdoptions || 0,
+              monthlyVisits: stored.monthlyVisits || 0,
+              rating: stored.rating || 0,
+            });
+          }
+
+          setPets(MOCK_PETS);
+          setOrders(MOCK_ORDERS);
+        }
+      } catch (error) {
+        console.error("Error loading profile:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [id, navigate]);
+
+  const unreadCount = orders.filter((o) => !o.read).length;
+  const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
+
+  const handleAccept = (orderId) =>
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: "Finalized",
+              statusColor: "#3A5A40",
+              statusBg: "#D4EDDA",
+              read: true,
+            }
+          : o,
+      ),
+    );
+  const handleDeny = (orderId) =>
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: "Denied",
+              statusColor: "#888",
+              statusBg: "#EAE7E0",
+              read: true,
+            }
+          : o,
+      ),
+    );
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -345,22 +484,27 @@ const data = await res.json()
   };
 
   const handleAdminConfirm = async (action) => {
-    if (!adminReason.trim()) return
-    await new Promise(r => setTimeout(r, 700))
-    setAdminDone(action)
-    setTimeout(() => { setAdminModal(null); setAdminReason(''); setAdminDone(null) }, 1800)
-  }
+    if (!adminReason.trim()) return;
+    await new Promise((r) => setTimeout(r, 700));
+    setAdminDone(action);
+    setTimeout(() => {
+      setAdminModal(null);
+      setAdminReason("");
+      setAdminDone(null);
+    }, 1800);
+  };
 
   const closeModal = () => {
     setAdminModal(null);
     setAdminReason("");
   };
 
-  if (loading || !shop) return (
-    <div className="loading-screen">
-      <p>Loading...</p>
-    </div>
-  )
+  if (loading || !shop)
+    return (
+      <div className="loading-screen">
+        <p>Loading...</p>
+      </div>
+    );
 
   return (
     <div className="petshop-profile">
@@ -1566,10 +1710,17 @@ const data = await res.json()
             <div className="glass-card profile-card">
               <div className="avatar-container">
                 <div className="avatar">
-                  <img src={shop.profilePhoto ? getImageUrl(shop.profilePhoto) : DEFAULT_AVATAR} alt='shop' />
+                  <img
+                    src={
+                      shop.profilePhoto
+                        ? getImageUrl(shop.profilePhoto)
+                        : DEFAULT_AVATAR
+                    }
+                    alt="shop"
+                  />
                 </div>
                 <div className="verified-badge">
-                  <ShieldCheck size={12} color='white' />
+                  <ShieldCheck size={12} color="white" />
                 </div>
               </div>
 
@@ -1579,24 +1730,43 @@ const data = await res.json()
 
               {isOwnProfile ? (
                 <div className="action-buttons">
-                  <button onClick={() => navigate('/edit')} className="btn-edit">
+                  <button
+                    onClick={() => navigate("/edit")}
+                    className="btn-edit"
+                  >
                     <Pencil size={13} /> Edit Profile
                   </button>
                   <button onClick={handleShare} className="btn-share">
-                    {copied ? <Check size={15} color='#3A5A40' /> : <Share2 size={15} color='#3A5A40' />}
+                    {copied ? (
+                      <Check size={15} color="#3A5A40" />
+                    ) : (
+                      <Share2 size={15} color="#3A5A40" />
+                    )}
                   </button>
                 </div>
               ) : (
                 <div className="action-buttons vertical">
                   <div className="action-buttons">
-                    <a href={`https://t.me/${shop.telegram}`} target="_blank" rel="noopener noreferrer" className="btn-telegram">
+                    <a
+                      href={`https://t.me/${shop.telegram}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-telegram"
+                    >
                       <Send size={13} /> Telegram
                     </a>
                     <button onClick={handleShare} className="btn-share">
-                      {copied ? <Check size={15} color='#3A5A40' /> : <Share2 size={15} color='#3A5A40' />}
+                      {copied ? (
+                        <Check size={15} color="#3A5A40" />
+                      ) : (
+                        <Share2 size={15} color="#3A5A40" />
+                      )}
                     </button>
                   </div>
-                  <button onClick={() => setAdminModal('report')} className="btn-report">
+                  <button
+                    onClick={() => setAdminModal("report")}
+                    className="btn-report"
+                  >
                     <Flag size={12} /> Report this shop
                   </button>
                 </div>
@@ -1609,13 +1779,28 @@ const data = await res.json()
                 <BarChart2 size={15} /> Statistics
               </h3>
               {[
-                { label: 'Total Adoptions', value: shop.totalAdoptions.toLocaleString() },
-                { label: 'Customer Rating', value: shop.rating ? shop.rating.toFixed(1) : 'No ratings yet', icon: shop.rating ? <Star size={12} color='#D4830A' fill='#D4830A' /> : null, empty: !shop.rating },
-                { label: 'Monthly Visits', value: formatVisits(shop.monthlyVisits) },
+                {
+                  label: "Total Adoptions",
+                  value: shop.totalAdoptions.toLocaleString(),
+                },
+                {
+                  label: "Customer Rating",
+                  value: shop.rating
+                    ? shop.rating.toFixed(1)
+                    : "No ratings yet",
+                  icon: shop.rating ? (
+                    <Star size={12} color="#D4830A" fill="#D4830A" />
+                  ) : null,
+                  empty: !shop.rating,
+                },
+                {
+                  label: "Monthly Visits",
+                  value: formatVisits(shop.monthlyVisits),
+                },
               ].map((stat, i) => (
                 <div key={i} className="stat-row">
                   <span className="stat-label">{stat.label}</span>
-                  <span className={`stat-value ${stat.empty ? 'empty' : ''}`}>
+                  <span className={`stat-value ${stat.empty ? "empty" : ""}`}>
                     {stat.value} {stat.icon}
                   </span>
                 </div>
@@ -1627,36 +1812,51 @@ const data = await res.json()
           <div className="right-column">
             {/* Top Cards */}
             <div className="top-cards">
-              <a href='/pets' className="top-card" style={{ animationDelay: '0.1s' }}>
+              <a
+                href="/pets"
+                className="top-card"
+                style={{ animationDelay: "0.1s" }}
+              >
                 <div className="top-card-header">
                   <div className="top-card-icon">
-                    <PawPrint size={18} color='#3A5A40' />
-
+                    <PawPrint size={18} color="#3A5A40" />
                   </div>
-                  <ChevronRight size={16} color='#888' />
+                  <ChevronRight size={16} color="#888" />
                 </div>
                 <h3 className="top-card-title">Available Pets</h3>
-                <p className="top-card-desc">14 furry friends waiting for their new families and forever homes.</p>
+                <p className="top-card-desc">
+                  14 furry friends waiting for their new families and forever
+                  homes.
+                </p>
                 <div className="pet-avatars">
-                  {MOCK_PETS.slice(0,3).map((p,i) => (
-                    <img key={p.id} src={getImageUrl(p.image)} alt='' />
+                  {MOCK_PETS.slice(0, 3).map((p, i) => (
+                    <img key={p.id} src={getImageUrl(p.image)} alt="" />
                   ))}
                   <span className="pet-count">+11</span>
                 </div>
               </a>
 
-              <a href='/shop' className="top-card" style={{ animationDelay: '0.2s' }}>
+              <a
+                href="/shop"
+                className="top-card"
+                style={{ animationDelay: "0.2s" }}
+              >
                 <div className="top-card-header">
                   <div className="top-card-icon">
-                    <Package size={18} color='#3A5A40' />
+                    <Package size={18} color="#3A5A40" />
                   </div>
-                  <ChevronRight size={16} color='#888' />
+                  <ChevronRight size={16} color="#888" />
                 </div>
                 <h3 className="top-card-title">Products Listed</h3>
-                <p className="top-card-desc">Manage 142 organic treats, sustainable toys, and premium accessories.</p>
+                <p className="top-card-desc">
+                  Manage 142 organic treats, sustainable toys, and premium
+                  accessories.
+                </p>
                 <div className="product-tags">
-                  {['Food','Toys','Grooming'].map(tag => (
-                    <span key={tag} className="product-tag">{tag}</span>
+                  {["Food", "Toys", "Grooming"].map((tag) => (
+                    <span key={tag} className="product-tag">
+                      {tag}
+                    </span>
                   ))}
                 </div>
               </a>
@@ -1668,106 +1868,150 @@ const data = await res.json()
                 <div className="orders-header">
                   <div>
                     <h3 className="orders-title">Orders & Adoption Requests</h3>
-                    <p className="orders-subtitle">Real-time tracking of pending and recent activities.</p>
+                    <p className="orders-subtitle">
+                      Real-time tracking of pending and recent activities.
+                    </p>
                   </div>
                   {unreadCount > 0 && (
-                    <span className="unread-badge">{unreadCount} New {unreadCount === 1 ? 'Action' : 'Actions'}</span>
+                    <span className="unread-badge">
+                      {unreadCount} New{" "}
+                      {unreadCount === 1 ? "Action" : "Actions"}
+                    </span>
                   )}
                 </div>
 
                 <div className="orders-table-header">
-                  {['Reference','Type','Status','Date'].map(h => <span key={h}>{h}</span>)}
+                  {["Reference", "Type", "Status", "Date"].map((h) => (
+                    <span key={h}>{h}</span>
+                  ))}
                 </div>
 
                 {visibleOrders.map((order, i) => (
-                  <div 
-                    key={i} 
-                    className={`order-row ${order.read ? 'read' : 'unread'}`}
-                    onClick={() => order.isAdoption && setSelectedRequest(order)}
+                  <div
+                    key={i}
+                    className={`order-row ${order.read ? "read" : "unread"}`}
+                    onClick={() =>
+                      order.isAdoption && setSelectedRequest(order)
+                    }
                   >
                     <div className="order-main">
                       <span className="order-ref">{order.ref}</span>
                       <span className="order-type">{order.type}</span>
-                      <span className="order-status" style={{ backgroundColor: order.statusBg, color: order.statusColor }}>
+                      <span
+                        className="order-status"
+                        style={{
+                          backgroundColor: order.statusBg,
+                          color: order.statusColor,
+                        }}
+                      >
                         {order.status}
                       </span>
                       <span className="order-time">{order.time}</span>
                     </div>
-                    
-                    {order.isAdoption && order.status === 'Pending' && order.requester && (
-                      <div className="order-actions">
-                        <div className="requester-info">
-                          <img src={order.requester.photo ? getImageUrl(order.requester.photo) : DEFAULT_AVATAR} alt={order.requester.name} />
-                          <div className="requester-details">
-                            <a href={`/profile/${order.requester.id}`} className="requester-name">
-                              {order.requester.name}
-                            </a>
-                            <div className="requester-meta">
-                              <span><MapPin size={10} /> {order.requester.location}</span>
-                              <span><Calendar size={10} /> Since {order.requester.memberSince}</span>
+
+                    {order.isAdoption &&
+                      order.status === "Pending" &&
+                      order.requester && (
+                        <div className="order-actions">
+                          <div className="requester-info">
+                            <img
+                              src={
+                                order.requester.photo
+                                  ? getImageUrl(order.requester.photo)
+                                  : DEFAULT_AVATAR
+                              }
+                              alt={order.requester.name}
+                            />
+                            <div className="requester-details">
+                              <a
+                                href={`/profile/${order.requester.id}`}
+                                className="requester-name"
+                              >
+                                {order.requester.name}
+                              </a>
+                              <div className="requester-meta">
+                                <span>
+                                  <MapPin size={10} />{" "}
+                                  {order.requester.location}
+                                </span>
+                                <span>
+                                  <Calendar size={10} /> Since{" "}
+                                  {order.requester.memberSince}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: "8px",
-                              flexShrink: 0,
-                            }}
-                          >
-                            <button
-                              onClick={() => handleAccept(order.id)}
+                            <div
                               style={{
                                 display: "flex",
-                                alignItems: "center",
-                                gap: "4px",
-                                backgroundColor: "#D4EDDA",
-                                color: "#3A5A40",
-                                border: "1px solid #3A5A40",
-                                borderRadius: "8px",
-                                padding: "6px 12px",
-                                fontSize: "12px",
-                                fontWeight: "700",
-                                cursor: "pointer",
+                                gap: "8px",
+                                flexShrink: 0,
                               }}
+                            >
+                              <button
+                                onClick={() => handleAccept(order.id)}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  backgroundColor: "#D4EDDA",
+                                  color: "#3A5A40",
+                                  border: "1px solid #3A5A40",
+                                  borderRadius: "8px",
+                                  padding: "6px 12px",
+                                  fontSize: "12px",
+                                  fontWeight: "700",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <CheckCircle size={13} /> Accept
+                              </button>
+                              <button
+                                onClick={() => handleDeny(order.id)}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  backgroundColor: "#FFF0F0",
+                                  color: "#c0392b",
+                                  border: "1px solid #c0392b",
+                                  borderRadius: "8px",
+                                  padding: "6px 12px",
+                                  fontSize: "12px",
+                                  fontWeight: "700",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <XCircle size={13} /> Deny
+                              </button>
+                            </div>
+                          </div>
+                          <div className="action-buttons-row">
+                            <button
+                              onClick={() => handleAccept(order.id)}
+                              className="btn-accept"
                             >
                               <CheckCircle size={13} /> Accept
                             </button>
                             <button
                               onClick={() => handleDeny(order.id)}
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "4px",
-                                backgroundColor: "#FFF0F0",
-                                color: "#c0392b",
-                                border: "1px solid #c0392b",
-                                borderRadius: "8px",
-                                padding: "6px 12px",
-                                fontSize: "12px",
-                                fontWeight: "700",
-                                cursor: "pointer",
-                              }}
+                              className="btn-deny"
                             >
                               <XCircle size={13} /> Deny
                             </button>
                           </div>
                         </div>
-                        <div className="action-buttons-row">
-                          <button onClick={() => handleAccept(order.id)} className="btn-accept">
-                            <CheckCircle size={13} /> Accept
-                          </button>
-                          <button onClick={() => handleDeny(order.id)} className="btn-deny">
-                            <XCircle size={13} /> Deny
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                      )}
                   </div>
                 ))}
-                
+
                 {orders.length > 3 && (
-                  <p onClick={() => setShowAllOrders(p => !p)} className="view-all">
-                    {showAllOrders ? 'Show Less ↑' : `View All (${orders.length}) ↓`}
+                  <p
+                    onClick={() => setShowAllOrders((p) => !p)}
+                    className="view-all"
+                  >
+                    {showAllOrders
+                      ? "Show Less ↑"
+                      : `View All (${orders.length}) ↓`}
                   </p>
                 )}
               </div>
@@ -1780,47 +2024,71 @@ const data = await res.json()
                   <h3>Leave a Review</h3>
                   <div className="star-rating">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <span 
-                        key={i} 
-                        className={i < (hoverRating || selectedRating) ? 'filled' : ''}
-                        onMouseEnter={() => setHoverRating(i+1)}
+                      <span
+                        key={i}
+                        className={
+                          i < (hoverRating || selectedRating) ? "filled" : ""
+                        }
+                        onMouseEnter={() => setHoverRating(i + 1)}
                         onMouseLeave={() => setHoverRating(0)}
-                        onClick={() => setSelectedRating(i+1)}
-                      >★</span>
+                        onClick={() => setSelectedRating(i + 1)}
+                      >
+                        ★
+                      </span>
                     ))}
                     {selectedRating > 0 && (
                       <span className="rating-label">
-                        {['','Poor','Fair','Good','Very Good','Excellent'][selectedRating]}
+                        {
+                          [
+                            "",
+                            "Poor",
+                            "Fair",
+                            "Good",
+                            "Very Good",
+                            "Excellent",
+                          ][selectedRating]
+                        }
                       </span>
                     )}
                   </div>
-                  <textarea 
-                    value={comment} 
-                    onChange={e => setComment(e.target.value)} 
-                    placeholder='Share your experience with this shop...'
+                  <textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Share your experience with this shop..."
                     rows={3}
                     className="review-textarea"
                   />
-                  <button 
-                    onClick={handleSubmitReview} 
+                  <button
+                    onClick={handleSubmitReview}
                     disabled={!selectedRating || !comment.trim() || submitting}
                     className="btn-submit-review"
                   >
-                    <Send size={13} /> {submitting ? 'Submitting...' : submitted ? '✓ Submitted!' : 'Submit Review'}
+                    <Send size={13} />{" "}
+                    {submitting
+                      ? "Submitting..."
+                      : submitted
+                        ? "✓ Submitted!"
+                        : "Submit Review"}
                   </button>
                 </div>
 
                 <div className="glass-card reviews-list">
                   <h3>Reviews ({reviews.length})</h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    {reviews.map(r => (
-                      <TestimonialCard 
-                        key={r.id} 
-                        image={r.photo} 
-                        name={r.name} 
-                        date={r.date} 
-                        review={r.review} 
-                        rating={r.rating} 
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
+                    }}
+                  >
+                    {reviews.map((r) => (
+                      <TestimonialCard
+                        key={r.id}
+                        image={r.photo}
+                        name={r.name}
+                        date={r.date}
+                        review={r.review}
+                        rating={r.rating}
                       />
                     ))}
                   </div>
@@ -1831,16 +2099,16 @@ const data = await res.json()
         </div>
       </div>
 
-      <AdminModal 
-        modal={adminModal} 
-        shop={shop} 
-        adminReason={adminReason} 
-        setAdminReason={setAdminReason} 
-        adminDone={adminDone} 
-        onConfirm={handleAdminConfirm} 
-        onClose={closeModal} 
+      <AdminModal
+        modal={adminModal}
+        shop={shop}
+        adminReason={adminReason}
+        setAdminReason={setAdminReason}
+        adminDone={adminDone}
+        onConfirm={handleAdminConfirm}
+        onClose={closeModal}
       />
-      
+
       <AdoptionRequestModal
         request={selectedRequest}
         onClose={() => setSelectedRequest(null)}

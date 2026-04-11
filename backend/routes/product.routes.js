@@ -20,7 +20,13 @@ router.post(
   uploadProduct.array("images", 5), // Allow up to 5 images
   productController.createProduct,
 );
-router.put("/:id", auth, role("petshop"), productController.updateProduct);
+router.put(
+  "/:id",
+  auth,
+  role("petshop", "admin"),
+  uploadProduct.array("images", 5),
+  productController.updateProduct,
+);
 router.delete(
   "/:id",
   auth,

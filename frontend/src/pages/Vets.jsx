@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, MapPin, ChevronRight, ChevronDown, Star, SlidersHorizontal, Clock, ShieldCheck } from 'lucide-react'
 import '@fontsource/manrope'
-import { useUser } from '../components/UserContext'
 import { getImageUrl } from '../utils/getImageUrl'
 
 const MOCK_VETS = [

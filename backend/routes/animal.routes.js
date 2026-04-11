@@ -14,8 +14,8 @@ const {
   deleteAnimal,
   getAnimalStats,
   getPendingApproval,
-  createAdoptionRequest,      
-  getMyRequests,              
+  createAdoptionRequest,
+  getMyRequests,
 } = require("../controllers/animal.controllers");
 
 // ==================== PUBLIC ROUTES ====================
@@ -25,11 +25,32 @@ router.get("/stats", getAnimalStats);
 // Must come before /:id to avoid route matching conflict
 router.get("/my-requests", auth, getMyRequests);
 router.post("/:petId/adopt", auth, createAdoptionRequest);
-router.get("/:id", getAnimalById); 
+router.get("/:id", getAnimalById);
 // ==================== PROTECTED ROUTES ====================
-router.get("/pending-approval", auth, checkRole("veterinarian", "admin"), getPendingApproval);
-router.post("/", auth, checkRole("shelter", "veterinarian", "admin"), upload.single("image"), createAnimal);
-router.put("/:id", auth, checkRole("shelter", "veterinarian", "admin"), updateAnimal);
-router.delete("/:id", auth, checkRole("shelter", "veterinarian", "admin"), deleteAnimal);
+router.get(
+  "/pending-approval",
+  auth,
+  checkRole("veterinarian", "admin"),
+  getPendingApproval,
+);
+router.post(
+  "/",
+  auth,
+  checkRole("shelter", "veterinarian", "admin"),
+  upload.single("image"),
+  createAnimal,
+);
+router.put(
+  "/:id",
+  auth,
+  checkRole("shelter", "veterinarian", "admin"),
+  updateAnimal,
+);
+router.delete(
+  "/:id",
+  auth,
+  checkRole("shelter", "veterinarian", "admin"),
+  deleteAnimal,
+);
 
 module.exports = router;

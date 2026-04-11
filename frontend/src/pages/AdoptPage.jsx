@@ -1,35 +1,57 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, Heart, CheckCircle, ChevronRight, ChevronLeft, Home, PawPrint, MessageSquare, User, Clock, X, AlertCircle, Syringe, Scissors } from 'lucide-react';
-import '@fontsource/manrope';
-import '@fontsource/sail';
-import { useUser } from '../components/UserContext';
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  MapPin,
+  Heart,
+  CheckCircle,
+  ChevronRight,
+  ChevronLeft,
+  Home,
+  PawPrint,
+  MessageSquare,
+  User,
+  Clock,
+  X,
+  AlertCircle,
+  Syringe,
+  Scissors,
+} from "lucide-react";
+import "@fontsource/manrope";
+import "@fontsource/sail";
+import { useUser } from "../components/UserContext";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 const STEPS = [
-  { id: 1, icon: <Home size={16} />, label: 'Living Situation' },
-  { id: 2, icon: <PawPrint size={16} />, label: 'Your Pets' },
-  { id: 3, icon: <User size={16} />, label: 'About You' },
-  { id: 4, icon: <MessageSquare size={16} />, label: 'Your Message' },
+  { id: 1, icon: <Home size={16} />, label: "Living Situation" },
+  { id: 2, icon: <PawPrint size={16} />, label: "Your Pets" },
+  { id: 3, icon: <User size={16} />, label: "About You" },
+  { id: 4, icon: <MessageSquare size={16} />, label: "Your Message" },
 ];
 
 const AdoptPage = () => {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const pet = MOCK_PETS[id]
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const pet = MOCK_PETS[id];
 
-  const [step, setStep]           = useState(1)
-  const [submitted, setSubmitted] = useState(false)
-  const [existingReq, setExistingReq] = useState(null)
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+  const [step, setStep] = useState(1);
+  const [submitted, setSubmitted] = useState(false);
+  const [existingReq, setExistingReq] = useState(null);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const [form, setForm] = useState({
-    housing: '', hasGarden: '', hasPets: '', petDetails: '',
-    experience: '', name: '', phone: '', message: '',
-  })
+    housing: "",
+    hasGarden: "",
+    hasPets: "",
+    petDetails: "",
+    experience: "",
+    name: "",
+    phone: "",
+    message: "",
+  });
 
-  const set = (key, val) => setForm(prev => ({ ...prev, [key]: val }))
+  const set = (key, val) => setForm((prev) => ({ ...prev, [key]: val }));
 
   useEffect(() => {
     const fetchPet = async () => {
@@ -37,20 +59,20 @@ const AdoptPage = () => {
         setLoading(true);
         const response = await fetch(`${API_URL}/animals/${id}`);
         const data = await response.json();
-        
+
         if (data.success) {
           setPet(data.data);
         } else {
-          setError(data.message || 'Pet not found');
+          setError(data.message || "Pet not found");
         }
       } catch (err) {
-        console.error('Error fetching pet:', err);
-        setError('Failed to load pet details');
+        console.error("Error fetching pet:", err);
+        setError("Failed to load pet details");
       } finally {
         setLoading(false);
       }
     };
-    
+
     fetchPet();
   }, [id]);
 
@@ -61,70 +83,80 @@ const AdoptPage = () => {
       try {
         const response = await fetch(`${API_URL}/animals/my-requests`, {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
         });
         const data = await response.json();
         if (data.success) {
-          const pending = data.data.find(req => req.pet._id === id && req.status === 'pending');
+          const pending = data.data.find(
+            (req) => req.pet._id === id && req.status === "pending",
+          );
           if (pending) {
             setExistingReq(pending);
           }
         }
       } catch (err) {
-        console.error('Error fetching requests:', err);
+        console.error("Error fetching requests:", err);
       }
     };
-    
+
     if (user && id) {
       fetchExistingRequest();
     }
   }, [user, id]);
 
   const canNext = () => {
-    if (step === 1) return !!form.housing && !!form.hasGarden
-    if (step === 2) return !!form.hasPets
-    if (step === 3) return !!form.name && form.phone.length === 10 && !!form.experience
-    if (step === 4) return form.message.trim().length > 10
-    return true
-  }
+    if (step === 1) return !!form.housing && !!form.hasGarden;
+    if (step === 2) return !!form.hasPets;
+    if (step === 3)
+      return !!form.name && form.phone.length === 10 && !!form.experience;
+    if (step === 4) return form.message.trim().length > 10;
+    return true;
+  };
 
   const handleSubmit = () => {
-    saveRequest(pet.id, pet.name, pet.shop.name)
-    setSubmitted(true)
-  }
+    saveRequest(pet.id, pet.name, pet.shop.name);
+    setSubmitted(true);
+  };
 
   const handleCancel = () => {
-    cancelRequest(pet.id)
-    setExistingReq(null)
-    setShowCancelConfirm(false)
-  }
+    cancelRequest(pet.id);
+    setExistingReq(null);
+    setShowCancelConfirm(false);
+  };
 
-  if (!pet) return (
-    <div className="adopt-page not-found">
-      <p>Pet not found.</p>
-    </div>
-  )
+  if (!pet)
+    return (
+      <div className="adopt-page not-found">
+        <p>Pet not found.</p>
+      </div>
+    );
 
-  if (submitted) return (
-    <div className="adopt-page success-page">
-      <div className="success-content">
-        <div className="success-icon">🐾</div>
-        <h2>Request Sent!</h2>
-        <p>
-          Your adoption request for <strong>{pet.name}</strong> has been submitted to <strong>{pet.shop.name}</strong>. They'll review your application and get back to you soon.
-        </p>
-        <div className="success-buttons">
-          <button onClick={() => navigate('/pets')} className="btn-secondary">
-            Browse More Pets
-          </button>
-          <button onClick={() => navigate(`/petshop/${pet.shop.id}`)} className="btn-primary">
-            Visit {pet.shop.name}
-          </button>
+  if (submitted)
+    return (
+      <div className="adopt-page success-page">
+        <div className="success-content">
+          <div className="success-icon">🐾</div>
+          <h2>Request Sent!</h2>
+          <p>
+            Your adoption request for <strong>{pet.name}</strong> has been
+            submitted to <strong>{pet.shop.name}</strong>. They'll review your
+            application and get back to you soon.
+          </p>
+          <div className="success-buttons">
+            <button onClick={() => navigate("/pets")} className="btn-secondary">
+              Browse More Pets
+            </button>
+            <button
+              onClick={() => navigate(`/petshop/${pet.shop.id}`)}
+              className="btn-primary"
+            >
+              Visit {pet.shop.name}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
 
   return (
     <div className="adopt-page">
@@ -1038,7 +1070,7 @@ const AdoptPage = () => {
       `}</style>
 
       <div className="adopt-container">
-        <button onClick={() => navigate('/pets')} className="back-button">
+        <button onClick={() => navigate("/pets")} className="back-button">
           <ArrowLeft size={15} /> Back to Pets
         </button>
 
@@ -1051,7 +1083,9 @@ const AdoptPage = () => {
                 <div className="pet-image-overlay" />
                 <div className="pet-image-content">
                   <h2 className="pet-name">{pet.name}</h2>
-                  <p className="pet-meta">{formatAge(pet.ageWeeks)} • {pet.breed}</p>
+                  <p className="pet-meta">
+                    {formatAge(pet.ageWeeks)} • {pet.breed}
+                  </p>
                 </div>
               </div>
               <div className="pet-details">
@@ -1059,15 +1093,19 @@ const AdoptPage = () => {
                   <span className="pet-location">
                     <MapPin size={12} /> {pet.location}
                   </span>
-                  <span className={`pet-gender ${pet.gender === 'Male' ? 'male' : 'female'}`}>
+                  <span
+                    className={`pet-gender ${pet.gender === "Male" ? "male" : "female"}`}
+                  >
                     {pet.gender}
                   </span>
                 </div>
                 <p className="pet-bio">{pet.bio}</p>
                 <p className="traits-label">Traits</p>
                 <div className="traits-container">
-                  {pet.traits.map(t => (
-                    <span key={t} className="trait-tag">{t}</span>
+                  {pet.traits.map((t) => (
+                    <span key={t} className="trait-tag">
+                      {t}
+                    </span>
                   ))}
                 </div>
                 <div className="shop-info">
@@ -1084,17 +1122,30 @@ const AdoptPage = () => {
               /* PENDING REQUEST STATE */
               <div>
                 {showCancelConfirm && (
-                  <div className="modal-overlay" onClick={() => setShowCancelConfirm(false)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()}>
+                  <div
+                    className="modal-overlay"
+                    onClick={() => setShowCancelConfirm(false)}
+                  >
+                    <div
+                      className="modal-content"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <h3 className="modal-title">Cancel your request?</h3>
                       <p className="modal-text">
-                        This will withdraw your adoption request for <strong>{pet.name}</strong>. You can reapply anytime.
+                        This will withdraw your adoption request for{" "}
+                        <strong>{pet.name}</strong>. You can reapply anytime.
                       </p>
                       <div className="modal-actions">
-                        <button onClick={() => setShowCancelConfirm(false)} className="btn-keep">
+                        <button
+                          onClick={() => setShowCancelConfirm(false)}
+                          className="btn-keep"
+                        >
                           Keep Request
                         </button>
-                        <button onClick={handleCancel} className="btn-confirm-cancel">
+                        <button
+                          onClick={handleCancel}
+                          className="btn-confirm-cancel"
+                        >
                           Yes, Cancel It
                         </button>
                       </div>
@@ -1105,31 +1156,45 @@ const AdoptPage = () => {
                 <div className="pending-card">
                   <div className="pending-header">
                     <div className="pending-icon">
-                      <Clock size={22} color='#D4830A' />
+                      <Clock size={22} color="#D4830A" />
                     </div>
                     <div>
                       <h3 className="pending-title">Request Pending Review</h3>
                       <p className="pending-date">
-                        Submitted {new Date(existingReq.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        Submitted{" "}
+                        {new Date(existingReq.submittedAt).toLocaleDateString(
+                          "en-GB",
+                          { day: "numeric", month: "short", year: "numeric" },
+                        )}
                       </p>
                     </div>
                   </div>
 
                   <p className="pending-text">
-                    You've already submitted an adoption request for <strong>{pet.name}</strong>. The shop <strong className="shop">{existingReq.shopName}</strong> is reviewing your application — you'll hear back soon.
+                    You've already submitted an adoption request for{" "}
+                    <strong>{pet.name}</strong>. The shop{" "}
+                    <strong className="shop">{existingReq.shopName}</strong> is
+                    reviewing your application — you'll hear back soon.
                   </p>
 
                   <div className="pending-info">
                     <p>
-                      ℹ️ Only one pending request per pet is allowed. You can cancel this request and reapply if needed.
+                      ℹ️ Only one pending request per pet is allowed. You can
+                      cancel this request and reapply if needed.
                     </p>
                   </div>
 
                   <div className="pending-actions">
-                    <button onClick={() => navigate('/pets')} className="btn-browse">
+                    <button
+                      onClick={() => navigate("/pets")}
+                      className="btn-browse"
+                    >
                       Browse More Pets
                     </button>
-                    <button onClick={() => setShowCancelConfirm(true)} className="btn-cancel">
+                    <button
+                      onClick={() => setShowCancelConfirm(true)}
+                      className="btn-cancel"
+                    >
                       <X size={14} /> Cancel Request
                     </button>
                   </div>
@@ -1139,20 +1204,28 @@ const AdoptPage = () => {
               /* MULTI-STEP FORM */
               <>
                 <div className="step-indicator">
-                  <p className="step-label">Adoption Application · Step {step} of {STEPS.length}</p>
+                  <p className="step-label">
+                    Adoption Application · Step {step} of {STEPS.length}
+                  </p>
                   <div className="steps-row">
                     {STEPS.map((s, i) => (
                       <React.Fragment key={s.id}>
                         <div className="step-item">
-                          <div className={`step-circle ${step > s.id ? 'completed' : step === s.id ? 'active' : 'pending'}`}>
+                          <div
+                            className={`step-circle ${step > s.id ? "completed" : step === s.id ? "active" : "pending"}`}
+                          >
                             {step > s.id ? <CheckCircle size={16} /> : s.icon}
                           </div>
-                          <span className={`step-title ${step >= s.id ? 'completed' : 'pending'}`}>
+                          <span
+                            className={`step-title ${step >= s.id ? "completed" : "pending"}`}
+                          >
                             {s.label}
                           </span>
                         </div>
                         {i < STEPS.length - 1 && (
-                          <div className={`step-connector ${step > s.id ? 'completed' : 'pending'}`} />
+                          <div
+                            className={`step-connector ${step > s.id ? "completed" : "pending"}`}
+                          />
                         )}
                       </React.Fragment>
                     ))}
@@ -1163,31 +1236,35 @@ const AdoptPage = () => {
                   {step === 1 && (
                     <div>
                       <h3 className="form-title">Your Living Situation</h3>
-                      <p className="form-subtitle">Help us understand your home environment.</p>
-                      
+                      <p className="form-subtitle">
+                        Help us understand your home environment.
+                      </p>
+
                       <div className="form-group">
                         <label className="field-label">Type of housing</label>
                         <div className="options-row">
-                          {['House', 'Apartment', 'Villa', 'Other'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.housing === h ? 'selected' : ''}`}
-                              onClick={() => set('housing', h)}
+                          {["House", "Apartment", "Villa", "Other"].map((h) => (
+                            <button
+                              key={h}
+                              className={`option-btn ${form.housing === h ? "selected" : ""}`}
+                              onClick={() => set("housing", h)}
                             >
                               {h}
                             </button>
                           ))}
                         </div>
                       </div>
-                      
+
                       <div className="form-group">
-                        <label className="field-label">Do you have a garden or outdoor space?</label>
+                        <label className="field-label">
+                          Do you have a garden or outdoor space?
+                        </label>
                         <div className="options-row">
-                          {['Yes', 'No'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.hasGarden === h ? 'selected' : ''}`}
-                              onClick={() => set('hasGarden', h)}
+                          {["Yes", "No"].map((h) => (
+                            <button
+                              key={h}
+                              className={`option-btn ${form.hasGarden === h ? "selected" : ""}`}
+                              onClick={() => set("hasGarden", h)}
                             >
                               {h}
                             </button>
@@ -1200,31 +1277,37 @@ const AdoptPage = () => {
                   {step === 2 && (
                     <div>
                       <h3 className="form-title">Other Pets at Home</h3>
-                      <p className="form-subtitle">Helps us ensure {pet.name} will feel comfortable.</p>
-                      
+                      <p className="form-subtitle">
+                        Helps us ensure {pet.name} will feel comfortable.
+                      </p>
+
                       <div className="form-group">
-                        <label className="field-label">Do you currently have pets?</label>
+                        <label className="field-label">
+                          Do you currently have pets?
+                        </label>
                         <div className="options-row">
-                          {['Yes', 'No'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.hasPets === h ? 'selected' : ''}`}
-                              onClick={() => set('hasPets', h)}
+                          {["Yes", "No"].map((h) => (
+                            <button
+                              key={h}
+                              className={`option-btn ${form.hasPets === h ? "selected" : ""}`}
+                              onClick={() => set("hasPets", h)}
                             >
                               {h}
                             </button>
                           ))}
                         </div>
                       </div>
-                      
-                      {form.hasPets === 'Yes' && (
+
+                      {form.hasPets === "Yes" && (
                         <div className="form-group">
-                          <label className="field-label">Tell us about them</label>
-                          <textarea 
-                            value={form.petDetails} 
-                            onChange={e => set('petDetails', e.target.value)} 
-                            placeholder='e.g. "I have a 3yr Labrador and a tabby cat."' 
-                            rows={3} 
+                          <label className="field-label">
+                            Tell us about them
+                          </label>
+                          <textarea
+                            value={form.petDetails}
+                            onChange={(e) => set("petDetails", e.target.value)}
+                            placeholder='e.g. "I have a 3yr Labrador and a tabby cat."'
+                            rows={3}
                             className="form-textarea"
                           />
                         </div>
@@ -1235,15 +1318,17 @@ const AdoptPage = () => {
                   {step === 3 && (
                     <div>
                       <h3 className="form-title">About You</h3>
-                      <p className="form-subtitle">Basic contact information and experience level.</p>
-                      
+                      <p className="form-subtitle">
+                        Basic contact information and experience level.
+                      </p>
+
                       <div className="form-row">
                         <div className="form-group">
                           <label className="field-label">Full Name</label>
-                          <input 
-                            value={form.name} 
-                            onChange={e => set('name', e.target.value)} 
-                            placeholder='Your name' 
+                          <input
+                            value={form.name}
+                            onChange={(e) => set("name", e.target.value)}
+                            placeholder="Your name"
                             className="form-input"
                           />
                         </div>
@@ -1251,30 +1336,41 @@ const AdoptPage = () => {
                           <label className="field-label">Phone Number</label>
                           <input
                             value={form.phone}
-                            onChange={e => set('phone', e.target.value.replace(/\\D/g, '').slice(0, 10))}
-                            placeholder='0xxxxxxxxx' 
-                            maxLength={10} 
-                            inputMode='numeric'
-                            className={`form-input ${form.phone.length > 0 && form.phone.length < 10 ? 'error' : ''}`}
+                            onChange={(e) =>
+                              set(
+                                "phone",
+                                e.target.value.replace(/\\D/g, "").slice(0, 10),
+                              )
+                            }
+                            placeholder="0xxxxxxxxx"
+                            maxLength={10}
+                            inputMode="numeric"
+                            className={`form-input ${form.phone.length > 0 && form.phone.length < 10 ? "error" : ""}`}
                           />
                           {form.phone.length > 0 && form.phone.length < 10 && (
-                            <p className="field-hint">{form.phone.length}/10 digits</p>
+                            <p className="field-hint">
+                              {form.phone.length}/10 digits
+                            </p>
                           )}
                         </div>
                       </div>
-                      
+
                       <div className="form-group">
-                        <label className="field-label">Experience with pets</label>
+                        <label className="field-label">
+                          Experience with pets
+                        </label>
                         <div className="options-row">
-                          {['None', 'Some experience', 'Very experienced'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.experience === h ? 'selected' : ''}`}
-                              onClick={() => set('experience', h)}
-                            >
-                              {h}
-                            </button>
-                          ))}
+                          {["None", "Some experience", "Very experienced"].map(
+                            (h) => (
+                              <button
+                                key={h}
+                                className={`option-btn ${form.experience === h ? "selected" : ""}`}
+                                onClick={() => set("experience", h)}
+                              >
+                                {h}
+                              </button>
+                            ),
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1283,18 +1379,25 @@ const AdoptPage = () => {
                   {step === 4 && (
                     <div>
                       <h3 className="form-title">Your Message</h3>
-                      <p className="form-subtitle">Tell {pet.shop.name} why {pet.name} would be a great fit.</p>
-                      
+                      <p className="form-subtitle">
+                        Tell {pet.shop.name} why {pet.name} would be a great
+                        fit.
+                      </p>
+
                       <div className="form-group">
-                        <label className="field-label">Personal message to the shop</label>
-                        <textarea 
-                          value={form.message} 
-                          onChange={e => set('message', e.target.value)} 
-                          placeholder={`Tell us about your daily routine, why you want to adopt ${pet.name}...`} 
-                          rows={6} 
+                        <label className="field-label">
+                          Personal message to the shop
+                        </label>
+                        <textarea
+                          value={form.message}
+                          onChange={(e) => set("message", e.target.value)}
+                          placeholder={`Tell us about your daily routine, why you want to adopt ${pet.name}...`}
+                          rows={6}
                           className="form-textarea"
                         />
-                        <p className={`char-count ${form.message.trim().length < 10 ? 'error' : 'valid'}`}>
+                        <p
+                          className={`char-count ${form.message.trim().length < 10 ? "error" : "valid"}`}
+                        >
                           {form.message.trim().length}/10 characters minimum
                         </p>
                       </div>
@@ -1303,22 +1406,27 @@ const AdoptPage = () => {
 
                   <div className="form-nav">
                     {step > 1 ? (
-                      <button onClick={() => setStep(s => s - 1)} className="btn-back">
+                      <button
+                        onClick={() => setStep((s) => s - 1)}
+                        className="btn-back"
+                      >
                         <ChevronLeft size={15} /> Back
                       </button>
-                    ) : <div />}
-                    
+                    ) : (
+                      <div />
+                    )}
+
                     {step < 4 ? (
-                      <button 
-                        onClick={() => setStep(s => s + 1)} 
+                      <button
+                        onClick={() => setStep((s) => s + 1)}
                         disabled={!canNext()}
                         className="btn-continue"
                       >
                         Continue <ChevronRight size={15} />
                       </button>
                     ) : (
-                      <button 
-                        onClick={handleSubmit} 
+                      <button
+                        onClick={handleSubmit}
                         disabled={!canNext()}
                         className="btn-submit"
                       >

@@ -61,11 +61,9 @@ exports.register = async (req, res) => {
     if (mappedRole === "petshop" && !shopName) {
       return res.status(400).json({
         success: false,
-        message:
-          "Shop name is required for pet shops",
+        message: "Shop name is required for pet shops",
       });
     }
-
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const photos = req.files?.map((f) => f.path) || [];
@@ -190,6 +188,7 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         verified: user.verified,
+        verificationStatus: user.verificationStatus ?? null,
       },
     });
   } catch (error) {
@@ -342,9 +341,100 @@ exports.getVerificationStatus = async (req, res) => {
   }
 };
 
+exports.forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
+
+    if (!user || (!user.password && user.googleId)) {
+      return res.json({
+        success: true,
+        message:
+          "If account exists with this email, a reset link has been sent",
+      });
+    }
+
+    const resetToken = jwt.sign(
+      { id: user._id, purpose: "reset" },
+      process.env.JWT_SECRET,
+      { expiresIn: "30m" },
+    );
+
+    // Pass full URL as token, and specify type
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+    await sendEmail(email, resetUrl, "reset-password", user.name);
+
+    res.json({ success: true, message: "Password reset email sent" });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    res
+      .status(500)
+      .json({ success: false, message: "Could not send reset email" });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    if (!password || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters",
+      });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.purpose !== "reset") {
+      return res.status(400).json({ success: false, message: "Invalid token" });
+    }
+
+    const user = await User.findById(decoded.id);
+    if (!user.password && user.googleId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "This account uses social login" });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    await user.save();
+
+    res.json({ success: true, message: "Password updated successfully" });
+  } catch (error) {
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError"
+    ) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired token" });
+    }
+    console.error("Reset password error:", error);
+    res
+      .status(500)
+      .json({ success: false, message: "Could not reset password" });
+  }
+};
+
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    let user;
+    const { role, id } = req.user;
+
+    if (role === "petshop") {
+      user = await PetShop.findById(id).select("-password");
+    } else if (role === "veterinarian") {
+      user = await Veterinarian.findById(id).select("-password");
+    } else {
+      user = await User.findById(id).select("-password");
+    }
+
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+
     res.json({
       success: true,
       user: {
@@ -355,6 +445,7 @@ exports.getMe = async (req, res) => {
         role: user.role,
         image: user.image,
         verified: user.verified,
+        verificationStatus: user.verificationStatus ?? null,
       },
     });
   } catch (error) {
