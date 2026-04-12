@@ -1,45 +1,69 @@
-import React, { useState, useEffect } from 'react'
-import Hero from '../components/Hero'
-import '@fontsource/sail'
-import '@fontsource/inter'
-import Button from '../components/Button'
-import TestimonialCard from '../components/TestimonialCard'
-import Post from '../components/Post'
-import { fadeIn } from '../utils/animations'
-import { Link } from 'react-router-dom'
-import { getImageUrl } from '../utils/getImageUrl'
+import React, { useState, useEffect } from "react";
+import Hero from "../components/Hero";
+import "@fontsource/sail";
+import "@fontsource/inter";
+import Button from "../components/Button";
+import TestimonialCard from "../components/TestimonialCard";
+import Post from "../components/Post";
+import { fadeIn } from "../utils/animations";
+import { Link } from "react-router-dom";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const testimonials = [
-  { image: "/dog1.jpg", name: "Luna", date: "Adopted Dec 2024", review: "Finding Luna through Pawlink was the best decision we ever made.", rating: 5 },
-  { image: "/dog2.jpg", name: "Max", date: "Adopted Jan 2025", review: "Max changed our lives.", rating: 4 },
-  { image: "/dog3.jpg", name: "Bella", date: "Adopted Feb 2025", review: "Bella is the sweetest dog ever.", rating: 5 },
-  { image: "/dog4.jpg", name: "Rocky", date: "Adopted March 2025", review: "Rocky completed our family.", rating: 5 },
+  {
+    image: "/dog1.jpg",
+    name: "Luna",
+    date: "Adopted Dec 2024",
+    review: "Finding Luna through Pawlink was the best decision we ever made.",
+    rating: 5,
+  },
+  {
+    image: "/dog2.jpg",
+    name: "Max",
+    date: "Adopted Jan 2025",
+    review: "Max changed our lives.",
+    rating: 4,
+  },
+  {
+    image: "/dog3.jpg",
+    name: "Bella",
+    date: "Adopted Feb 2025",
+    review: "Bella is the sweetest dog ever.",
+    rating: 5,
+  },
+  {
+    image: "/dog4.jpg",
+    name: "Rocky",
+    date: "Adopted March 2025",
+    review: "Rocky completed our family.",
+    rating: 5,
+  },
 ];
 
 const HomePage = () => {
-  const [products, setProducts] = useState([])
-  const [animals, setAnimals] = useState([])
-  const [vets, setVets] = useState([])
+  const [products, setProducts] = useState([]);
+  const [animals, setAnimals] = useState([]);
+  const [vets, setVets] = useState([]);
 
   useEffect(() => {
     // Fetch products
     fetch("http://localhost:3000/api/products?limit=8")
-      .then(res => res.json())
-      .then(data => setProducts(data.data || []))
-      .catch(err => console.error(err))
+      .then((res) => res.json())
+      .then((data) => setProducts(data.data || []))
+      .catch((err) => console.error(err));
 
     // Fetch animals/pets (limit 3)
     fetch("http://localhost:3000/api/animals?limit=3")
-      .then(res => res.json())
-      .then(data => setAnimals(data.data || []))
-      .catch(err => console.error(err))
+      .then((res) => res.json())
+      .then((data) => setAnimals(data.data || []))
+      .catch((err) => console.error(err));
 
     // Fetch veterinarians (limit 3)
     fetch("http://localhost:3000/api/veterinarians?limit=3")
-      .then(res => res.json())
-      .then(data => setVets(data.data || []))
-      .catch(err => console.error(err))
-  }, [])
+      .then((res) => res.json())
+      .then((data) => setVets(data.data || []))
+      .catch((err) => console.error(err));
+  }, []);
 
   return (
     <div className="homepage">
@@ -664,25 +688,45 @@ const HomePage = () => {
       {/* Hero Section */}
       <div className="hero-section fade-in" style={{ ...fadeIn(0) }}>
         <div className="hero-content">
-          <Hero header={'Pawlink'} headerFont={'sail'} paragraphFont={'inter'} paragraph={'more than pets, they are family'} />
+          <Hero
+            header={"Pawlink"}
+            headerFont={"sail"}
+            paragraphFont={"inter"}
+            paragraph={"more than pets, they are family"}
+          />
           <div className="hero-buttons">
-            <Link to='/pets'><Button text={"Adopt a Friend →"} color={"#3A5A40"} textColor={'#DAD7CD'} /> </Link>
-           <Link to='/shop'><Button text={"Shop Essentials →"} color={'#DAD7CD'} textColor={'#3A5A40'} /> </Link> 
+            <Link to="/pets">
+              <Button
+                text={"Adopt a Friend →"}
+                color={"#3A5A40"}
+                textColor={"#DAD7CD"}
+              />{" "}
+            </Link>
+            <Link to="/shop">
+              <Button
+                text={"Shop Essentials →"}
+                color={"#DAD7CD"}
+                textColor={"#3A5A40"}
+              />{" "}
+            </Link>
           </div>
         </div>
         <div className="hero-image-container">
-          <img src='/SideHero.jpg' alt='hero' className="hero-image" />
+          <img src="/SideHero.jpg" alt="hero" className="hero-image" />
         </div>
       </div>
 
       {/* Social Proof */}
       <div className="social-proof fade-in" style={{ ...fadeIn(0.15) }}>
-        <img src='/animals.png' alt='animals' />
+        <img src="/animals.png" alt="animals" />
         <p>Join 2,400+ happy families</p>
       </div>
 
       {/* Testimonial Cards */}
-      <div className="testimonials-container hide-scrollbar fade-in" style={{ ...fadeIn(0.25) }}>
+      <div
+        className="testimonials-container hide-scrollbar fade-in"
+        style={{ ...fadeIn(0.25) }}
+      >
         {testimonials.map((item, index) => (
           <div key={index} className="testimonial-item">
             <TestimonialCard {...item} />
@@ -696,12 +740,30 @@ const HomePage = () => {
         <div className="mission-content">
           <div className="mission-text">
             <p className="mission-title">Where Every Paw Finds a Home</p>
-            <p className="mission-paragraph">At Pawlink, we believe every pet deserves a loving home and every family deserves the joy of a furry companion. Our mission goes beyond simple adoption-we create lasting bonds between pets and people.</p>
-            <p className="mission-paragraph">With over 15 years of experience, our dedicated team provides comprehensive support throughout your pet parenting journey. From the first meeting to lifelong care, we're here for you and your new family member.</p>
-            <p className="mission-paragraph" style={{ margin: 0 }}>We also offer premium pet supplies and services to ensure your companion receives the best care possible. Because at Pawlink, pets aren't just animals-they're family.</p>
+            <p className="mission-paragraph">
+              At Pawlink, we believe every pet deserves a loving home and every
+              family deserves the joy of a furry companion. Our mission goes
+              beyond simple adoption-we create lasting bonds between pets and
+              people.
+            </p>
+            <p className="mission-paragraph">
+              With over 15 years of experience, our dedicated team provides
+              comprehensive support throughout your pet parenting journey. From
+              the first meeting to lifelong care, we're here for you and your
+              new family member.
+            </p>
+            <p className="mission-paragraph" style={{ margin: 0 }}>
+              We also offer premium pet supplies and services to ensure your
+              companion receives the best care possible. Because at Pawlink,
+              pets aren't just animals-they're family.
+            </p>
           </div>
           <div className="mission-image-container">
-            <img src='/ourMission.jpg' alt='Our mission' className="mission-image" />
+            <img
+              src="/ourMission.jpg"
+              alt="Our mission"
+              className="mission-image"
+            />
           </div>
         </div>
       </div>
@@ -710,27 +772,43 @@ const HomePage = () => {
       <div className="pets-section fade-in" style={{ ...fadeIn(0.45) }}>
         <div className="section-header">
           <h2 className="section-title">Pets Waiting for Homes</h2>
-          <Link to="/pets" className="section-link">View All Pets →</Link>
+          <Link to="/pets" className="section-link">
+            View All Pets →
+          </Link>
         </div>
         <div className="posts-grid">
           {animals.map((animal) => (
-            <Link key={animal._id} to={`/animal/${animal._id}`} className="post-card">
+            <Link
+              key={animal._id}
+              to={`/adopt/${animal._id}`}
+              className="post-card"
+            >
               <div className="post-image-wrapper">
-                <img 
-                  src={getImageUrl(animal.images?.[0]) || '/default-avatar.jpg'} 
-                  alt={animal.name} 
-                  className="post-image" 
+                <img
+                  src={getImageUrl(animal.image) || "/default-avatar.jpg"}
+                  alt={animal.name}
+                  className="post-image"
                 />
                 <span className="post-badge">{animal.species}</span>
               </div>
               <div className="post-content">
                 <h3 className="post-title">{animal.name}</h3>
-                <p className="post-meta">{animal.breed || animal.species} • {animal.age} years</p>
+                <p className="post-meta">
+                  {animal.breed || animal.species} • {animal.age} years
+                </p>
               </div>
             </Link>
           ))}
           {animals.length === 0 && (
-            <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#888' }}>No pets available at the moment.</p>
+            <p
+              style={{
+                gridColumn: "1 / -1",
+                textAlign: "center",
+                color: "#888",
+              }}
+            >
+              No pets available at the moment.
+            </p>
           )}
         </div>
       </div>
@@ -739,27 +817,43 @@ const HomePage = () => {
       <div className="vets-section fade-in" style={{ ...fadeIn(0.55) }}>
         <div className="section-header">
           <h2 className="section-title">Expert Veterinarians</h2>
-          <Link to="/vets" className="section-link">View All Vets →</Link>
+          <Link to="/vets" className="section-link">
+            View All Vets →
+          </Link>
         </div>
         <div className="posts-grid">
           {vets.map((vet) => (
             <Link key={vet._id} to={`/vet/${vet._id}`} className="vet-card">
               <div className="vet-image-wrapper">
-                <img 
-                  src={getImageUrl(vet.image) || '/vet-default.jpg'} 
-                  alt={vet.name} 
-                  className="vet-image" 
+                <img
+                  src={getImageUrl(vet.image) || "/vet-default.jpg"}
+                  alt={vet.name}
+                  className="vet-image"
                 />
               </div>
               <div className="vet-content">
-                <h3 className="vet-name">Dr. {vet.firstName} {vet.lastName}</h3>
-                <p className="vet-specialty">{vet.specialty || 'General Practice'}</p>
-                <p className="vet-location">{vet.location || 'Location not specified'}</p>
+                <h3 className="vet-name">
+                  Dr. {vet.firstName} {vet.lastName}
+                </h3>
+                <p className="vet-specialty">
+                  {vet.specialty || "General Practice"}
+                </p>
+                <p className="vet-location">
+                  {vet.location || "Location not specified"}
+                </p>
               </div>
             </Link>
           ))}
           {vets.length === 0 && (
-            <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#888' }}>No veterinarians available at the moment.</p>
+            <p
+              style={{
+                gridColumn: "1 / -1",
+                textAlign: "center",
+                color: "#888",
+              }}
+            >
+              No veterinarians available at the moment.
+            </p>
           )}
         </div>
       </div>
@@ -767,18 +861,28 @@ const HomePage = () => {
       {/* Essential Pet Supplies Header */}
       <div className="products-header fade-in" style={{ ...fadeIn(0.6) }}>
         <h1 className="products-title">Essential Pet Supplies</h1>
-        <a href='/shop' className="products-link">View All Products →</a>
+        <a href="/shop" className="products-link">
+          View All Products →
+        </a>
       </div>
 
       {/* Products Grid (8 items) */}
       <div className="products-grid fade-in" style={{ ...fadeIn(0.65) }}>
         {products.slice(0, 8).map((item) => (
-          <Link key={item._id} to={`/product/${item._id}`} className="post-card">
-            <Post {...item} image={getImageUrl(item.images?.[0])} />
+          <Link
+            key={item._id}
+            to={`/product/${item._id}`}
+            className="post-card"
+          >
+            <Post {...item} image={item.image || item.images?.[0]} />
           </Link>
         ))}
         {products.length === 0 && (
-          <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#888' }}>No products available.</p>
+          <p
+            style={{ gridColumn: "1 / -1", textAlign: "center", color: "#888" }}
+          >
+            No products available.
+          </p>
         )}
       </div>
 
@@ -787,9 +891,10 @@ const HomePage = () => {
         <div className="family-bg" />
         <div className="family-content">
           <h2 className="family-title">
-            Ready to Welcome a<br />New Family Member?
+            Ready to Welcome a<br />
+            New Family Member?
           </h2>
-          <a href='/adopt' className="family-cta">
+          <a href="/pets" className="family-cta">
             <span>Start Your Journey</span>
             <span className="family-cta-arrow">→</span>
           </a>
@@ -799,7 +904,7 @@ const HomePage = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default HomePage
+export default HomePage;

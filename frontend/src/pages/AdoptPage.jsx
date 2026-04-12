@@ -20,6 +20,7 @@ import {
 import "@fontsource/manrope";
 import "@fontsource/sail";
 import { useUser } from "../components/UserContext";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
@@ -30,15 +31,27 @@ const STEPS = [
   { id: 4, icon: <MessageSquare size={16} />, label: "Your Message" },
 ];
 
+const formatAge = (weeks) => {
+  if (!weeks || isNaN(weeks) || weeks <= 0) return "Unknown";
+  if (weeks < 4) return `${Math.round(weeks * 7)}d`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
+  const yrs = weeks / 52;
+  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+};
+
 const AdoptPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const pet = MOCK_PETS[id];
+  const { user } = useUser();
 
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [existingReq, setExistingReq] = useState(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [pet, setPet] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [petImageIndex, setPetImageIndex] = useState(0);
 
   const [form, setForm] = useState({
     housing: "",
@@ -114,16 +127,61 @@ const AdoptPage = () => {
     return true;
   };
 
+  const saveRequest = async (petId) => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${API_URL}/animals/${petId}/adopt`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          homeType: form.housing,
+          contactPhone: form.phone,
+          address: form.housing,
+          message: form.message,
+          reason: form.petDetails,
+          experience: form.experience,
+          hasOtherPets: form.hasPets === "yes",
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to submit request");
+      }
+      setExistingReq(data.data);
+      return data.data;
+    } catch (err) {
+      console.error("Adoption request failed:", err);
+      return null;
+    }
+  };
+
   const handleSubmit = () => {
-    saveRequest(pet.id, pet.name, pet.shop.name);
+    if (!pet?._id) return;
+    saveRequest(pet._id);
     setSubmitted(true);
   };
 
   const handleCancel = () => {
-    cancelRequest(pet.id);
     setExistingReq(null);
     setShowCancelConfirm(false);
   };
+
+  if (loading)
+    return (
+      <div className="adopt-page loading-state">
+        <p>Loading pet details…</p>
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className="adopt-page error-state">
+        <p>{error}</p>
+      </div>
+    );
 
   if (!pet)
     return (
@@ -140,18 +198,15 @@ const AdoptPage = () => {
           <h2>Request Sent!</h2>
           <p>
             Your adoption request for <strong>{pet.name}</strong> has been
-            submitted to <strong>{pet.shop.name}</strong>. They'll review your
-            application and get back to you soon.
+            submitted to <strong>{pet.shop?.name || "the shop"}</strong>.
+            They'll review your application and get back to you soon.
           </p>
           <div className="success-buttons">
             <button onClick={() => navigate("/pets")} className="btn-secondary">
               Browse More Pets
             </button>
-            <button
-              onClick={() => navigate(`/petshop/${pet.shop.id}`)}
-              className="btn-primary"
-            >
-              Visit {pet.shop.name}
+            <button onClick={() => navigate(`/pets/`)} className="btn-primary">
+              Visit Pet Page
             </button>
           </div>
         </div>
@@ -238,17 +293,48 @@ const AdoptPage = () => {
           height: 100%;
           object-fit: cover;
         }
-        
-        .pet-image-overlay {
+
+        .pet-image-nav {
           position: absolute;
-          inset: 0;
-          background: linear-gradient(to top, rgba(20,35,20,0.7) 0%, transparent 55%);
+          top: 50%;
+          left: 0;
+          right: 0;
+          display: flex;
+          justify-content: space-between;
+          transform: translateY(-50%);
+          padding: 0 12px;
+          pointer-events: none;
         }
-        
-        .pet-image-content {
+
+        .pet-image-nav button {
+          pointer-events: auto;
+          border: none;
+          background: rgba(255,255,255,0.9);
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+        }
+
+        .pet-image-nav button:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
+
+        .pet-image-counter {
           position: absolute;
-          bottom: 14px;
-          left: 16px;
+          bottom: 12px;
+          right: 14px;
+          background: rgba(0,0,0,0.55);
+          color: white;
+          font-size: 12px;
+          padding: 6px 10px;
+          border-radius: 999px;
+        }
         }
         
         .pet-name {
@@ -1079,7 +1165,65 @@ const AdoptPage = () => {
           <div className="pet-sidebar">
             <div className="pet-card">
               <div className="pet-image-container">
-                <img src={pet.image} alt={pet.name} className="pet-image" />
+                <img
+                  src={
+                    getImageUrl(
+                      [
+                        ...(Array.isArray(pet.images) ? pet.images : []),
+                        pet.image,
+                      ]
+                        .flat()
+                        .filter(Boolean)[petImageIndex],
+                    ) || "/default-avatar.jpg"
+                  }
+                  alt={pet.name}
+                  className="pet-image"
+                />
+                {(pet.images?.length || 0) + (pet.image ? 1 : 0) > 1 && (
+                  <div className="pet-image-nav">
+                    <button
+                      type="button"
+                      disabled={petImageIndex === 0}
+                      onClick={() =>
+                        setPetImageIndex((i) => Math.max(i - 1, 0))
+                      }
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        petImageIndex >=
+                        (pet.images?.length || 0) + (pet.image ? 1 : 0) - 1
+                      }
+                      onClick={() =>
+                        setPetImageIndex((i) =>
+                          Math.min(
+                            i + 1,
+                            (pet.images?.length || 0) + (pet.image ? 1 : 0) - 1,
+                          ),
+                        )
+                      }
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                )}
+                {(pet.images?.length || 0) + (pet.image ? 1 : 0) > 1 && (
+                  <div className="pet-image-counter">
+                    {petImageIndex + 1} /{" "}
+                    {
+                      [
+                        ...new Set(
+                          [
+                            ...(Array.isArray(pet.images) ? pet.images : []),
+                            pet.image,
+                          ].filter(Boolean),
+                        ),
+                      ].length
+                    }
+                  </div>
+                )}
                 <div className="pet-image-overlay" />
                 <div className="pet-image-content">
                   <h2 className="pet-name">{pet.name}</h2>
@@ -1102,15 +1246,21 @@ const AdoptPage = () => {
                 <p className="pet-bio">{pet.bio}</p>
                 <p className="traits-label">Traits</p>
                 <div className="traits-container">
-                  {pet.traits.map((t) => (
-                    <span key={t} className="trait-tag">
-                      {t}
-                    </span>
-                  ))}
+                  {pet.traits?.length > 0 ? (
+                    pet.traits.map((t) => (
+                      <span key={t} className="trait-tag">
+                        {t}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="trait-tag muted">No traits available</span>
+                  )}
                 </div>
                 <div className="shop-info">
                   <p className="shop-label">Listed by</p>
-                  <p className="shop-name">{pet.shop.name}</p>
+                  <p className="shop-name">
+                    {pet.shop?.name || "Unknown shop"}
+                  </p>
                 </div>
               </div>
             </div>
@@ -1380,8 +1530,8 @@ const AdoptPage = () => {
                     <div>
                       <h3 className="form-title">Your Message</h3>
                       <p className="form-subtitle">
-                        Tell {pet.shop.name} why {pet.name} would be a great
-                        fit.
+                        Tell {pet.shop?.name || "the shop"} why {pet.name} would
+                        be a great fit.
                       </p>
 
                       <div className="form-group">

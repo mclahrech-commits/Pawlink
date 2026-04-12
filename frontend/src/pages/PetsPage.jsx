@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Search, Heart, MapPin, ChevronRight, ChevronDown, X, SlidersHorizontal, Clock, AlertCircle } from 'lucide-react';
 import '@fontsource/manrope';
 import { useUser } from '../components/UserContext';
+import { getImageUrl } from '../utils/getImageUrl';
 
 const API_URL = 'http://localhost:3000/api';
 
@@ -193,7 +194,7 @@ const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
   return (
     <div onClick={() => navigate(`/adopt/${pet._id}`)} className="pet-card">
       <div className="pet-card-image-container">
-        <img src={pet.image} alt={pet.name} className="pet-card-image" />
+        <img src={getImageUrl(pet.image) || '/default-avatar.jpg'} alt={pet.name} className="pet-card-image" />
         <div className="pet-card-gradient" />
         <button onClick={e => { e.stopPropagation(); onWishlist(pet._id) }} className="pet-card-wishlist-btn">
           <Heart size={16} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />

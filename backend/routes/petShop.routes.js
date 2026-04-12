@@ -3,11 +3,13 @@ const router = express.Router();
 const petShopController = require("../controllers/petShop.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
+const reviewRoutes = require("./review.routes");
 const createUploader = require("../middlewares/upload.middleware");
 const uploadShop = createUploader("users");
 
 router.get("/", petShopController.getAllPetShops);
 router.get("/:id", petShopController.getPetShopById);
+router.use("/:id/reviews", reviewRoutes);
 router.put(
   "/:id",
   auth,

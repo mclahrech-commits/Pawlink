@@ -79,7 +79,7 @@ const BookAppointment = () => {
     const token = localStorage.getItem('token')
     
     try {
-      const res = await fetch(`http://localhost:3000/api/veterinarians/${vetId}/book`, {
+      const res = await fetch(`http://localhost:3000/api/veterinarians/${vetId}/appointments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

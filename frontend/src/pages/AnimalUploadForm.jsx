@@ -14,7 +14,7 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
-  User,
+  MapPin,
 } from "lucide-react";
 import "@fontsource/manrope";
 import "@fontsource/sail";
@@ -34,6 +34,7 @@ const HEALTH_STATUS_OPTIONS = [
 ];
 
 const MAX_IMAGES = 5;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const VerificationModal = ({ onClose }) => {
   return (
@@ -62,27 +63,30 @@ const AnimalUploadForm = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
+  // ✅ FIXED: Added location to initial state (required by backend)
   const [form, setForm] = useState({
     name: "",
     species: "",
     breed: "",
     gender: "",
     age: "",
+    location: "",
     healthStatus: "unknown",
     healthNotes: "",
     description: "",
   });
 
-  const [images, setImages] = useState([]); // Array of { file, preview }
+  const [images, setImages] = useState([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
 
-  // Get user from context (adjust based on your UserContext)
+  // ✅ FIXED: Get user and check verification status
   const user = JSON.parse(localStorage.getItem("user")) || {};
-  const isVerified = user?.isVerified || false;
+  const isVerified =
+    user?.verificationStatus === "approved" || user?.verified === true;
 
   const set = (k, v) => {
     setForm((p) => ({ ...p, [k]: v }));
@@ -91,6 +95,16 @@ const AnimalUploadForm = () => {
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
+
+    // ✅ FIXED: Check file size before adding (5MB limit)
+    const oversizedFiles = files.filter((file) => file.size > MAX_FILE_SIZE);
+    if (oversizedFiles.length > 0) {
+      setErrors((p) => ({
+        ...p,
+        images: `Image too large. Max size is 5MB. ${oversizedFiles.map((f) => f.name).join(", ")}`,
+      }));
+      return;
+    }
 
     if (files.length + images.length > MAX_IMAGES) {
       setErrors((p) => ({
@@ -133,6 +147,7 @@ const AnimalUploadForm = () => {
     if (!form.species) e.species = "Species is required";
     if (!form.gender) e.gender = "Gender is required";
     if (!form.age || Number(form.age) < 0) e.age = "Valid age required";
+    if (!form.location?.trim()) e.location = "Location is required";
     if (!form.description.trim() || form.description.length < 10)
       e.description = "Description must be at least 10 characters";
     if (images.length === 0) e.images = "At least one photo is required";
@@ -156,7 +171,7 @@ const AnimalUploadForm = () => {
       const formData = new FormData();
       formData.append("name", form.name);
       formData.append("species", form.species);
-      formData.append("breed", form.breed || "");
+      formData.append("breed", form.breed?.trim() || "Mixed/Unknown"); // Backend expects "Male"/"Female"
       formData.append(
         "gender",
         form.gender === "male"
@@ -164,21 +179,19 @@ const AnimalUploadForm = () => {
           : form.gender === "female"
             ? "Female"
             : "Male",
-      ); // Backend expects "Male"/"Female"
-      formData.append("ageWeeks", Math.round(Number(form.age) * 52)); // Convert years to weeks for backend
+      );
+      // Convert years to weeks
+      formData.append("ageWeeks", Math.round(Number(form.age) * 52));
+      formData.append("location", form.location); // ✅ Now properly included
       formData.append("healthInfo", form.healthNotes || "");
       formData.append("description", form.description);
-      formData.append("location", form.location || "Alger"); // Backend requires location
-
-      // Backend expects single 'image' field, not multiple
-      // Send only the first image or modify backend to accept multiple
-      if (images.length > 0) {
-        formData.append("image", images[0].file); // Send first image only
-      }
-
-      // Add default values for required fields
       formData.append("vaccinated", "false");
       formData.append("neutered", "false");
+
+      // Backend expects single 'image' field
+      if (images.length > 0) {
+        formData.append("image", images[0].file);
+      }
 
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Please login first");
@@ -187,14 +200,26 @@ const AnimalUploadForm = () => {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
-          // Don't set Content-Type - browser sets it for FormData
         },
         body: formData,
       });
 
+      // Better error handling to see exactly what's wrong
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Failed to create listing");
+        const errorData = await response.json();
+        console.error("Backend validation error:", errorData);
+
+        // Check if it's a validation error with specific field
+        if (errorData.message?.includes("required fields")) {
+          throw new Error(
+            `Missing fields. Required: name, species, gender, age, location, description, and image. ` +
+              `You provided: name=${form.name}, species=${form.species}, gender=${form.gender}, ` +
+              `age=${form.age}, location=${form.location}, hasImage=${images.length > 0}`,
+          );
+        }
+        throw new Error(
+          errorData.message || `Upload failed: ${response.status}`,
+        );
       }
 
       images.forEach((img) => URL.revokeObjectURL(img.preview));
@@ -231,6 +256,7 @@ const AnimalUploadForm = () => {
 
   return (
     <div className="upload-page">
+      {/* ... keep all your existing styles ... */}
       <style>{`
         .upload-page {
           min-height: 100vh;
@@ -392,7 +418,6 @@ const AnimalUploadForm = () => {
           gap: 4px;
         }
         
-        /* Multiple Images Gallery */
         .images-section {
           display: flex;
           flex-direction: column;
@@ -584,7 +609,6 @@ const AnimalUploadForm = () => {
           color: #aaa;
         }
         
-        /* Option Buttons */
         .options-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -665,7 +689,6 @@ const AnimalUploadForm = () => {
           color: #2d3a2e;
         }
         
-        /* Health Status */
         .health-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
@@ -706,7 +729,6 @@ const AnimalUploadForm = () => {
           flex-shrink: 0;
         }
         
-        /* Submit Section */
         .submit-section {
           margin-top: 8px;
         }
@@ -767,7 +789,6 @@ const AnimalUploadForm = () => {
           to { transform: rotate(360deg); }
         }
         
-        /* Success State */
         .success-content {
           text-align: center;
           max-width: 440px;
@@ -812,7 +833,6 @@ const AnimalUploadForm = () => {
           background-color: #2d4431;
         }
         
-        /* Verification Modal */
         .modal-overlay {
           position: fixed;
           inset: 0;
@@ -868,7 +888,6 @@ const AnimalUploadForm = () => {
           justify-content: center;
         }
         
-        /* Responsive */
         @media (max-width: 768px) {
           .upload-page {
             padding-top: 80px;
@@ -953,7 +972,8 @@ const AnimalUploadForm = () => {
                 </div>
                 <p className="upload-text">Click to upload photos</p>
                 <p className="upload-hint">
-                  Clear photos help adoption • Max {MAX_IMAGES} images
+                  Clear photos help adoption • Max {MAX_IMAGES} images • Max 5MB
+                  each
                 </p>
               </div>
             </div>
@@ -1136,6 +1156,26 @@ const AnimalUploadForm = () => {
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* ✅ ADDED: Location field (required by backend) */}
+            <div className="form-group">
+              <label className="field-label">Location</label>
+              <div className="input-with-icon">
+                <MapPin size={13} className="icon-left" />
+                <input
+                  type="text"
+                  value={form.location}
+                  onChange={(e) => set("location", e.target.value)}
+                  placeholder="e.g., Algiers"
+                  className={`form-input ${errors.location ? "error" : ""}`}
+                />
+              </div>
+              {errors.location && (
+                <p className="error-text">
+                  <AlertCircle size={11} /> {errors.location}
+                </p>
+              )}
             </div>
           </div>
         </div>
