@@ -43,9 +43,9 @@ const productSchema = new mongoose.Schema(
       enum: ["Dog", "Cat", "Bird", "Rabbit", "Other"],
       default: [],
     },
-    image: {
-      type: String,
-      default: "",
+    images: {
+      type: [String],
+      default: [],
     },
     rating: {
       type: Number,
@@ -65,7 +65,18 @@ const productSchema = new mongoose.Schema(
       default: 0,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
+
+productSchema.virtual("image").get(function () {
+  if (this.images && this.images.length > 0) {
+    return this.images[0];
+  }
+  return this._doc.image || "";
+});
 
 module.exports = mongoose.model("Product", productSchema);
