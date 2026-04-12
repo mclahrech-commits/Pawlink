@@ -192,37 +192,208 @@ const AdoptPage = () => {
 
   if (submitted)
     return (
-      <div className="adopt-page success-page">
-        <div className="success-content">
-          <div className="success-icon">🐾</div>
-          <h2>Request Sent!</h2>
-          <p>
-            Your adoption request for <strong>{pet.name}</strong> has been
-            submitted to <strong>{pet.shop?.name || "the shop"}</strong>.
-            They'll review your application and get back to you soon.
+      <div style={{
+        marginTop:"-70px",
+        minHeight: '100vh',
+        backgroundColor: '#F5F2EC',
+        fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+        padding: '40px 20px',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: '110px'
+      }}>
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '56px 48px',
+          border: '1px solid #E0DDD6',
+          boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
+          textAlign: 'center',
+          maxWidth: '520px',
+          width: '100%',
+          position: 'relative',
+          overflow: 'hidden',
+          animation: 'fadeUp 0.6s ease'
+        }}>
+          {/* Top gradient line */}
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '4px',
+            background: 'linear-gradient(90deg, #3A5A40, #588157, #3A5A40)',
+            backgroundSize: '200% 100%',
+            animation: 'shimmer 2s infinite'
+          }} />
+          
+          {/* Icon */}
+          <div style={{
+            fontSize: '72px',
+            marginBottom: '24px',
+            display: 'block',
+            animation: 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+            filter: 'drop-shadow(0 4px 12px rgba(58,90,64,0.2))'
+          }}>
+            🐾
+          </div>
+          
+          {/* Title */}
+          <h2 style={{
+            margin: '0 0 16px',
+            fontSize: '2rem',
+            fontWeight: 800,
+            color: '#2d3a2e',
+            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+            animation: 'slideUp 0.5s ease 0.2s both'
+          }}>
+            Request Sent!
+          </h2>
+          
+          {/* Description */}
+          <p style={{
+            margin: '0 0 32px',
+            fontSize: '16px',
+            color: '#5a6a5c',
+            lineHeight: 1.7,
+            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+            animation: 'slideUp 0.5s ease 0.3s both'
+          }}>
+            Your adoption request for <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.name}</strong> has been submitted to <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.shop?.name || "the shop"}</strong>. They'll review your application and get back to you soon.
           </p>
-          <div className="success-buttons">
-            <button onClick={() => navigate("/pets")} className="btn-secondary">
+          
+          {/* Buttons */}
+          <div style={{
+            display: 'flex',
+            gap: '16px',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            animation: 'slideUp 0.5s ease 0.4s both'
+          }}>
+            <button 
+              onClick={() => navigate("/pets")}
+              style={{
+                padding: '14px 32px',
+                borderRadius: '14px',
+                border: '2px solid #E0DDD6',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#F5F2EC',
+                color: '#3A5A40',
+                textDecoration: 'none',
+                position: 'relative',
+                overflow: 'hidden',
+                transform: 'translateY(0)',
+                boxShadow: 'none'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.backgroundColor = '#E8E5DF';
+                e.target.style.borderColor = '#3A5A40';
+                e.target.style.transform = 'translateY(-3px)';
+                e.target.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.backgroundColor = '#F5F2EC';
+                e.target.style.borderColor = '#E0DDD6';
+                e.target.style.transform = 'translateY(0)';
+                e.target.style.boxShadow = 'none';
+              }}
+              onMouseDown={(e) => {
+                e.target.style.transform = 'translateY(-1px)';
+              }}
+              onMouseUp={(e) => {
+                e.target.style.transform = 'translateY(-3px)';
+              }}
+            >
               Browse More Pets
             </button>
-            <button onClick={() => navigate(`/pets/`)} className="btn-primary">
+            
+            <button 
+              onClick={() => navigate(`/pets/${pet._id}`)}
+              style={{
+                padding: '14px 32px',
+                borderRadius: '14px',
+                border: 'none',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#3A5A40',
+                color: 'white',
+                textDecoration: 'none',
+                position: 'relative',
+                overflow: 'hidden',
+                transform: 'translateY(0)',
+                boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.backgroundColor = '#2d4431';
+                e.target.style.transform = 'translateY(-3px)';
+                e.target.style.boxShadow = '0 8px 24px rgba(58,90,64,0.4)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.backgroundColor = '#3A5A40';
+                e.target.style.transform = 'translateY(0)';
+                e.target.style.boxShadow = '0 4px 16px rgba(58,90,64,0.3)';
+              }}
+              onMouseDown={(e) => {
+                e.target.style.transform = 'translateY(-1px)';
+              }}
+              onMouseUp={(e) => {
+                e.target.style.transform = 'translateY(-3px)';
+              }}
+            >
               Visit Pet Page
             </button>
           </div>
         </div>
+        
+        {/* Inject keyframes */}
+        <style>{`
+          @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+          }
+          @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.3) translateY(-30px); }
+            50% { transform: scale(1.05) translateY(0); }
+            70% { transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+          }
+          @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
       </div>
     );
 
   return (
-    <div className="adopt-page">
+    <div className="adopt-page" style={{marginTop:"-70px"}}>
       <style>{`
+      
         .adopt-page {
           min-height: 100vh;
           background-color: #F5F2EC;
           font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
           padding: 40px clamp(16px, 4vw, 48px);
           box-sizing: border-box;
-          margin-top: -70px;
           padding-top: 110px;
         }
         
@@ -233,6 +404,11 @@ const AdoptPage = () => {
           justify-content: center;
           margin-top: 0;
           padding-top: 40px;
+          min-height: calc(100vh - 110px);
+        }
+
+        .adopt-page.success-page {
+          flex-direction: column;
         }
         
         .adopt-container {
@@ -335,6 +511,26 @@ const AdoptPage = () => {
           padding: 6px 10px;
           border-radius: 999px;
         }
+        
+        .pet-image-overlay {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(135deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 100%);
+          pointer-events: none;
+        }
+
+        .pet-image-content {
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          padding: 24px 18px;
+          background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+          color: white;
+          z-index: 10;
         }
         
         .pet-name {
@@ -397,6 +593,76 @@ const AdoptPage = () => {
           line-height: 1.7;
         }
         
+        .modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0,0,0,0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+        }
+
+        .modal-content {
+          background: white;
+          border-radius: 16px;
+          padding: 32px;
+          max-width: 420px;
+          box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+          margin: 0 0 12px;
+          font-size: 1.1rem;
+          font-weight: 700;
+          color: #2d3a2e;
+        }
+
+        .modal-text {
+          margin: 0 0 24px;
+          font-size: 14px;
+          color: #5a6a5c;
+          line-height: 1.6;
+        }
+
+        .modal-actions {
+          display: flex;
+          gap: 12px;
+        }
+
+        .btn-keep,
+        .btn-confirm-cancel {
+          flex: 1;
+          padding: 12px 16px;
+          border: none;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .btn-keep {
+          background: #E0DDD6;
+          color: #888;
+        }
+
+        .btn-keep:hover {
+          background: #d4d0c8;
+        }
+
+        .btn-confirm-cancel {
+          background: #e74c3c;
+          color: white;
+        }
+
+        .btn-confirm-cancel:hover {
+          background: #c0392b;
+        }
+        
         .traits-label {
           margin: 0 0 8px;
           font-size: 11px;
@@ -446,7 +712,17 @@ const AdoptPage = () => {
         .form-section {
           animation: fadeUp 0.4s ease forwards;
           animation-delay: 0.1s;
-          opacity: 0;
+        }
+
+        @keyframes fadeUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
         
         /* Step Indicator */
@@ -563,6 +839,262 @@ const AdoptPage = () => {
           margin: 0 0 24px;
           font-size: 13px;
           color: #888;
+        }
+
+        .form-group {
+          margin-bottom: 20px;
+        }
+
+        .success-content {
+          background-color: white;
+          border-radius: 20px;
+          padding: 48px 40px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 16px rgba(58,90,64,0.07);
+          text-align: center;
+          max-width: 520px;
+          animation: fadeUp 0.5s ease forwards;
+        }
+
+        .success-icon {
+          font-size: 64px;
+          margin-bottom: 24px;
+          display: block;
+          animation: slideDown 0.6s ease;
+        }
+
+        @keyframes slideDown {
+          from {
+            opacity: 0;
+            transform: translateY(-20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+               /* Success Page Styles */
+        .success-content {
+          background-color: white;
+          border-radius: 24px;
+          padding: 56px 48px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08);
+          text-align: center;
+          max-width: 520px;
+          width: 100%;
+          animation: fadeUp 0.6s ease forwards;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .success-content::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 4px;
+          background: linear-gradient(90deg, #3A5A40, #588157, #3A5A40);
+          background-size: 200% 100%;
+          animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
+        }
+
+        .success-icon {
+          font-size: 72px;
+          margin-bottom: 24px;
+          display: block;
+          animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+          filter: drop-shadow(0 4px 12px rgba(58,90,64,0.2));
+        }
+
+        @keyframes bounceIn {
+          0% {
+            opacity: 0;
+            transform: scale(0.3) translateY(-30px);
+          }
+          50% {
+            transform: scale(1.05) translateY(0);
+          }
+          70% {
+            transform: scale(0.9);
+          }
+          100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        .success-content h2 {
+          margin: 0 0 16px;
+          font-size: 2rem;
+          font-weight: 800;
+          color: #2d3a2e;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          animation: slideUp 0.5s ease 0.2s both;
+        }
+
+        .success-content p {
+          margin: 0 0 32px;
+          font-size: 16px;
+          color: #5a6a5c;
+          line-height: 1.7;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          animation: slideUp 0.5s ease 0.3s both;
+        }
+
+        .success-content strong {
+          color: #3A5A40;
+          font-weight: 700;
+        }
+
+        @keyframes slideUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .success-buttons {
+          display: flex;
+          gap: 16px;
+          justify-content: center;
+          flex-wrap: wrap;
+          animation: slideUp 0.5s ease 0.4s both;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+          padding: 14px 32px;
+          border-radius: 14px;
+          border: none;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          text-decoration: none;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .btn-primary {
+          background-color: #3A5A40;
+          color: white;
+          box-shadow: 0 4px 16px rgba(58,90,64,0.3);
+        }
+
+        .btn-primary:hover {
+          background-color: #2d4431;
+          transform: translateY(-3px);
+          box-shadow: 0 8px 24px rgba(58,90,64,0.4);
+        }
+
+        .btn-primary:active {
+          transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+          background-color: #F5F2EC;
+          color: #3A5A40;
+          border: 2px solid #E0DDD6;
+        }
+
+        .btn-secondary:hover {
+          background-color: #E8E5DF;
+          border-color: #3A5A40;
+          transform: translateY(-3px);
+          box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+
+        .btn-secondary:active {
+          transform: translateY(-1px);
+        }
+
+        /* Checkmark animation alternative */
+        .success-checkmark {
+          width: 80px;
+          height: 80px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #3A5A40, #588157);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 24px;
+          box-shadow: 0 8px 24px rgba(58,90,64,0.3);
+          animation: scaleIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .success-checkmark svg {
+          width: 40px;
+          height: 40px;
+          color: white;
+          stroke-width: 3;
+        }
+
+        @keyframes scaleIn {
+          0% { transform: scale(0); opacity: 0; }
+          50% { transform: scale(1.1); }
+          100% { transform: scale(1); opacity: 1; }
+        }
+
+        @media (max-width: 600px) {
+          .success-content {
+            padding: 40px 24px;
+            margin: 20px;
+          }
+          
+          .success-content h2 {
+            font-size: 1.6rem;
+          }
+          
+          .success-buttons {
+            flex-direction: column;
+            width: 100%;
+          }
+          
+          .btn-primary,
+          .btn-secondary {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+
+        .btn-primary {
+          background-color: #3A5A40;
+          color: white;
+        }
+
+        .btn-primary:hover {
+          background-color: #2d4431;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(58,90,64,0.2);
+        }
+
+        .btn-secondary {
+          background-color: #E0DDD6;
+          color: #3A5A40;
+          border: 1.5px solid #D4D0C8;
+        }
+
+        .btn-secondary:hover {
+          background-color: #D4D0C8;
+          border-color: #C8C4BC;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         }
 
         * { box-sizing: border-box; }
@@ -787,6 +1319,48 @@ const AdoptPage = () => {
         
         .pending-text .shop {
           color: #3A5A40;
+        }
+        
+        .pending-actions {
+          display: flex;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+
+        .btn-browse,
+        .btn-cancel {
+          padding: 12px 20px;
+          border-radius: 10px;
+          border: none;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .btn-browse {
+          background: #3A5A40;
+          color: white;
+          flex: 1;
+          justify-content: center;
+        }
+
+        .btn-browse:hover {
+          background: #2d4431;
+        }
+
+        .btn-cancel {
+          background: transparent;
+          color: #e74c3c;
+          border: 1.5px solid #e74c3c;
+        }
+
+        .btn-cancel:hover {
+          background: rgba(231,76,60,0.08);
         }
         
         .pending-info {
@@ -1487,7 +2061,7 @@ const AdoptPage = () => {
                             onChange={(e) =>
                               set(
                                 "phone",
-                                e.target.value.replace(/\\D/g, "").slice(0, 10),
+                                e.target.value.replace(/[^0-9]/g, "").slice(0, 10),
                               )
                             }
                             placeholder="0xxxxxxxxx"

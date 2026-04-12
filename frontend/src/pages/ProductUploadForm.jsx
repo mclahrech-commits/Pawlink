@@ -21,6 +21,8 @@ import '@fontsource/manrope'
 import '@fontsource/sail'
 import { getImageUrl } from '../utils/getImageUrl' // Import the utility
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
 const CATEGORIES = [
   'Food', 
   'Toys', 
@@ -142,7 +144,7 @@ const ProductUploadForm = () => {
         formData.append('images', img.file)
       })
 
-      const response = await fetch('/api/products', {
+      const response = await fetch(`${API_URL}/products`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -158,9 +160,7 @@ const ProductUploadForm = () => {
       images.forEach(img => URL.revokeObjectURL(img.preview))
       
       setSuccess(true)
-      setTimeout(() => {
-        navigate('/shop')
-      }, 2000)
+      
       
     } catch (err) {
       setErrors(p => ({ ...p, submit: err.message }))
@@ -176,17 +176,108 @@ const ProductUploadForm = () => {
     return getImageUrl(img.preview) || img.preview
   }
 
-  if (success) {
+ if (success) {
     return (
-      <div className="upload-page success">
-        <div className="success-content">
-          <div className="success-icon">🎉</div>
-          <h2>Product Created!</h2>
-          <p>Your product has been successfully uploaded with {images.length} images.</p>
-          <button onClick={() => navigate('/shop')} className="btn-primary">
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: '#F5F2EC',
+        fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+        padding: '40px 20px',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: '110px'
+      }}>
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '56px 48px',
+          border: '1px solid #E0DDD6',
+          boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
+          textAlign: 'center',
+          maxWidth: '440px',
+          width: '100%',
+          animation: 'fadeUp 0.6s ease'
+        }}>
+          <div style={{
+            fontSize: '60px',
+            marginBottom: '16px',
+            animation: 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+            filter: 'drop-shadow(0 4px 12px rgba(58,90,64,0.2))'
+          }}>
+            🎉
+          </div>
+          
+          <h2 style={{
+            margin: '0 0 10px',
+            fontSize: '1.8rem',
+            fontWeight: 800,
+            color: '#2d3a2e',
+            fontFamily: "'Sail', serif",
+            fontStyle: 'italic',
+            animation: 'slideUp 0.5s ease 0.2s both'
+          }}>
+            Product Created!
+          </h2>
+          
+          <p style={{
+            margin: '0 0 24px',
+            fontSize: '14px',
+            color: '#5a6a5c',
+            lineHeight: 1.7,
+            animation: 'slideUp 0.5s ease 0.3s both'
+          }}>
+            Your product has been successfully uploaded with {images.length} images.
+          </p>
+          
+          <button 
+            onClick={() => navigate('/shop')}
+            style={{
+              padding: '12px 32px',
+              borderRadius: '100px',
+              border: 'none',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+              transition: 'all 0.2s',
+              backgroundColor: '#3A5A40',
+              color: 'white',
+              animation: 'slideUp 0.5s ease 0.4s both',
+              transform: 'translateY(0)',
+              boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.backgroundColor = '#2d4431';
+              e.target.style.transform = 'translateY(-2px)';
+              e.target.style.boxShadow = '0 8px 24px rgba(58,90,64,0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.backgroundColor = '#3A5A40';
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = '0 4px 16px rgba(58,90,64,0.3)';
+            }}
+          >
             View Products
           </button>
         </div>
+        
+        <style>{`
+          @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.3); }
+            50% { transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+          }
+          @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
       </div>
     )
   }
@@ -994,7 +1085,7 @@ const ProductUploadForm = () => {
               }}>
                 <span style={{ color: '#3A5A40', fontWeight: 600 }}>Final Price</span>
                 <span style={{ color: '#3A5A40', fontWeight: 800, fontSize: '16px' }}>
-                  {fmt(Number(form.price) * (1 - Number(form.discount) / 100))}
+                  {(Number(form.price) * (1 - Number(form.discount) / 100).toFixed(2))}
                 </span>
               </div>
             )}
