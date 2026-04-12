@@ -1,203 +1,285 @@
 // ProductUploadForm.jsx
-import React, { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  Upload,
-  X,
-  Package,
-  Tag,
-  DollarSign,
-  Percent,
-  Box,
+import React, { useState, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { 
+  ArrowLeft, 
+  Upload, 
+  X, 
+  Package, 
+  Tag, 
+  DollarSign, 
+  Percent, 
+  Box, 
   PawPrint,
   CheckCircle,
   AlertCircle,
   Image as ImageIcon,
   ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import "@fontsource/manrope";
-import "@fontsource/sail";
-import { getImageUrl } from "../utils/getImageUrl"; // Import the utility
+  ChevronRight
+} from 'lucide-react'
+import '@fontsource/manrope'
+import '@fontsource/sail'
+import { getImageUrl } from '../utils/getImageUrl' // Import the utility
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 const CATEGORIES = [
-  "Food",
-  "Toys",
-  "Essentials",
-  "Accessories",
-  "Health",
-  "Grooming",
-];
+  'Food', 
+  'Toys', 
+  'Essentials', 
+  'Accessories', 
+  'Health', 
+  'Grooming'
+]
 
-const SPECIES_OPTIONS = ["Dog", "Cat", "Bird", "Rabbit", "Other"];
+const SPECIES_OPTIONS = [
+  'Dog', 
+  'Cat', 
+  'Bird', 
+  'Rabbit', 
+  'Other'
+]
 
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 5
 
 const ProductUploadForm = () => {
-  const navigate = useNavigate();
-  const fileInputRef = useRef(null);
-
+  const navigate = useNavigate()
+  const fileInputRef = useRef(null)
+  
   const [form, setForm] = useState({
-    name: "",
-    description: "",
-    price: "",
-    discount: "",
-    category: "",
+    name: '',
+    description: '',
+    price: '',
+    discount: '',
+    category: '',
     species: [],
-    quantity: "",
-  });
-
-  const [images, setImages] = useState([]); // Array of { file, preview }
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+    quantity: '',
+  })
+  
+  const [images, setImages] = useState([]) // Array of { file, preview }
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [errors, setErrors] = useState({})
+  const [loading, setLoading] = useState(false)
+  const [success, setSuccess] = useState(false)
 
   const set = (k, v) => {
-    setForm((p) => ({ ...p, [k]: v }));
-    if (errors[k]) setErrors((p) => ({ ...p, [k]: null }));
-  };
+    setForm(p => ({ ...p, [k]: v }))
+    if (errors[k]) setErrors(p => ({ ...p, [k]: null }))
+  }
 
   const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
-
+    const files = Array.from(e.target.files)
+    
     if (files.length + images.length > MAX_IMAGES) {
-      setErrors((p) => ({
-        ...p,
-        images: `Maximum ${MAX_IMAGES} images allowed`,
-      }));
-      return;
+      setErrors(p => ({ ...p, images: `Maximum ${MAX_IMAGES} images allowed` }))
+      return
     }
 
-    const newImages = files.map((file) => ({
+    const newImages = files.map(file => ({
       file,
-      preview: URL.createObjectURL(file), // This creates blob: URLs which getImageUrl handles
-    }));
+      preview: URL.createObjectURL(file) // This creates blob: URLs which getImageUrl handles
+    }))
 
-    setImages((prev) => [...prev, ...newImages]);
-    setErrors((p) => ({ ...p, images: null }));
-
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
+    setImages(prev => [...prev, ...newImages])
+    setErrors(p => ({ ...p, images: null }))
+    
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
 
   const removeImage = (index) => {
-    setImages((prev) => {
-      const newImages = prev.filter((_, i) => i !== index);
-      URL.revokeObjectURL(prev[index].preview);
-      return newImages;
-    });
+    setImages(prev => {
+      const newImages = prev.filter((_, i) => i !== index)
+      URL.revokeObjectURL(prev[index].preview)
+      return newImages
+    })
     if (currentImageIndex >= images.length - 1) {
-      setCurrentImageIndex(Math.max(0, images.length - 2));
+      setCurrentImageIndex(Math.max(0, images.length - 2))
     }
-  };
+  }
 
   const toggleSpecies = (species) => {
-    setForm((p) => ({
+    setForm(p => ({
       ...p,
       species: p.species.includes(species)
-        ? p.species.filter((s) => s !== species)
-        : [...p.species, species],
-    }));
-    if (errors.species) setErrors((p) => ({ ...p, species: null }));
-  };
+        ? p.species.filter(s => s !== species)
+        : [...p.species, species]
+    }))
+    if (errors.species) setErrors(p => ({ ...p, species: null }))
+  }
 
   const validate = () => {
-    const e = {};
-    if (!form.name.trim() || form.name.length < 3)
-      e.name = "Name must be at least 3 characters";
-    if (!form.description.trim() || form.description.length < 10)
-      e.description = "Description must be at least 10 characters";
-    if (!form.price || Number(form.price) <= 0)
-      e.price = "Valid price required";
-    if (!form.category) e.category = "Category required";
-    if (form.species.length === 0) e.species = "Select at least one species";
-    if (!form.quantity || Number(form.quantity) < 0)
-      e.quantity = "Valid quantity required";
-    if (images.length === 0) e.images = "At least one product image required";
-
-    if (
-      form.discount &&
-      (Number(form.discount) < 0 || Number(form.discount) > 100)
-    ) {
-      e.discount = "Discount must be between 0-100";
+    const e = {}
+    if (!form.name.trim() || form.name.length < 3) e.name = 'Name must be at least 3 characters'
+    if (!form.description.trim() || form.description.length < 10) e.description = 'Description must be at least 10 characters'
+    if (!form.price || Number(form.price) <= 0) e.price = 'Valid price required'
+    if (!form.category) e.category = 'Category required'
+    if (form.species.length === 0) e.species = 'Select at least one species'
+    if (!form.quantity || Number(form.quantity) < 0) e.quantity = 'Valid quantity required'
+    if (images.length === 0) e.images = 'At least one product image required'
+    
+    if (form.discount && (Number(form.discount) < 0 || Number(form.discount) > 100)) {
+      e.discount = 'Discount must be between 0-100'
     }
-
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
+    
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
 
   const handleSubmit = async () => {
-    if (!validate()) return;
-
-    setLoading(true);
-    setErrors((p) => ({ ...p, submit: null }));
-
+    if (!validate()) return
+    
+    setLoading(true)
+    
     try {
-      const formData = new FormData();
-      formData.append("name", form.name);
-      formData.append("description", form.description);
-      formData.append("price", Number(form.price));
-      formData.append("discount", Number(form.discount) || 0);
-      formData.append("category", form.category);
-      formData.append("species", JSON.stringify(form.species));
-      formData.append("quantity", Number(form.quantity));
-
-      // Backend expects multiple files with field name 'images'
+      const formData = new FormData()
+      formData.append('name', form.name)
+      formData.append('description', form.description)
+      formData.append('price', Number(form.price))
+      formData.append('discount', Number(form.discount) || 0)
+      formData.append('category', form.category)
+      formData.append('species', JSON.stringify(form.species))
+      formData.append('quantity', Number(form.quantity))
+      
       images.forEach((img) => {
-        formData.append("images", img.file);
-      });
+        formData.append('images', img.file)
+      })
 
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("Authentication required");
-
-      const response = await fetch("http://localhost:3000/api/products", {
-        method: "POST",
+      const response = await fetch(`${API_URL}/products`, {
+        method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
-        body: formData,
-      });
-
-      const data = await response.json();
+        body: formData
+      })
 
       if (!response.ok) {
-        throw new Error(data.message || `Upload failed: ${response.status}`);
+        const error = await response.json()
+        throw new Error(error.message || 'Failed to create product')
       }
 
-      images.forEach((img) => URL.revokeObjectURL(img.preview));
-
+      images.forEach(img => URL.revokeObjectURL(img.preview))
+      
+      setSuccess(true)
+      
+      
     } catch (err) {
-      console.error("Product upload error:", err);
-      setErrors((p) => ({ ...p, submit: err.message }));
+      setErrors(p => ({ ...p, submit: err.message }))
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   // Helper to get display URL - uses getImageUrl for consistency
   const getDisplayUrl = (img) => {
     // For previews (blobs), getImageUrl returns them as-is
     // This ensures consistency if you later load existing product images
-    return getImageUrl(img.preview) || img.preview;
-  };
+    return getImageUrl(img.preview) || img.preview
+  }
 
-  if (success) {
+ if (success) {
     return (
-      <div className="upload-page success">
-        <div className="success-content">
-          <div className="success-icon">🎉</div>
-          <h2>Product Created!</h2>
-          <p>
-            Your product has been successfully uploaded with {images.length}{" "}
-            images.
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: '#F5F2EC',
+        fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+        padding: '40px 20px',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: '110px'
+      }}>
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '56px 48px',
+          border: '1px solid #E0DDD6',
+          boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
+          textAlign: 'center',
+          maxWidth: '440px',
+          width: '100%',
+          animation: 'fadeUp 0.6s ease'
+        }}>
+          <div style={{
+            fontSize: '60px',
+            marginBottom: '16px',
+            animation: 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+            filter: 'drop-shadow(0 4px 12px rgba(58,90,64,0.2))'
+          }}>
+            🎉
+          </div>
+          
+          <h2 style={{
+            margin: '0 0 10px',
+            fontSize: '1.8rem',
+            fontWeight: 800,
+            color: '#2d3a2e',
+            fontFamily: "'Sail', serif",
+            fontStyle: 'italic',
+            animation: 'slideUp 0.5s ease 0.2s both'
+          }}>
+            Product Created!
+          </h2>
+          
+          <p style={{
+            margin: '0 0 24px',
+            fontSize: '14px',
+            color: '#5a6a5c',
+            lineHeight: 1.7,
+            animation: 'slideUp 0.5s ease 0.3s both'
+          }}>
+            Your product has been successfully uploaded with {images.length} images.
           </p>
-          <button onClick={() => navigate("/shop")} className="btn-primary">
+          
+          <button 
+            onClick={() => navigate('/shop')}
+            style={{
+              padding: '12px 32px',
+              borderRadius: '100px',
+              border: 'none',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+              transition: 'all 0.2s',
+              backgroundColor: '#3A5A40',
+              color: 'white',
+              animation: 'slideUp 0.5s ease 0.4s both',
+              transform: 'translateY(0)',
+              boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.backgroundColor = '#2d4431';
+              e.target.style.transform = 'translateY(-2px)';
+              e.target.style.boxShadow = '0 8px 24px rgba(58,90,64,0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.backgroundColor = '#3A5A40';
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = '0 4px 16px rgba(58,90,64,0.3)';
+            }}
+          >
             View Products
           </button>
         </div>
+        
+        <style>{`
+          @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.3); }
+            50% { transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+          }
+          @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
       </div>
-    );
+    )
   }
 
   return (
@@ -230,9 +312,6 @@ const ProductUploadForm = () => {
           display: flex;
           align-items: center;
           gap: 6px;
-          border: none;
-          backgroundColor: #3A5A40;
-          borderRadius: 50%;
           background: none;
           border: none;
           color: #888;
@@ -777,13 +856,13 @@ const ProductUploadForm = () => {
         }
       `}</style>
 
-      <input
+      <input 
         type="file"
         ref={fileInputRef}
         onChange={handleImageChange}
         accept="image/*"
         multiple
-        style={{ display: "none" }}
+        style={{ display: 'none' }}
       />
 
       <div className="upload-container">
@@ -792,28 +871,16 @@ const ProductUploadForm = () => {
         </button>
 
         <h1 className="page-title">Add New Product</h1>
-        <p className="page-subtitle">
-          Add up to {MAX_IMAGES} images and fill in the details
-        </p>
+        <p className="page-subtitle">Add up to {MAX_IMAGES} images and fill in the details</p>
 
         <div className="form-card">
           <h3 className="section-title">
-            <ImageIcon size={18} /> Product Images
-            {images.length > 0 && (
-              <span
-                style={{
-                  color: "#3A5A40",
-                  marginLeft: "8px",
-                  fontSize: "14px",
-                }}
-              >
-                ({images.length}/{MAX_IMAGES})
-              </span>
-            )}
+            <ImageIcon size={18} /> Product Images 
+            {images.length > 0 && <span style={{ color: '#3A5A40', marginLeft: '8px', fontSize: '14px' }}>({images.length}/{MAX_IMAGES})</span>}
           </h3>
-
+          
           {images.length === 0 ? (
-            <div
+            <div 
               className="image-upload-empty"
               onClick={() => fileInputRef.current?.click()}
             >
@@ -822,20 +889,15 @@ const ProductUploadForm = () => {
                   <Upload size={24} />
                 </div>
                 <p className="upload-text">Click to upload images</p>
-                <p className="upload-hint">
-                  JPG, PNG up to 5MB each • Max {MAX_IMAGES} images
-                </p>
+                <p className="upload-hint">JPG, PNG up to 5MB each • Max {MAX_IMAGES} images</p>
               </div>
             </div>
           ) : (
             <div className="images-section">
               <div className="main-image-container">
-                <img
-                  src={getDisplayUrl(images[currentImageIndex])}
-                  alt={`Preview ${currentImageIndex + 1}`}
-                />
-
-                <button
+                <img src={getDisplayUrl(images[currentImageIndex])} alt={`Preview ${currentImageIndex + 1}`} />
+                
+                <button 
                   className="remove-main-image"
                   onClick={() => removeImage(currentImageIndex)}
                   title="Remove image"
@@ -845,29 +907,23 @@ const ProductUploadForm = () => {
 
                 {images.length > 1 && (
                   <>
-                    <button
+                    <button 
                       className="image-nav prev"
-                      onClick={() =>
-                        setCurrentImageIndex((i) => Math.max(0, i - 1))
-                      }
+                      onClick={() => setCurrentImageIndex(i => Math.max(0, i - 1))}
                       disabled={currentImageIndex === 0}
                     >
                       <ChevronLeft size={20} />
                     </button>
-                    <button
+                    <button 
                       className="image-nav next"
-                      onClick={() =>
-                        setCurrentImageIndex((i) =>
-                          Math.min(images.length - 1, i + 1),
-                        )
-                      }
+                      onClick={() => setCurrentImageIndex(i => Math.min(images.length - 1, i + 1))}
                       disabled={currentImageIndex === images.length - 1}
                     >
                       <ChevronRight size={20} />
                     </button>
                   </>
                 )}
-
+                
                 <div className="image-counter">
                   {currentImageIndex + 1} / {images.length}
                 </div>
@@ -875,20 +931,17 @@ const ProductUploadForm = () => {
 
               <div className="thumbnails-row">
                 {images.map((img, idx) => (
-                  <div
+                  <div 
                     key={idx}
-                    className={`thumbnail ${idx === currentImageIndex ? "active" : ""}`}
+                    className={`thumbnail ${idx === currentImageIndex ? 'active' : ''}`}
                     onClick={() => setCurrentImageIndex(idx)}
                   >
-                    <img
-                      src={getDisplayUrl(img)}
-                      alt={`Thumbnail ${idx + 1}`}
-                    />
+                    <img src={getDisplayUrl(img)} alt={`Thumbnail ${idx + 1}`} />
                   </div>
                 ))}
-
+                
                 {images.length < MAX_IMAGES && (
-                  <button
+                  <button 
                     className="add-image-btn"
                     onClick={() => fileInputRef.current?.click()}
                   >
@@ -899,50 +952,38 @@ const ProductUploadForm = () => {
               </div>
             </div>
           )}
-
-          {errors.images && (
-            <p className="error-text" style={{ marginTop: "8px" }}>
-              <AlertCircle size={11} /> {errors.images}
-            </p>
-          )}
+          
+          {errors.images && <p className="error-text" style={{ marginTop: '8px' }}><AlertCircle size={11} /> {errors.images}</p>}
         </div>
 
         <div className="form-card">
           <h3 className="section-title">
             <Package size={18} /> Basic Information
           </h3>
-
+          
           <div className="form-fields">
             <div className="form-group">
               <label className="field-label">Product Name</label>
-              <input
+              <input 
                 type="text"
                 value={form.name}
-                onChange={(e) => set("name", e.target.value)}
+                onChange={e => set('name', e.target.value)}
                 placeholder="e.g., Premium Dog Food"
-                className={`form-input ${errors.name ? "error" : ""}`}
+                className={`form-input ${errors.name ? 'error' : ''}`}
               />
-              {errors.name && (
-                <p className="error-text">
-                  <AlertCircle size={11} /> {errors.name}
-                </p>
-              )}
+              {errors.name && <p className="error-text"><AlertCircle size={11} /> {errors.name}</p>}
             </div>
 
             <div className="form-group">
               <label className="field-label">Description</label>
-              <textarea
+              <textarea 
                 value={form.description}
-                onChange={(e) => set("description", e.target.value)}
+                onChange={e => set('description', e.target.value)}
                 placeholder="Describe your product..."
-                className={`form-textarea ${errors.description ? "error" : ""}`}
+                className={`form-textarea ${errors.description ? 'error' : ''}`}
                 rows={4}
               />
-              {errors.description && (
-                <p className="error-text">
-                  <AlertCircle size={11} /> {errors.description}
-                </p>
-              )}
+              {errors.description && <p className="error-text"><AlertCircle size={11} /> {errors.description}</p>}
             </div>
           </div>
         </div>
@@ -951,37 +992,33 @@ const ProductUploadForm = () => {
           <h3 className="section-title">
             <Tag size={18} /> Categorization
           </h3>
-
+          
           <div className="form-fields">
             <div className="form-group">
               <label className="field-label">Category</label>
               <div className="category-grid">
-                {CATEGORIES.map((cat) => (
+                {CATEGORIES.map(cat => (
                   <button
                     key={cat}
                     type="button"
-                    className={`category-btn ${form.category === cat ? "selected" : ""}`}
-                    onClick={() => set("category", cat)}
+                    className={`category-btn ${form.category === cat ? 'selected' : ''}`}
+                    onClick={() => set('category', cat)}
                   >
                     {cat}
                   </button>
                 ))}
               </div>
-              {errors.category && (
-                <p className="error-text">
-                  <AlertCircle size={11} /> {errors.category}
-                </p>
-              )}
+              {errors.category && <p className="error-text"><AlertCircle size={11} /> {errors.category}</p>}
             </div>
 
             <div className="form-group">
               <label className="field-label">Target Species</label>
               <div className="species-container">
-                {SPECIES_OPTIONS.map((species) => (
+                {SPECIES_OPTIONS.map(species => (
                   <button
                     key={species}
                     type="button"
-                    className={`species-tag ${form.species.includes(species) ? "selected" : ""}`}
+                    className={`species-tag ${form.species.includes(species) ? 'selected' : ''}`}
                     onClick={() => toggleSpecies(species)}
                   >
                     <PawPrint size={12} />
@@ -989,11 +1026,7 @@ const ProductUploadForm = () => {
                   </button>
                 ))}
               </div>
-              {errors.species && (
-                <p className="error-text">
-                  <AlertCircle size={11} /> {errors.species}
-                </p>
-              )}
+              {errors.species && <p className="error-text"><AlertCircle size={11} /> {errors.species}</p>}
             </div>
           </div>
         </div>
@@ -1002,87 +1035,57 @@ const ProductUploadForm = () => {
           <h3 className="section-title">
             <DollarSign size={18} /> Pricing & Inventory
           </h3>
-
+          
           <div className="form-fields">
             <div className="price-inputs">
               <div className="form-group">
                 <label className="field-label">Price (DZD)</label>
                 <div className="input-with-icon">
                   <DollarSign size={13} className="icon-left" />
-                  <input
+                  <input 
                     type="number"
                     value={form.price}
-                    onChange={(e) => set("price", e.target.value)}
+                    onChange={e => set('price', e.target.value)}
                     placeholder="0.00"
                     min="0"
                     step="0.01"
-                    className={`form-input ${errors.price ? "error" : ""}`}
+                    className={`form-input ${errors.price ? 'error' : ''}`}
                   />
                 </div>
-                {errors.price && (
-                  <p className="error-text">
-                    <AlertCircle size={11} /> {errors.price}
-                  </p>
-                )}
+                {errors.price && <p className="error-text"><AlertCircle size={11} /> {errors.price}</p>}
               </div>
 
               <div className="form-group">
                 <label className="field-label">Discount (%)</label>
                 <div className="input-with-icon">
                   <Percent size={13} className="icon-left" />
-                  <input
+                  <input 
                     type="number"
                     value={form.discount}
-                    onChange={(e) => {
-                      const val = Math.min(
-                        100,
-                        Math.max(0, Number(e.target.value)),
-                      );
-                      set(
-                        "discount",
-                        val === 0 && e.target.value === "" ? "" : val,
-                      );
-                    }}
+                    onChange={e => set('discount', e.target.value)}
                     placeholder="0"
                     min="0"
                     max="100"
-                    className={`form-input ${errors.discount ? "error" : ""}`}
+                    className={`form-input ${errors.discount ? 'error' : ''}`}
                   />
                 </div>
-                {errors.discount && (
-                  <p className="error-text">
-                    <AlertCircle size={11} /> {errors.discount}
-                  </p>
-                )}
+                {errors.discount && <p className="error-text"><AlertCircle size={11} /> {errors.discount}</p>}
               </div>
             </div>
 
             {form.price && form.discount && Number(form.discount) > 0 && (
-              <div
-                style={{
-                  backgroundColor: "#f0f8f4",
-                  padding: "12px 16px",
-                  borderRadius: "12px",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  fontSize: "13px",
-                }}
-              >
-                <span style={{ color: "#3A5A40", fontWeight: 600 }}>
-                  Final Price
-                </span>
-                <span
-                  style={{
-                    color: "#3A5A40",
-                    fontWeight: 800,
-                    fontSize: "16px",
-                  }}
-                >
-                  {(
-                    Number(form.price) *
-                    (1 - Number(form.discount) / 100)
-                  ).toLocaleString("fr-DZ") + " DZD"}
+              <div style={{ 
+                backgroundColor: '#f0f8f4', 
+                padding: '12px 16px', 
+                borderRadius: '12px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                fontSize: '13px'
+              }}>
+                <span style={{ color: '#3A5A40', fontWeight: 600 }}>Final Price</span>
+                <span style={{ color: '#3A5A40', fontWeight: 800, fontSize: '16px' }}>
+                  {(Number(form.price) * (1 - Number(form.discount) / 100).toFixed(2))}
                 </span>
               </div>
             )}
@@ -1091,20 +1094,16 @@ const ProductUploadForm = () => {
               <label className="field-label">Quantity in Stock</label>
               <div className="input-with-icon">
                 <Box size={13} className="icon-left" />
-                <input
+                <input 
                   type="number"
                   value={form.quantity}
-                  onChange={(e) => set("quantity", e.target.value)}
+                  onChange={e => set('quantity', e.target.value)}
                   placeholder="0"
                   min="0"
-                  className={`form-input ${errors.quantity ? "error" : ""}`}
+                  className={`form-input ${errors.quantity ? 'error' : ''}`}
                 />
               </div>
-              {errors.quantity && (
-                <p className="error-text">
-                  <AlertCircle size={11} /> {errors.quantity}
-                </p>
-              )}
+              {errors.quantity && <p className="error-text"><AlertCircle size={11} /> {errors.quantity}</p>}
             </div>
           </div>
         </div>
@@ -1116,9 +1115,9 @@ const ProductUploadForm = () => {
               {errors.submit}
             </div>
           )}
-
-          <button
-            onClick={handleSubmit}
+          
+          <button 
+            onClick={handleSubmit} 
             disabled={loading}
             className="submit-btn"
           >
@@ -1137,7 +1136,7 @@ const ProductUploadForm = () => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default ProductUploadForm;
+export default ProductUploadForm

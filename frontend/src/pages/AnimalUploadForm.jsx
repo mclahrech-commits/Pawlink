@@ -261,7 +261,7 @@ const AnimalUploadForm = () => {
         .upload-page {
           min-height: 100vh;
           background-color: #F5F2EC;
-          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Manrope', sans-serif;
           padding: 40px clamp(16px, 4vw, 48px);
           box-sizing: border-box;
           margin-top: -70px;
@@ -364,6 +364,10 @@ const AnimalUploadForm = () => {
           align-items: center;
         }
         
+        .required {
+          color: #e74c3c;
+        }
+        
         .form-input, .form-textarea {
           width: 100%;
           padding: 11px 14px;
@@ -434,53 +438,13 @@ const AnimalUploadForm = () => {
           background-color: #faf9f7;
         }
         
-        .main-image-container img {
+        .image-upload-container img {
           width: 100%;
           height: 100%;
           object-fit: cover;
         }
         
-        .image-nav {
-          position: absolute;
-          top: 50%;
-          transform: translateY(-50%);
-          background-color: rgba(255,255,255,0.9);
-          border: none;
-          border-radius: 50%;
-          width: 36px;
-          height: 36px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          color: #2d3a2e;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-          transition: all 0.2s;
-        }
-        
-        .image-nav:hover {
-          background-color: white;
-          transform: translateY(-50%) scale(1.1);
-        }
-        
-        .image-nav.prev { left: 12px; }
-        .image-nav.next { right: 12px; }
-        .image-nav:disabled { opacity: 0; cursor: default; }
-        
-        .image-counter {
-          position: absolute;
-          bottom: 12px;
-          left: 50%;
-          transform: translateX(-50%);
-          background-color: rgba(0,0,0,0.6);
-          color: white;
-          padding: 4px 12px;
-          border-radius: 100px;
-          font-size: 12px;
-          font-weight: 600;
-        }
-        
-        .remove-main-image {
+        .remove-image {
           position: absolute;
           top: 12px;
           right: 12px;
@@ -497,69 +461,9 @@ const AnimalUploadForm = () => {
           transition: all 0.2s;
         }
         
-        .remove-main-image:hover {
+        .remove-image:hover {
           background-color: #e74c3c;
           color: white;
-        }
-        
-        .thumbnails-row {
-          display: flex;
-          gap: 8px;
-          overflow-x: auto;
-          padding: 4px;
-        }
-        
-        .thumbnail {
-          position: relative;
-          width: 80px;
-          height: 80px;
-          border-radius: 10px;
-          overflow: hidden;
-          border: 2px solid #E0DDD6;
-          cursor: pointer;
-          flex-shrink: 0;
-          transition: all 0.2s;
-        }
-        
-        .thumbnail.active {
-          border-color: #3A5A40;
-          box-shadow: 0 0 0 3px rgba(58,90,64,0.1);
-        }
-        
-        .thumbnail img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-        
-        .add-image-btn {
-          width: 80px;
-          height: 80px;
-          border-radius: 10px;
-          border: 2px dashed #E0DDD6;
-          background-color: #faf9f7;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 4px;
-          cursor: pointer;
-          flex-shrink: 0;
-          transition: all 0.2s;
-          color: #888;
-          font-size: 12px;
-          font-weight: 600;
-        }
-        
-        .add-image-btn:hover:not(:disabled) {
-          border-color: #3A5A40;
-          color: #3A5A40;
-          background-color: rgba(58,90,64,0.04);
-        }
-        
-        .add-image-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
         }
         
         .image-upload-empty {
@@ -645,7 +549,7 @@ const AnimalUploadForm = () => {
         
         .gender-grid {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(2, 1fr);
           gap: 10px;
         }
         
@@ -763,7 +667,6 @@ const AnimalUploadForm = () => {
           justify-content: center;
           gap: 8px;
           transition: background-color 0.15s;
-          position: relative;
         }
         
         .submit-btn:hover:not(:disabled) {
@@ -843,7 +746,6 @@ const AnimalUploadForm = () => {
           justify-content: center;
           padding: 20px;
           box-sizing: border-box;
-          animation: fadeIn 0.2s ease;
         }
 
         .verification-modal {
@@ -854,7 +756,6 @@ const AnimalUploadForm = () => {
           width: 100%;
           text-align: center;
           box-shadow: 0 24px 60px rgba(0,0,0,0.2);
-          animation: slideDown 0.3s ease;
           font-family: 'Manrope', sans-serif;
         }
 
@@ -899,25 +800,6 @@ const AnimalUploadForm = () => {
           
           .health-grid {
             grid-template-columns: 1fr;
-          }
-          
-          .form-card {
-            padding: 20px;
-            border-radius: 20px;
-          }
-          
-          .main-image-container {
-            height: 250px;
-          }
-          
-          .verification-modal {
-            padding: 32px 24px;
-          }
-        }
-        
-        @media (hover: none) and (pointer: coarse) {
-          .form-input, .form-textarea, .option-btn, .gender-btn, .health-btn {
-            font-size: 16px;
           }
         }
       `}</style>
@@ -1081,7 +963,7 @@ const AnimalUploadForm = () => {
 
             <div className="form-row">
               <div className="form-group">
-                <label className="field-label">Species</label>
+                <label className="field-label">Species <span className="required">*</span></label>
                 <div className="options-grid">
                   {SPECIES_OPTIONS.map((species) => (
                     <button
@@ -1102,7 +984,7 @@ const AnimalUploadForm = () => {
               </div>
 
               <div className="form-group">
-                <label className="field-label">Gender</label>
+                <label className="field-label">Gender <span className="required">*</span></label>
                 <div className="gender-grid">
                   {GENDER_OPTIONS.map((gender) => (
                     <button
@@ -1132,12 +1014,13 @@ const AnimalUploadForm = () => {
                   value={form.breed}
                   onChange={(e) => set("breed", e.target.value)}
                   placeholder="e.g., Golden Retriever"
-                  className="form-input"
+                  className={`form-input ${errors.breed ? 'error' : ''}`}
                 />
+                {errors.breed && <p className="error-text"><AlertCircle size={11} /> {errors.breed}</p>}
               </div>
 
               <div className="form-group">
-                <label className="field-label">Age (Years)</label>
+                <label className="field-label">Age (Years) <span className="required">*</span></label>
                 <div className="input-with-icon">
                   <Calendar size={13} className="icon-left" />
                   <input
