@@ -18,7 +18,7 @@ const cardStyle = {
 
 const VetReviews = () => {
   const { id } = useParams()
-  const backTo = id ? `/vet/${id}` : '/vet/profile'
+  const backTo = '/vet/profile'
 
   const [vet, setVet] = useState(null)
   const [reviews, setReviews] = useState([])
