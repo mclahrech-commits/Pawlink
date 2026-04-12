@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, Chevr
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
 
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
@@ -1222,7 +1223,7 @@ const CheckoutPage = () => {
                   return (
                     <div key={item.id} className="cart-item">
                       <div className="item-image">
-                        <img src={item.image} alt={item.name} />
+                        <img src={getImageUrl(item.image) || '/placeholder.jpg'} alt={item.name} />
                       </div>
                       <div className="item-details">
                         <p className="item-name">{item.name}</p>

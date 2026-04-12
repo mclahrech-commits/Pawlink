@@ -1,19 +1,40 @@
 const nodemailer = require("nodemailer");
-const { getVerificationEmailTemplate } = require("./emailTemplates");
+const {
+  getVerificationEmailTemplate,
+  getPasswordResetTemplate,
+} = require("./emailTemplates");
 
-const sendEmail = async (email, token, userName = 'there') => {
-  console.log(`📧 Preparing to send verification email to: ${email}`);
+const sendEmail = async (
+  email,
+  token,
+  type = "verification",
+  userName = "there",
+) => {
+  console.log(`📧 Preparing to send ${type} email to: ${email}`);
+
+  let link, subject, emailHtml;
+
+  if (type === "verification") {
+    link = `http://localhost:${process.env.PORT || 3000}/api/auth/verify/${token}`;
+    subject = "🔐 Verify Your Pawlink Account";
+    emailHtml = getVerificationEmailTemplate(link, userName);
+  } else if (type === "reset-password") {
+    link = token; // For reset, we pass the full URL as token
+    subject = "🔑 Password Reset Request";
+    emailHtml = getPasswordResetTemplate(link, userName);
+  }
 
   if (process.env.NODE_ENV === "development") {
-    const verificationLink = `http://localhost:${process.env.PORT || 3000}/api/auth/verify/${token}`;
     console.log("\n" + "=".repeat(60));
-    console.log("🔗 EMAIL VERIFICATION LINK (DEV MODE)");
+    console.log(`🔗 ${type.toUpperCase()} LINK (DEV MODE)`);
     console.log(`To: ${email}`);
-    console.log(`Link: ${verificationLink}`);
+    console.log(`Link: ${link}`);
     console.log("=".repeat(60) + "\n");
-    
+
     if (!process.env.EMAIL || !process.env.EMAIL_PASS) {
-      console.log("⚠️ Email credentials not configured. Using development mode only.");
+      console.log(
+        "⚠️ Email credentials not configured. Using development mode only.",
+      );
       return;
     }
   }
@@ -28,7 +49,7 @@ const sendEmail = async (email, token, userName = 'there') => {
       service: "gmail",
       auth: {
         user: process.env.EMAIL,
-        pass: process.env.EMAIL_PASS.replace(/\s+/g, ''),
+        pass: process.env.EMAIL_PASS.replace(/\s+/g, ""),
       },
       tls: {
         rejectUnauthorized: false,
@@ -38,24 +59,20 @@ const sendEmail = async (email, token, userName = 'there') => {
     await transporter.verify();
     console.log("✅ SMTP connection verified");
 
-    const verificationLink = `http://localhost:${process.env.PORT || 3000}/api/auth/verify/${token}`;
-
-    const emailHtml = getVerificationEmailTemplate(verificationLink, userName);
-
     const mailOptions = {
       from: `"Pawlink" <${process.env.EMAIL}>`,
       to: email,
-      subject: "🔐 Verify Your Pawlink Account",
+      subject: subject,
       html: emailHtml,
       text: `
-        Welcome to Pawlink!
+        ${type === "verification" ? "Welcome to Pawlink!" : "Password Reset Request"}
         
-        Please verify your email by visiting:
-        ${verificationLink}
+        Please ${type === "verification" ? "verify your email" : "reset your password"} by visiting:
+        ${link}
         
-        This link will expire in 24 hours.
+        This link will expire in ${type === "verification" ? "24 hours" : "30 minutes"}.
         
-        If you didn't create an account, please ignore this email.
+        If you didn't request this, please ignore this email.
         
         Best regards,
         Pawlink Team
@@ -63,8 +80,7 @@ const sendEmail = async (email, token, userName = 'there') => {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log(`✅ Verification email sent to ${email}:`, info.messageId);
-    
+    console.log(`✅ ${type} email sent to ${email}:`, info.messageId);
   } catch (error) {
     console.error("❌ Email sending failed:", error.message);
   }

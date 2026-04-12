@@ -1,13 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, Plus, Minus, ShoppingCart, Star, Package, CheckCircle, ChevronRight, ChevronDown, X } from 'lucide-react'
+import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, Plus, Minus, ShoppingCart, Star, Package, CheckCircle, ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import CartDrawer from '../components/CartDrawer'
 import { fetchProductById } from '../utils/products'
 import { getImageUrl } from '../utils/getImageUrl'
-
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
   'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
@@ -161,6 +160,7 @@ const ProductPage = () => {
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [qty, setQty] = useState(1)
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
 
   const [form, setForm] = useState({
     name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash',
@@ -168,12 +168,19 @@ const ProductPage = () => {
   const [showCardModal, setShowCardModal] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
-
+  const [reviews, setReviews] = useState([])
+  const [hoverRating, setHoverRating] = useState(0)
+  const [selectedRating, setSelectedRating] = useState(0)
+  const [reviewComment, setReviewComment] = useState('')
+  const [reviewSubmitting, setReviewSubmitting] = useState(false)
   useEffect(() => {
     const load = async () => {
       try {
         const data = await fetchProductById(id)
         setProduct(data)
+        const reviewsRes = await fetch(`http://localhost:3000/api/products/${id}/reviews`)
+        const reviewsData = await reviewsRes.json()
+        if (reviewsData.success) setReviews(reviewsData.data)
       } catch (err) {
         console.error(err)
       } finally {
@@ -182,6 +189,10 @@ const ProductPage = () => {
     }
     load()
   }, [id])
+
+  useEffect(() => {
+    setActiveImageIndex(0)
+  }, [product?.images, product?.image])
 
   const placeOrder = async () => {
     try {
@@ -235,6 +246,11 @@ if (!cartData.success) {
     </div>
   )
 
+  const productImages = product
+    ? [...new Set([...(Array.isArray(product.images) ? product.images : []), product.image].filter(Boolean))]
+    : []
+  const currentProductImage = getImageUrl(productImages[activeImageIndex]) || getImageUrl(product.image) || '/placeholder.jpg'
+
   const fp = finalPrice(product.price, product.discount)
   const hasDiscount = product.discount > 0
   const deliveryFee = form.delivery === 'home' ? 500 : 200
@@ -250,7 +266,35 @@ if (!cartData.success) {
     setErrors(e)
     return Object.keys(e).length === 0
   }
-
+  const handleSubmitReview = async () => {
+  if (!selectedRating || !reviewComment.trim()) return
+  setReviewSubmitting(true)
+  try {
+    const token = localStorage.getItem('token')
+    const res = await fetch(`http://localhost:3000/api/products/${id}/reviews`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ rating: selectedRating, comment: reviewComment })
+    })
+    const data = await res.json()
+    if (data.success) {
+      setReviews(prev => [data.data, ...prev])
+      setSelectedRating(0)
+      setReviewComment('')
+        setProduct(prev => ({
+    ...prev,
+    reviews: prev.reviews + 1,
+    rating: parseFloat(((prev.rating * prev.reviews + selectedRating) / (prev.reviews + 1)).toFixed(1))
+  }))
+    } else {
+      alert(data.message)
+    }
+  } catch (err) {
+    alert('Something went wrong!')
+  } finally {
+    setReviewSubmitting(false)
+  }
+}
   const handleBuy = async () => {
     if (qty === 0) {
     alert(product.quantity === 0 ? "Sorry, this product is out of stock!" : "Please select a quantity!")
@@ -499,6 +543,54 @@ if (!cartData.success) {
           height: 100%;
           object-fit: cover;
           transition: transform 0.3s;
+        }
+
+        .product-image-nav {
+          position: absolute;
+          top: 50%;
+          left: 0;
+          right: 0;
+          display: flex;
+          justify-content: space-between;
+          transform: translateY(-50%);
+          padding: 0 12px;
+          pointer-events: none;
+        }
+
+        .product-image-arrow {
+          pointer-events: auto;
+          border: none;
+          background: rgba(255,255,255,0.85);
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+          transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .product-image-arrow:hover:not(:disabled) {
+          transform: scale(1.03);
+          background: white;
+        }
+
+        .product-image-arrow:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
+
+        .product-image-counter {
+          position: absolute;
+          bottom: 12px;
+          right: 12px;
+          background: rgba(0,0,0,0.55);
+          color: white;
+          font-size: 12px;
+          padding: 6px 10px;
+          border-radius: 999px;
         }
 
         .product-main-card:hover .product-image {
@@ -1348,8 +1440,33 @@ if (!cartData.success) {
           <div className="product-left">
             <div className="product-main-card">
               <div className="product-image-container">
-                <img src={getImageUrl(product.image)} alt={product.name} className="product-image" />
+                <img src={currentProductImage} alt={product.name} className="product-image" />
                 {hasDiscount && <span className="product-discount-badge">-{product.discount}%</span>}
+                {productImages.length > 1 && (
+                  <div className="product-image-nav">
+                    <button
+                      type="button"
+                      disabled={activeImageIndex === 0}
+                      onClick={() => setActiveImageIndex((i) => Math.max(i - 1, 0))}
+                      className="product-image-arrow"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeImageIndex === productImages.length - 1}
+                      onClick={() => setActiveImageIndex((i) => Math.min(i + 1, productImages.length - 1))}
+                      className="product-image-arrow"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                )}
+                {productImages.length > 1 && (
+                  <div className="product-image-counter">
+                    {activeImageIndex + 1} / {productImages.length}
+                  </div>
+                )}
               </div>
               <div className="product-info">
                 <span className="product-category">{product.category}</span>
@@ -1374,7 +1491,57 @@ if (!cartData.success) {
               <h3><Package size={15} color='#3A5A40' /> Product Details</h3>
               <p>{product.details}</p>
             </div>
-
+             {/* Reviews */}
+<div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '22px', border: '1px solid #E0DDD6', boxShadow: '0 2px 12px rgba(58,90,64,0.05)' }}>
+  <h3 style={{ margin: '0 0 16px', fontSize: '14px', fontWeight: '800', color: '#2d3a2e' }}>Reviews ({product.reviews})</h3>
+  <div style={{ display: 'flex', gap: '4px', marginBottom: '12px' }}>
+    {Array.from({ length: 5 }).map((_, i) => (
+      <span key={i}
+        onMouseEnter={() => setHoverRating(i + 1)}
+        onMouseLeave={() => setHoverRating(0)}
+        onClick={() => setSelectedRating(i + 1)}
+        style={{ fontSize: '24px', cursor: 'pointer', color: i < (hoverRating || selectedRating) ? '#D4830A' : '#ccc', transition: 'color 0.15s' }}>
+        ★
+      </span>
+    ))}
+    {selectedRating > 0 && (
+      <span style={{ marginLeft: '8px', fontSize: '13px', color: '#3A5A40', fontWeight: '600', alignSelf: 'center' }}>
+        {['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'][selectedRating]}
+      </span>
+    )}
+  </div>
+  <textarea
+    value={reviewComment}
+    onChange={e => setReviewComment(e.target.value)}
+    placeholder='Share your experience with this product...'
+    rows={3}
+    style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #E0DDD6', fontSize: '13px', fontFamily: 'Manrope, sans-serif', resize: 'none', outline: 'none', boxSizing: 'border-box', marginBottom: '10px' }}
+  />
+  <button onClick={handleSubmitReview} disabled={!selectedRating || !reviewComment.trim() || reviewSubmitting}
+    style={{ backgroundColor: !selectedRating || !reviewComment.trim() ? '#E0DDD6' : '#3A5A40', color: 'white', border: 'none', borderRadius: '12px', padding: '10px 18px', fontSize: '13px', fontWeight: '700', cursor: !selectedRating || !reviewComment.trim() ? 'not-allowed' : 'pointer', fontFamily: 'Manrope, sans-serif', marginBottom: '16px' }}>
+    {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+  </button>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    {reviews.length === 0 ? (
+      <p style={{ color: '#aaa', fontSize: '13px', margin: 0 }}>No reviews yet. Be the first!</p>
+    ) : reviews.map(r => (
+      <div key={r._id} style={{ backgroundColor: '#F5F2EC', borderRadius: '12px', padding: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+          <img src={getImageUrl(r.reviewer?.image)} alt={r.reviewer?.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
+          <div>
+            <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#2d3a2e' }}>{r.reviewer?.name}</p>
+            <div style={{ display: 'flex', gap: '2px' }}>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <span key={i} style={{ color: i < r.rating ? '#D4830A' : '#ccc', fontSize: '12px' }}>★</span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p style={{ margin: 0, fontSize: '13px', color: '#5a6a5c' }}>{r.comment}</p>
+      </div>
+    ))}
+  </div>
+</div>
             <div className="product-shop-card">
               <div className="product-shop-info">
                 <p>Sold by</p>

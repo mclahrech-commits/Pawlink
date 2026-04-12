@@ -2,6 +2,7 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X, Plus, Minus, ShoppingCart, Trash2, ArrowRight } from 'lucide-react'
 import { useUser } from './UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
 
 const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
 
@@ -80,7 +81,7 @@ const CartDrawer = () => {
                   <div key={item.id} style={{ backgroundColor: 'white', borderRadius: '16px', padding: '14px', display: 'flex', gap: '12px', border: '1px solid #E0DDD6', alignItems: 'center' }}>
                     {/* Image */}
                     <div style={{ width: '60px', height: '60px', borderRadius: '12px', overflow: 'hidden', flexShrink: 0, backgroundColor: '#F5F2EC' }}>
-                      <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={getImageUrl(item.image) || '/placeholder.jpg'} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
 
                     {/* Info */}

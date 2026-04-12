@@ -1,322 +1,262 @@
 // AnimalUploadForm.jsx
-import React, { useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { 
-  ArrowLeft, 
-  Upload, 
-  X, 
-  PawPrint, 
-  Heart, 
-  Activity, 
-  Calendar, 
+import React, { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  Upload,
+  X,
+  PawPrint,
+  Heart,
+  Activity,
+  Calendar,
   FileText,
   CheckCircle,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Syringe,
-  Scissors
-} from 'lucide-react'
-import '@fontsource/manrope'
-import '@fontsource/sail'
-import { getImageUrl } from '../utils/getImageUrl'
+} from "lucide-react";
+import "@fontsource/manrope";
+import "@fontsource/sail";
+import { getImageUrl } from "../utils/getImageUrl";
 
-const API_URL = 'http://localhost:3000/api';
-
-// Match backend enum exactly
-const SPECIES_OPTIONS = ['Dog', 'Cat', 'Bird', 'Rabbit', 'Hamster', 'Rodent', 'Other']
+const SPECIES_OPTIONS = ["Dog", "Cat", "Bird", "Rabbit", "Hamster", "Other"];
 const GENDER_OPTIONS = [
-  { value: 'Male', label: 'Male', icon: '♂' },      // Capitalized for backend
-  { value: 'Female', label: 'Female', icon: '♀' }
-]
+  { value: "male", label: "Male", icon: "♂" },
+  { value: "female", label: "Female", icon: "♀" },
+  { value: "unknown", label: "Unknown", icon: "?" },
+];
 const HEALTH_STATUS_OPTIONS = [
-  { value: 'healthy', label: 'Healthy', color: '#3A5A40', vaccinated: true, neutered: true },
-  { value: 'under_treatment', label: 'Under Treatment', color: '#D4830A', vaccinated: false, neutered: false },
-  { value: 'sick', label: 'Sick', color: '#c0392b', vaccinated: false, neutered: false },
-  { value: 'unknown', label: 'Unknown', color: '#888', vaccinated: false, neutered: false }
-]
+  { value: "healthy", label: "Healthy", color: "#3A5A40" },
+  { value: "under_treatment", label: "Under Treatment", color: "#D4830A" },
+  { value: "sick", label: "Sick", color: "#c0392b" },
+  { value: "unknown", label: "Unknown", color: "#888" },
+];
 
-const MAX_IMAGES = 1 // Backend only accepts single image (req.file)
+const MAX_IMAGES = 5;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const VerificationModal = ({ onClose }) => {
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="verification-modal" onClick={e => e.stopPropagation()}>
+      <div className="verification-modal" onClick={(e) => e.stopPropagation()}>
         <div className="verification-icon">
           <AlertCircle size={48} color="#D4830A" />
         </div>
         <h3>Account Not Verified</h3>
-        <p>Your account is pending verification. You'll be able to list animals for adoption once our team verifies your account.</p>
+        <p>
+          Your account is pending verification. You'll be able to list animals
+          for adoption once our team verifies your account. This usually takes
+          1-2 business days.
+        </p>
         <div className="verification-actions">
-          <button onClick={onClose} className="btn-primary">Got it</button>
+          <button onClick={onClose} className="btn-primary">
+            Got it
+          </button>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
 const AnimalUploadForm = () => {
-  const navigate = useNavigate()
-  const fileInputRef = useRef(null)
-  
-  const [form, setForm] = useState({
-    name: '',
-    species: '',
-    breed: '',
-    gender: '',
-    age: '', // Years (will convert to weeks)
-    location: '', // REQUIRED - was missing!
-    healthStatus: 'unknown',
-    healthNotes: '',
-    description: '',
-  })
-  
-  const [image, setImage] = useState(null) // Single image only
-  const [errors, setErrors] = useState({})
-  const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
-  const [showVerificationModal, setShowVerificationModal] = useState(false)
+  const navigate = useNavigate();
+  const fileInputRef = useRef(null);
 
-  const user = JSON.parse(localStorage.getItem('user')) || {}
-  const isVerified = user?.isVerified || false
+  // ✅ FIXED: Added location to initial state (required by backend)
+  const [form, setForm] = useState({
+    name: "",
+    species: "",
+    breed: "",
+    gender: "",
+    age: "",
+    location: "",
+    healthStatus: "unknown",
+    healthNotes: "",
+    description: "",
+  });
+
+  const [images, setImages] = useState([]);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+
+  // ✅ FIXED: Get user and check verification status
+  const user = JSON.parse(localStorage.getItem("user")) || {};
+  const isVerified =
+    user?.verificationStatus === "approved" || user?.verified === true;
 
   const set = (k, v) => {
-    setForm(p => ({ ...p, [k]: v }))
-    if (errors[k]) setErrors(p => ({ ...p, [k]: null }))
-  }
+    setForm((p) => ({ ...p, [k]: v }));
+    if (errors[k]) setErrors((p) => ({ ...p, [k]: null }));
+  };
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0] // Only take first file
-    if (!file) return
-    
-    if (image) {
-      URL.revokeObjectURL(image.preview) // Clean up old preview
+    const files = Array.from(e.target.files);
+
+    // ✅ FIXED: Check file size before adding (5MB limit)
+    const oversizedFiles = files.filter((file) => file.size > MAX_FILE_SIZE);
+    if (oversizedFiles.length > 0) {
+      setErrors((p) => ({
+        ...p,
+        images: `Image too large. Max size is 5MB. ${oversizedFiles.map((f) => f.name).join(", ")}`,
+      }));
+      return;
     }
 
-    setImage({
+    if (files.length + images.length > MAX_IMAGES) {
+      setErrors((p) => ({
+        ...p,
+        images: `Maximum ${MAX_IMAGES} images allowed`,
+      }));
+      return;
+    }
+
+    const newImages = files.map((file) => ({
       file,
-      preview: URL.createObjectURL(file)
-    })
-    setErrors(p => ({ ...p, image: null }))
-    
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
+      preview: URL.createObjectURL(file),
+    }));
 
-  const removeImage = () => {
-    if (image) {
-      URL.revokeObjectURL(image.preview)
-      setImage(null)
+    setImages((prev) => [...prev, ...newImages]);
+    setErrors((p) => ({ ...p, images: null }));
+
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const removeImage = (index) => {
+    setImages((prev) => {
+      const newImages = prev.filter((_, i) => i !== index);
+      URL.revokeObjectURL(prev[index].preview);
+      return newImages;
+    });
+    if (currentImageIndex >= images.length - 1) {
+      setCurrentImageIndex(Math.max(0, images.length - 2));
     }
-  }
+  };
+
+  const getDisplayUrl = (img) => {
+    return getImageUrl(img.preview) || img.preview;
+  };
 
   const validate = () => {
-    const e = {}
-    if (!form.name.trim() || form.name.length < 2) e.name = 'Name must be at least 2 characters'
-    if (!form.species) e.species = 'Species is required'
-    if (!form.gender) e.gender = 'Gender is required'
-    if (!form.location.trim()) e.location = 'Location is required' // NEW required field
-    if (!form.age || Number(form.age) < 0) e.age = 'Valid age required'
-    if (!form.description.trim() || form.description.length < 10) e.description = 'Description must be at least 10 characters'
-    if (!image) e.image = 'A photo is required' // Changed from images to image
-    
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
+    const e = {};
+    if (!form.name.trim() || form.name.length < 2)
+      e.name = "Name must be at least 2 characters";
+    if (!form.species) e.species = "Species is required";
+    if (!form.gender) e.gender = "Gender is required";
+    if (!form.age || Number(form.age) < 0) e.age = "Valid age required";
+    if (!form.location?.trim()) e.location = "Location is required";
+    if (!form.description.trim() || form.description.length < 10)
+      e.description = "Description must be at least 10 characters";
+    if (images.length === 0) e.images = "At least one photo is required";
+
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
 
   const handleSubmit = async () => {
-    if (!validate()) return
+    if (!validate()) return;
 
-    // Check role (backend only allows veterinarian or admin)
-    if (user.role !== 'veterinarian' && user.role !== 'admin') {
-      setErrors(p => ({ ...p, submit: 'Only veterinarians and admins can add animals' }))
-      return
+    if (!isVerified) {
+      setShowVerificationModal(true);
+      return;
     }
 
-    setLoading(true)
-    
+    setLoading(true);
+    setErrors((p) => ({ ...p, submit: null }));
+
     try {
-      const formData = new FormData()
-      
-      // Text fields matching backend expectations exactly
-      formData.append('name', form.name.trim())
-      formData.append('species', form.species)
-      formData.append('breed', form.breed || 'Unknown')
-      formData.append('gender', form.gender) // Already capitalized ("Male"/"Female")
-      formData.append('location', form.location.trim()) // NEW required field
-      
-      // Convert years to weeks for backend
-      const ageInWeeks = Math.round(Number(form.age) * 52)
-      formData.append('ageWeeks', ageInWeeks)
-      
-      // Map health status to backend boolean fields
-      const selectedHealth = HEALTH_STATUS_OPTIONS.find(h => h.value === form.healthStatus)
-      formData.append('vaccinated', selectedHealth?.vaccinated || false)
-      formData.append('neutered', selectedHealth?.neutered || false)
-      formData.append('healthInfo', form.healthNotes || '') // Maps healthNotes to healthInfo
-      
-      // Traits (optional, send as comma-separated or empty array)
-      formData.append('traits', '') // Empty for now, or add a traits input
-      
-      formData.append('description', form.description.trim())
-      
-      // SINGLE image upload with field name 'image' (not 'images')
-      if (image) {
-        formData.append('image', image.file)
+      const formData = new FormData();
+      formData.append("name", form.name);
+      formData.append("species", form.species);
+      formData.append("breed", form.breed?.trim() || "Mixed/Unknown"); // Backend expects "Male"/"Female"
+      formData.append(
+        "gender",
+        form.gender === "male"
+          ? "Male"
+          : form.gender === "female"
+            ? "Female"
+            : "Male",
+      );
+      // Convert years to weeks
+      formData.append("ageWeeks", Math.round(Number(form.age) * 52));
+      formData.append("location", form.location); // ✅ Now properly included
+      formData.append("healthInfo", form.healthNotes || "");
+      formData.append("description", form.description);
+      formData.append("vaccinated", "false");
+      formData.append("neutered", "false");
+
+      // Backend expects single 'image' field
+      if (images.length > 0) {
+        formData.append("image", images[0].file);
       }
 
-      // Debug log
-      for (let [key, value] of formData.entries()) {
-        console.log(key, value)
-      }
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Please login first");
 
-      const response = await fetch(`${API_URL}/animals`, {
-        method: 'POST',
+      const response = await fetch("http://localhost:3000/api/animals", {
+        method: "POST",
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          Authorization: `Bearer ${token}`,
         },
-        body: formData
-      })
+        body: formData,
+      });
 
+      // Better error handling to see exactly what's wrong
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }))
-        console.error('Server error:', errorData)
-        throw new Error(errorData.message || `Server error: ${response.status}`)
+        const errorData = await response.json();
+        console.error("Backend validation error:", errorData);
+
+        // Check if it's a validation error with specific field
+        if (errorData.message?.includes("required fields")) {
+          throw new Error(
+            `Missing fields. Required: name, species, gender, age, location, description, and image. ` +
+              `You provided: name=${form.name}, species=${form.species}, gender=${form.gender}, ` +
+              `age=${form.age}, location=${form.location}, hasImage=${images.length > 0}`,
+          );
+        }
+        throw new Error(
+          errorData.message || `Upload failed: ${response.status}`,
+        );
       }
 
-      const result = await response.json()
-      console.log('Success:', result)
-      
-      if (image) URL.revokeObjectURL(image.preview)
-      setSuccess(true)
-      
-     
-      
+      images.forEach((img) => URL.revokeObjectURL(img.preview));
+
+      setSuccess(true);
+      setTimeout(() => {
+        navigate("/pets");
+      }, 2000);
     } catch (err) {
-      console.error('Submit error:', err)
-      setErrors(p => ({ ...p, submit: err.message }))
+      console.error("Upload error:", err);
+      setErrors((p) => ({ ...p, submit: err.message }));
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   if (success) {
-  return (
-    <div className="upload-page success">
-      <style>{`
-        .upload-page.success {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 100vh;
-          background-color: #F5F2EC;
-          font-family: 'Manrope', sans-serif;
-          padding: 40px 20px;
-          box-sizing: border-box;
-          margin-top: -70px;
-          padding-top: 110px;
-        }
-        
-        .success-card {
-          background-color: white;
-          border-radius: 24px;
-          padding: 60px 40px;
-          text-align: center;
-          max-width: 480px;
-          width: 100%;
-          border: 1px solid #E0DDD6;
-          box-shadow: 0 4px 24px rgba(58,90,64,0.12);
-          animation: fadeUp 0.5s ease;
-        }
-        
-        .success-icon-wrapper {
-          width: 100px;
-          height: 100px;
-          background-color: rgba(58,90,64,0.1);
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto 24px;
-          font-size: 48px;
-        }
-        
-        .success-card h2 {
-          margin: 0 0 12px;
-          font-size: 1.8rem;
-          font-weight: 800;
-          color: #2d3a2e;
-          font-family: 'Sail', serif;
-          font-style: italic;
-        }
-        
-        .success-card p {
-          margin: 0 0 32px;
-          font-size: 15px;
-          color: #5a6a5c;
-          line-height: 1.6;
-        }
-        
-        .success-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 14px 32px;
-          border-radius: 100px;
-          border: none;
-          background-color: #3A5A40;
-          color: white;
-          font-size: 15px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: 'Manrope', sans-serif;
-          transition: all 0.2s;
-          text-decoration: none;
-        }
-        
-        .success-btn:hover {
-          background-color: #2d4431;
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(58,90,64,0.3);
-        }
-        
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        
-        @media (max-width: 768px) {
-          .success-card {
-            padding: 40px 24px;
-            margin: 0 16px;
-          }
-          
-          .success-icon-wrapper {
-            width: 80px;
-            height: 80px;
-            font-size: 40px;
-          }
-          
-          .success-card h2 {
-            font-size: 1.5rem;
-          }
-        }
-      `}</style>
-      
-      <div className="success-card">
-        <div className="success-icon-wrapper">🐾</div>
-        <h2>Listing Created!</h2>
-        <p>Your pet has been listed for adoption and is pending approval. You'll be notified once it's live.</p>
-        <button onClick={() => navigate('/pets')} className="success-btn">
-          View Listings <ChevronRight size={18} />
-        </button>
+    return (
+      <div className="upload-page success">
+        <div className="success-content">
+          <div className="success-icon">🐾</div>
+          <h2>Listing Created!</h2>
+          <p>
+            Your pet has been listed for adoption and is pending approval.
+            You'll be notified once it's reviewed.
+          </p>
+          <button onClick={() => navigate("/pets")} className="btn-primary">
+            View Listings
+          </button>
+        </div>
       </div>
-    </div>
-  )
-}
+    );
+  }
 
   return (
     <div className="upload-page">
+      {/* ... keep all your existing styles ... */}
       <style>{`
         .upload-page {
           min-height: 100vh;
@@ -482,8 +422,13 @@ const AnimalUploadForm = () => {
           gap: 4px;
         }
         
-        /* Single Image Upload */
-        .image-upload-container {
+        .images-section {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        
+        .main-image-container {
           position: relative;
           width: 100%;
           height: 300px;
@@ -568,7 +513,6 @@ const AnimalUploadForm = () => {
           color: #aaa;
         }
         
-        /* Option Buttons */
         .options-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -649,7 +593,6 @@ const AnimalUploadForm = () => {
           color: #2d3a2e;
         }
         
-        /* Health Status */
         .health-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
@@ -690,7 +633,6 @@ const AnimalUploadForm = () => {
           flex-shrink: 0;
         }
         
-        /* Submit Section */
         .submit-section {
           margin-top: 8px;
         }
@@ -750,7 +692,6 @@ const AnimalUploadForm = () => {
           to { transform: rotate(360deg); }
         }
         
-        /* Success State */
         .success-content {
           text-align: center;
           max-width: 440px;
@@ -795,7 +736,6 @@ const AnimalUploadForm = () => {
           background-color: #2d4431;
         }
         
-        /* Verification Modal */
         .modal-overlay {
           position: fixed;
           inset: 0;
@@ -864,12 +804,13 @@ const AnimalUploadForm = () => {
         }
       `}</style>
 
-      <input 
+      <input
         type="file"
         ref={fileInputRef}
         onChange={handleImageChange}
         accept="image/*"
-        style={{ display: 'none' }}
+        multiple
+        style={{ display: "none" }}
       />
 
       {showVerificationModal && (
@@ -882,15 +823,28 @@ const AnimalUploadForm = () => {
         </button>
 
         <h1 className="page-title">List Pet for Adoption</h1>
-        <p className="page-subtitle">Add a photo and fill in the details</p>
+        <p className="page-subtitle">
+          Add up to {MAX_IMAGES} photos and fill in the details
+        </p>
 
         <div className="form-card">
           <h3 className="section-title">
-            <Heart size={18} /> Pet Photo <span className="required">*</span>
+            <Heart size={18} /> Pet Photos
+            {images.length > 0 && (
+              <span
+                style={{
+                  color: "#3A5A40",
+                  marginLeft: "8px",
+                  fontSize: "14px",
+                }}
+              >
+                ({images.length}/{MAX_IMAGES})
+              </span>
+            )}
           </h3>
-          
-          {!image ? (
-            <div 
+
+          {images.length === 0 ? (
+            <div
               className="image-upload-empty"
               onClick={() => fileInputRef.current?.click()}
             >
@@ -898,88 +852,167 @@ const AnimalUploadForm = () => {
                 <div className="upload-icon">
                   <Upload size={24} />
                 </div>
-                <p className="upload-text">Click to upload photo</p>
-                <p className="upload-hint">Clear photos help adoption</p>
+                <p className="upload-text">Click to upload photos</p>
+                <p className="upload-hint">
+                  Clear photos help adoption • Max {MAX_IMAGES} images • Max 5MB
+                  each
+                </p>
               </div>
             </div>
           ) : (
-            <div className="image-upload-container">
-              <img src={image.preview} alt="Preview" />
-              <button 
-                className="remove-image"
-                onClick={removeImage}
-                title="Remove photo"
-              >
-                <X size={18} />
-              </button>
+            <div className="images-section">
+              <div className="main-image-container">
+                <img
+                  src={getDisplayUrl(images[currentImageIndex])}
+                  alt={`Preview ${currentImageIndex + 1}`}
+                />
+
+                <button
+                  className="remove-main-image"
+                  onClick={() => removeImage(currentImageIndex)}
+                  title="Remove photo"
+                >
+                  <X size={18} />
+                </button>
+
+                {images.length > 1 && (
+                  <>
+                    <button
+                      className="image-nav prev"
+                      onClick={() =>
+                        setCurrentImageIndex((i) => Math.max(0, i - 1))
+                      }
+                      disabled={currentImageIndex === 0}
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button
+                      className="image-nav next"
+                      onClick={() =>
+                        setCurrentImageIndex((i) =>
+                          Math.min(images.length - 1, i + 1),
+                        )
+                      }
+                      disabled={currentImageIndex === images.length - 1}
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+                  </>
+                )}
+
+                <div className="image-counter">
+                  {currentImageIndex + 1} / {images.length}
+                </div>
+              </div>
+
+              <div className="thumbnails-row">
+                {images.map((img, idx) => (
+                  <div
+                    key={idx}
+                    className={`thumbnail ${idx === currentImageIndex ? "active" : ""}`}
+                    onClick={() => setCurrentImageIndex(idx)}
+                  >
+                    <img
+                      src={getDisplayUrl(img)}
+                      alt={`Thumbnail ${idx + 1}`}
+                    />
+                  </div>
+                ))}
+
+                {images.length < MAX_IMAGES && (
+                  <button
+                    className="add-image-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={20} />
+                    <span>Add</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
-          
-          {errors.image && <p className="error-text" style={{ marginTop: '8px' }}><AlertCircle size={11} /> {errors.image}</p>}
+
+          {errors.images && (
+            <p className="error-text" style={{ marginTop: "8px" }}>
+              <AlertCircle size={11} /> {errors.images}
+            </p>
+          )}
         </div>
 
         <div className="form-card">
           <h3 className="section-title">
             <PawPrint size={18} /> Basic Information
           </h3>
-          
+
           <div className="form-fields">
             <div className="form-group">
-              <label className="field-label">Pet Name <span className="required">*</span></label>
-              <input 
+              <label className="field-label">Pet Name</label>
+              <input
                 type="text"
                 value={form.name}
-                onChange={e => set('name', e.target.value)}
+                onChange={(e) => set("name", e.target.value)}
                 placeholder="e.g., Luna"
-                className={`form-input ${errors.name ? 'error' : ''}`}
+                className={`form-input ${errors.name ? "error" : ""}`}
               />
-              {errors.name && <p className="error-text"><AlertCircle size={11} /> {errors.name}</p>}
+              {errors.name && (
+                <p className="error-text">
+                  <AlertCircle size={11} /> {errors.name}
+                </p>
+              )}
             </div>
 
             <div className="form-row">
               <div className="form-group">
                 <label className="field-label">Species <span className="required">*</span></label>
                 <div className="options-grid">
-                  {SPECIES_OPTIONS.map(species => (
+                  {SPECIES_OPTIONS.map((species) => (
                     <button
                       key={species}
                       type="button"
-                      className={`option-btn ${form.species === species ? 'selected' : ''}`}
-                      onClick={() => set('species', species)}
+                      className={`option-btn ${form.species === species ? "selected" : ""}`}
+                      onClick={() => set("species", species)}
                     >
                       {species}
                     </button>
                   ))}
                 </div>
-                {errors.species && <p className="error-text"><AlertCircle size={11} /> {errors.species}</p>}
+                {errors.species && (
+                  <p className="error-text">
+                    <AlertCircle size={11} /> {errors.species}
+                  </p>
+                )}
               </div>
 
               <div className="form-group">
                 <label className="field-label">Gender <span className="required">*</span></label>
                 <div className="gender-grid">
-                  {GENDER_OPTIONS.map(gender => (
+                  {GENDER_OPTIONS.map((gender) => (
                     <button
                       key={gender.value}
                       type="button"
-                      className={`gender-btn ${form.gender === gender.value ? 'selected' : ''}`}
-                      onClick={() => set('gender', gender.value)}
+                      className={`gender-btn ${form.gender === gender.value ? "selected" : ""}`}
+                      onClick={() => set("gender", gender.value)}
                     >
                       <span className="gender-symbol">{gender.icon}</span>
                       <span className="gender-label">{gender.label}</span>
                     </button>
                   ))}
                 </div>
-                {errors.gender && <p className="error-text"><AlertCircle size={11} /> {errors.gender}</p>}
+                {errors.gender && (
+                  <p className="error-text">
+                    <AlertCircle size={11} /> {errors.gender}
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
-                <label className="field-label">Breed <span className="required">*</span></label>
-                <input 
+                <label className="field-label">Breed (Optional)</label>
+                <input
                   type="text"
                   value={form.breed}
-                  onChange={e => set('breed', e.target.value)}
+                  onChange={(e) => set("breed", e.target.value)}
                   placeholder="e.g., Golden Retriever"
                   className={`form-input ${errors.breed ? 'error' : ''}`}
                 />
@@ -990,34 +1023,42 @@ const AnimalUploadForm = () => {
                 <label className="field-label">Age (Years) <span className="required">*</span></label>
                 <div className="input-with-icon">
                   <Calendar size={13} className="icon-left" />
-                  <input 
+                  <input
                     type="number"
                     value={form.age}
-                    onChange={e => set('age', e.target.value)}
+                    onChange={(e) => set("age", e.target.value)}
                     placeholder="0"
                     min="0"
                     step="0.5"
-                    className={`form-input ${errors.age ? 'error' : ''}`}
+                    className={`form-input ${errors.age ? "error" : ""}`}
                   />
                 </div>
-                {errors.age && <p className="error-text"><AlertCircle size={11} /> {errors.age}</p>}
+                {errors.age && (
+                  <p className="error-text">
+                    <AlertCircle size={11} /> {errors.age}
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* NEW REQUIRED FIELD - Location */}
+            {/* ✅ ADDED: Location field (required by backend) */}
             <div className="form-group">
-              <label className="field-label">Location <span className="required">*</span></label>
+              <label className="field-label">Location</label>
               <div className="input-with-icon">
                 <MapPin size={13} className="icon-left" />
-                <input 
+                <input
                   type="text"
                   value={form.location}
-                  onChange={e => set('location', e.target.value)}
-                  placeholder="e.g., Algiers, Algeria"
-                  className={`form-input ${errors.location ? 'error' : ''}`}
+                  onChange={(e) => set("location", e.target.value)}
+                  placeholder="e.g., Algiers"
+                  className={`form-input ${errors.location ? "error" : ""}`}
                 />
               </div>
-              {errors.location && <p className="error-text"><AlertCircle size={11} /> {errors.location}</p>}
+              {errors.location && (
+                <p className="error-text">
+                  <AlertCircle size={11} /> {errors.location}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -1026,19 +1067,22 @@ const AnimalUploadForm = () => {
           <h3 className="section-title">
             <Activity size={18} /> Health Information
           </h3>
-          
+
           <div className="form-fields">
             <div className="form-group">
               <label className="field-label">Health Status</label>
               <div className="health-grid">
-                {HEALTH_STATUS_OPTIONS.map(health => (
+                {HEALTH_STATUS_OPTIONS.map((health) => (
                   <button
                     key={health.value}
                     type="button"
-                    className={`health-btn ${form.healthStatus === health.value ? 'selected' : ''}`}
-                    onClick={() => set('healthStatus', health.value)}
+                    className={`health-btn ${form.healthStatus === health.value ? "selected" : ""}`}
+                    onClick={() => set("healthStatus", health.value)}
                   >
-                    <span className="health-indicator" style={{ backgroundColor: health.color }}></span>
+                    <span
+                      className="health-indicator"
+                      style={{ backgroundColor: health.color }}
+                    ></span>
                     {health.label}
                   </button>
                 ))}
@@ -1046,10 +1090,10 @@ const AnimalUploadForm = () => {
             </div>
 
             <div className="form-group">
-              <label className="field-label">Health Notes</label>
-              <textarea 
+              <label className="field-label">Health Notes (Optional)</label>
+              <textarea
                 value={form.healthNotes}
-                onChange={e => set('healthNotes', e.target.value)}
+                onChange={(e) => set("healthNotes", e.target.value)}
                 placeholder="Any medical conditions, medications, or special care needs..."
                 className="form-textarea"
                 rows={3}
@@ -1062,18 +1106,22 @@ const AnimalUploadForm = () => {
           <h3 className="section-title">
             <FileText size={18} /> Description
           </h3>
-          
+
           <div className="form-fields">
             <div className="form-group">
-              <label className="field-label">About the Pet <span className="required">*</span></label>
-              <textarea 
+              <label className="field-label">About the Pet</label>
+              <textarea
                 value={form.description}
-                onChange={e => set('description', e.target.value)}
-                placeholder="Tell us about their personality, behavior, ideal home..."
-                className={`form-textarea ${errors.description ? 'error' : ''}`}
+                onChange={(e) => set("description", e.target.value)}
+                placeholder="Tell us about their personality, behavior, ideal home, and why they need adoption..."
+                className={`form-textarea ${errors.description ? "error" : ""}`}
                 rows={5}
               />
-              {errors.description && <p className="error-text"><AlertCircle size={11} /> {errors.description}</p>}
+              {errors.description && (
+                <p className="error-text">
+                  <AlertCircle size={11} /> {errors.description}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -1085,9 +1133,9 @@ const AnimalUploadForm = () => {
               {errors.submit}
             </div>
           )}
-          
-          <button 
-            onClick={handleSubmit} 
+
+          <button
+            onClick={handleSubmit}
             disabled={loading}
             className="submit-btn"
           >
@@ -1106,7 +1154,7 @@ const AnimalUploadForm = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AnimalUploadForm
+export default AnimalUploadForm;

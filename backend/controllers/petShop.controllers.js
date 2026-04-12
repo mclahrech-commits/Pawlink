@@ -2,8 +2,28 @@ const PetShop = require("../models/petShop.model");
 
 const getAllPetShops = async (req, res) => {
   try {
-    const petShops = await PetShop.find().select("-password");
-    res.status(200).json({ success: true, data: petShops });
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const petShops = await PetShop.find()
+      .select("-password")
+      .limit(limit)
+      .skip(skip)
+      .sort({ createdAt: -1 });
+
+    const total = await PetShop.countDocuments();
+
+    res.status(200).json({
+      success: true,
+      data: petShops,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        totalRecords: total,
+        limit: limit,
+      },
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -26,7 +46,7 @@ const getPetShopById = async (req, res) => {
 const updatePetShop = async (req, res) => {
   try {
     // Ownership check
-    if (req.params.id !== req.user.id && req.user.role !== "admin") {
+    if (req.params.id !== req.user.id.toString() && req.user.role !== "admin") {
       return res.status(403).json({
         success: false,
         message: "Forbidden - You can only update your own shop",
@@ -34,13 +54,35 @@ const updatePetShop = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const { shopName, address, licenseNumber , name ,bio } = req.body;
+    const { shopName, address, licenseNumber, name, bio } = req.body;
     const updates = {};
     if (shopName) updates.shopName = shopName;
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
-    if (name) updates.name = name
-    if (bio) updates.bio = bio
+    if (name) updates.name = name;
+    if (bio) updates.bio = bio;
+
+    if (req.files?.image) {
+      const imagePath = req.files.image[0].path;
+
+      const path = require("path");
+      const uploadDir = path.join(__dirname, "../uploads");
+      const resolvedPath = path.resolve(imagePath);
+
+      if (!resolvedPath.startsWith(uploadDir)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid file path detected",
+        });
+      }
+      const relativePath = path
+        .relative(
+          path.join(__dirname, ".."), // backend root
+          imagePath,
+        )
+        .replace(/\\/g, "/");
+      updates.image = relativePath;
+    }
 
     const updatedPetShop = await PetShop.findByIdAndUpdate(
       req.params.id,

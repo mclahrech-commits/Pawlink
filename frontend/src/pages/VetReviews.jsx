@@ -14,15 +14,11 @@ const cardStyle = {
   boxShadow: '0 2px 16px rgba(58,90,64,0.07)',
 }
 
-const darkCardStyle = {
-  backgroundColor: '#588157',
-  borderRadius: '20px',
-  boxShadow: '0 2px 16px rgba(58,90,64,0.25)',
-}
+
 
 const VetReviews = () => {
   const { id } = useParams()
-  const backTo = id ? `/vet/${id}` : '/vet/profile'
+  const backTo = '/vet/profile'
 
   const [vet, setVet] = useState(null)
   const [reviews, setReviews] = useState([])

@@ -4,6 +4,8 @@ const veterinarianController = require("../controllers/veterinarian.controllers"
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
 const reviewRoutes = require("./review.routes");
+const createUploader = require("../middlewares/upload.middleware");
+const uploadVet = createUploader("users");
 
 //veterinarian routes:
 router.get("/", veterinarianController.getAllVeterinarians);
@@ -18,8 +20,10 @@ router.put(
   "/:id",
   auth,
   role("veterinarian", "admin"),
+  uploadVet.fields([{ name: "image", maxCount: 1 }]),
   veterinarianController.updateVeterinarian,
 );
+
 router.delete(
   "/:id",
   auth,

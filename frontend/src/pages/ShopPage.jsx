@@ -1,28 +1,100 @@
+import React, { useState, useRef, useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Search,
+  ShoppingCart,
+  Heart,
+  ChevronDown,
+  X,
+  SlidersHorizontal,
+  Tag,
+  Star,
+  Plus,
+  AlertCircle,
+} from "lucide-react";
+import "@fontsource/manrope";
+import { useUser } from "../components/UserContext";
+import CartDrawer from "../components/CartDrawer";
+import { fetchProducts } from "../utils/products";
+import { getImageUrl } from "../utils/getImageUrl";
 
-import React, { useState, useRef, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Search, ShoppingCart, Heart, ChevronDown, X, SlidersHorizontal, Tag, Star, Plus, AlertCircle } from 'lucide-react'
-import '@fontsource/manrope'
-import { useUser } from '../components/UserContext'
-import CartDrawer from '../components/CartDrawer'
-import { fetchProducts } from '../utils/products'
-import { getImageUrl } from '../utils/getImageUrl'
-
-const ALL_TAGS    = ['Food', 'Toys', 'Essentials', 'Accessories', 'Health', 'Grooming']
-const ALL_SPECIES = ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
-const SORT_OPTIONS = ['Relevance', 'Price: Low to High', 'Price: High to Low', 'Top Rated', 'Most Reviewed']
+const ALL_TAGS = [
+  "Food",
+  "Toys",
+  "Essentials",
+  "Accessories",
+  "Health",
+  "Grooming",
+];
+const ALL_SPECIES = ["Dog", "Cat", "Bird", "Rabbit", "Other"];
+const SORT_OPTIONS = [
+  "Relevance",
+  "Price: Low to High",
+  "Price: High to Low",
+  "Top Rated",
+  "Most Reviewed",
+];
 
 const ALL_WILAYAS = [
-  'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
-  'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
-  'Djelfa','Jijel','Sétif','Saïda','Skikda','Sidi Bel Abbès','Annaba','Guelma',
-  'Constantine','Médéa','Mostaganem','M\'Sila','Mascara','Ouargla','Oran','El Bayadh',
-  'Illizi','Bordj Bou Arréridj','Boumerdès','El Tarf','Tindouf','Tissemsilt',
-  'El Oued','Khenchela','Souk Ahras','Tipaza','Mila','Aïn Defla','Naâma',
-  'Aïn Témouchent','Ghardaïa','Relizane','Timimoun','Bordj Badji Mokhtar',
-  'Ouled Djellal','Béni Abbès','In Salah','In Guezzam','Touggourt','Djanet',
-  'El M\'Ghair','El Meniaa',
-]
+  "Adrar",
+  "Chlef",
+  "Laghouat",
+  "Oum El Bouaghi",
+  "Batna",
+  "Béjaïa",
+  "Biskra",
+  "Béchar",
+  "Blida",
+  "Bouira",
+  "Tamanrasset",
+  "Tébessa",
+  "Tlemcen",
+  "Tiaret",
+  "Tizi Ouzou",
+  "Alger",
+  "Djelfa",
+  "Jijel",
+  "Sétif",
+  "Saïda",
+  "Skikda",
+  "Sidi Bel Abbès",
+  "Annaba",
+  "Guelma",
+  "Constantine",
+  "Médéa",
+  "Mostaganem",
+  "M'Sila",
+  "Mascara",
+  "Ouargla",
+  "Oran",
+  "El Bayadh",
+  "Illizi",
+  "Bordj Bou Arréridj",
+  "Boumerdès",
+  "El Tarf",
+  "Tindouf",
+  "Tissemsilt",
+  "El Oued",
+  "Khenchela",
+  "Souk Ahras",
+  "Tipaza",
+  "Mila",
+  "Aïn Defla",
+  "Naâma",
+  "Aïn Témouchent",
+  "Ghardaïa",
+  "Relizane",
+  "Timimoun",
+  "Bordj Badji Mokhtar",
+  "Ouled Djellal",
+  "Béni Abbès",
+  "In Salah",
+  "In Guezzam",
+  "Touggourt",
+  "Djanet",
+  "El M'Ghair",
+  "El Meniaa",
+];
 
 const finalPrice = (price, discount) =>
   discount > 0 ? price * (1 - discount / 100) : price;
@@ -32,27 +104,40 @@ const formatPrice = (n) => String(n).toLocaleString("fr-DZ") + " DZD";
 const VerificationModal = ({ onClose }) => {
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="verification-modal" onClick={e => e.stopPropagation()}>
+      <div className="verification-modal" onClick={(e) => e.stopPropagation()}>
         <div className="verification-icon">
           <AlertCircle size={48} color="#D4830A" />
         </div>
         <h3>Account Not Verified</h3>
-        <p>Your shop account is pending verification. You'll be able to sell products once our team verifies your account. This usually takes 1-2 business days.</p>
+        <p>
+          Your shop account is pending verification. You'll be able to sell
+          products once our team verifies your account. This usually takes 1-2
+          business days.
+        </p>
         <div className="verification-actions">
-          <button onClick={onClose} className="btn-primary">Got it</button>
+          <button onClick={onClose} className="btn-primary">
+            Got it
+          </button>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
 const FilterSection = ({ label, children, defaultOpen = true }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="filter-section">
-      <button onClick={() => setOpen(o => !o)} className="filter-section-toggle">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="filter-section-toggle"
+      >
         <span className="filter-section-label">{label}</span>
-        <ChevronDown size={14} color='#aaa' className={`filter-section-chevron ${open ? 'open' : ''}`} />
+        <ChevronDown
+          size={14}
+          color="#aaa"
+          className={`filter-section-chevron ${open ? "open" : ""}`}
+        />
       </button>
       {open && <div className="filter-section-content">{children}</div>}
     </div>
@@ -72,12 +157,21 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
 
   return (
     <div className="tag-search-container">
-      <div onClick={() => inputRef.current?.focus()} className="tag-search-input-wrapper">
-        <Search size={14} color='#aaa' className="tag-search-icon" />
-        {tags.map(tag => (
+      <div
+        onClick={() => inputRef.current?.focus()}
+        className="tag-search-input-wrapper"
+      >
+        <Search size={14} color="#aaa" className="tag-search-icon" />
+        {tags.map((tag) => (
           <span key={tag} className="tag-chip">
             {tag}
-            <button onClick={e => { e.stopPropagation(); onRemove(tag) }} className="tag-chip-remove">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove(tag);
+              }}
+              className="tag-chip-remove"
+            >
               <X size={11} />
             </button>
           </span>
@@ -112,14 +206,20 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
             backgroundColor: "transparent",
             padding: 0,
           }}
-         
         />
       </div>
       {showSuggestions && suggestions.length > 0 && (
         <div className="suggestions-dropdown">
-          {suggestions.map(s => (
-            <button key={s} onMouseDown={() => { onAdd(s); onInputChange('') }} className="suggestion-item">
-              <Tag size={12} color='#3A5A40' /> {s}
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              onMouseDown={() => {
+                onAdd(s);
+                onInputChange("");
+              }}
+              className="suggestion-item"
+            >
+              <Tag size={12} color="#3A5A40" /> {s}
             </button>
           ))}
         </div>
@@ -129,56 +229,89 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
 };
 
 const WilayaFilter = ({ value, onChange }) => {
-  const [search, setSearch] = useState('')
-  const [open, setOpen]     = useState(false)
-  const ref = useRef(null)
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
-  const filtered = ALL_WILAYAS.filter(w => w.toLowerCase().includes(search.toLowerCase()))
+  const filtered = ALL_WILAYAS.filter((w) =>
+    w.toLowerCase().includes(search.toLowerCase()),
+  );
 
-  const select = (w) => { onChange(w); setSearch(''); setOpen(false) }
-  const clear  = (e) => { e.stopPropagation(); onChange('All'); setSearch('') }
+  const select = (w) => {
+    onChange(w);
+    setSearch("");
+    setOpen(false);
+  };
+  const clear = (e) => {
+    e.stopPropagation();
+    onChange("All");
+    setSearch("");
+  };
 
   return (
     <div ref={ref} className="wilaya-filter">
-      <div onClick={() => setOpen(o => !o)} className={`wilaya-filter-toggle ${value !== 'All' ? 'active' : ''}`}>
-        <span>{value === 'All' ? 'All Wilayas' : value}</span>
+      <div
+        onClick={() => setOpen((o) => !o)}
+        className={`wilaya-filter-toggle ${value !== "All" ? "active" : ""}`}
+      >
+        <span>{value === "All" ? "All Wilayas" : value}</span>
         <div className="wilaya-filter-actions">
-          {value !== 'All' && (
+          {value !== "All" && (
             <button onClick={clear} className="wilaya-filter-clear">
               <X size={12} />
             </button>
           )}
-          <ChevronDown size={13} color='#aaa' className={`wilaya-filter-chevron ${open ? 'open' : ''}`} />
+          <ChevronDown
+            size={13}
+            color="#aaa"
+            className={`wilaya-filter-chevron ${open ? "open" : ""}`}
+          />
         </div>
       </div>
 
       {open && (
         <div className="wilaya-filter-menu">
           <div className="wilaya-filter-search">
-            <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder='Search wilaya…' />
+            <input
+              autoFocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search wilaya…"
+            />
           </div>
           <div className="wilaya-filter-options">
-            <button onClick={() => select('All')} className={`wilaya-filter-option ${value === 'All' ? 'active' : ''}`}>
+            <button
+              onClick={() => select("All")}
+              className={`wilaya-filter-option ${value === "All" ? "active" : ""}`}
+            >
               All Wilayas
             </button>
-            {filtered.map(w => (
-              <button key={w} onClick={() => select(w)} className={`wilaya-filter-option ${value === w ? 'active' : ''}`}>
+            {filtered.map((w) => (
+              <button
+                key={w}
+                onClick={() => select(w)}
+                className={`wilaya-filter-option ${value === w ? "active" : ""}`}
+              >
                 {w}
               </button>
             ))}
-            {filtered.length === 0 && <p className="wilaya-filter-empty">No results</p>}
+            {filtered.length === 0 && (
+              <p className="wilaya-filter-empty">No results</p>
+            )}
           </div>
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
 const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
   const fp = finalPrice(product.price, product.discount);
@@ -188,10 +321,27 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
     <Link to={`/product/${product._id}`} className="product-card-link">
       <div className="product-card">
         <div className="product-card-image-container">
-          <img src={getImageUrl(product.image) || '/placeholder.jpg'} alt={product.name} className="product-card-image" />
-          {hasDiscount && <span className="product-card-discount">-{product.discount}%</span>}
-          <button onClick={e => { e.preventDefault(); e.stopPropagation(); onWishlist(product._id) }} className="product-card-wishlist">
-            <Heart size={15} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />
+          <img
+            src={getImageUrl(product.image) || "/placeholder.jpg"}
+            alt={product.name}
+            className="product-card-image"
+          />
+          {hasDiscount && (
+            <span className="product-card-discount">-{product.discount}%</span>
+          )}
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onWishlist(product._id);
+            }}
+            className="product-card-wishlist"
+          >
+            <Heart
+              size={15}
+              fill={wishlisted ? "#e74c3c" : "none"}
+              color={wishlisted ? "#e74c3c" : "#888"}
+            />
           </button>
         </div>
         <div className="product-card-content">
@@ -199,16 +349,27 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
           <p className="product-card-name">{product.name}</p>
           <p className="product-card-description">{product.description}</p>
           <div className="product-card-rating">
-            <Star size={11} fill='#D4830A' color='#D4830A' />
+            <Star size={11} fill="#D4830A" color="#D4830A" />
             <span>{product.rating}</span>
             <span>({product.reviews})</span>
           </div>
           <div className="product-card-footer">
             <div className="product-card-prices">
-              {hasDiscount && <span className="product-card-old-price">{formatPrice(product.price)}</span>}
+              {hasDiscount && (
+                <span className="product-card-old-price">
+                  {formatPrice(product.price)}
+                </span>
+              )}
               <span className="product-card-price">{formatPrice(fp)}</span>
             </div>
-            <button onClick={e => { e.preventDefault(); e.stopPropagation(); onAddToCart(product) }} className="product-card-add-btn">
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onAddToCart(product);
+              }}
+              className="product-card-add-btn"
+            >
               <ShoppingCart size={12} /> Add
             </button>
           </div>
@@ -219,72 +380,83 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
 };
 
 const ShopPage = () => {
+  const {
+    user,
+    updateUser,
+    syncWishlist,
+    addToCart: ctxAddToCart,
+    cartCount,
+    setCartOpen,
+  } = useUser();
+  const [searchParams] = useSearchParams()
+  const ownerFilter = searchParams.get('owner')
 
-  const { user, updateUser, syncWishlist, addToCart: ctxAddToCart, cartCount, setCartOpen } = useUser()
-  const navigate = useNavigate()
-  const [products, setProducts] = useState([])
-  const [loading,  setLoading]  = useState(true)
-  const [error,    setError]    = useState(null)
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-  const [showVerificationModal, setShowVerificationModal] = useState(false)
+  const navigate = useNavigate();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
 
-  const [inputValue,   setInputValue]   = useState('')
-  const [searchTags,   setSearchTags]   = useState([])
-  const [categoryF,    setCategoryF]    = useState('All')
-  const [speciesF,     setSpeciesF]     = useState('All')
-  const [wilayaF,      setWilayaF]      = useState('All')
-  const [onSaleOnly,   setOnSaleOnly]   = useState(false)
-  const [minPrice,     setMinPrice]     = useState('')
-  const [maxPrice,     setMaxPrice]     = useState('')
-  const [sortBy,       setSortBy]       = useState('Relevance')
-  const [showSortMenu, setShowSortMenu] = useState(false)
-  const [cartToast,    setCartToast]    = useState(null)
-  const sortRef = useRef(null)
+  const [inputValue, setInputValue] = useState("");
+  const [searchTags, setSearchTags] = useState([]);
+  const [categoryF, setCategoryF] = useState("All");
+  const [speciesF, setSpeciesF] = useState("All");
+  const [wilayaF, setWilayaF] = useState("All");
+  const [onSaleOnly, setOnSaleOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sortBy, setSortBy] = useState("Relevance");
+  const [showSortMenu, setShowSortMenu] = useState(false);
+  const [cartToast, setCartToast] = useState(null);
+  const sortRef = useRef(null);
 
   // Check if user is petshop and verified
-  const isPetShop = user?.role === 'petshop'
-  const isVerified = user?.isVerified || false // Adjust field name based on your user model
-
+  const isPetShop = user?.role === "petshop";
+  const isVerified = user?.verificationStatus === "approved";
   useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        setLoading(true)
-        const data = await fetchProducts()
-        setProducts(data)
-
-      } catch (err) {
-        setError('Failed to load products')
-      } finally {
-        setLoading(false)
-      }
-
+  const loadProducts = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchProducts({ owner: ownerFilter });
+      setProducts(data);
+    } catch (err) {
+      setError("Failed to load products");
+    } finally {
+      setLoading(false);
     }
-    loadProducts()
-  }, [])
+  };
+  loadProducts();
+}, [ownerFilter]);
 
   useEffect(() => {
-    const handler = (e) => { if (sortRef.current && !sortRef.current.contains(e.target)) setShowSortMenu(false) }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const handler = (e) => {
+      if (sortRef.current && !sortRef.current.contains(e.target))
+        setShowSortMenu(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   const handleSellClick = () => {
     if (!isVerified) {
-      setShowVerificationModal(true)
+      setShowVerificationModal(true);
     } else {
-      navigate('/productUpload')
+      navigate("/productUpload");
     }
-  }
+  };
 
-  const wishlistSet   = new Set(user?.productWishlist || [])
+  const wishlistSet = new Set(user?.productWishlist || []);
   const toggleWishlist = (productId) => {
-    const current     = user?.productWishlist || []
-    const isWishlisted = current.includes(productId)
-    if (isWishlisted) syncWishlist('remove', productId)
-    else              syncWishlist('add', productId)
-    const next = isWishlisted ? current.filter(id => id !== productId) : [...current, productId]
-    updateUser({ productWishlist: next })
-  }
+    const current = user?.productWishlist || [];
+    const isWishlisted = current.includes(productId);
+    if (isWishlisted) syncWishlist("remove", productId);
+    else syncWishlist("add", productId);
+    const next = isWishlisted
+      ? current.filter((id) => id !== productId)
+      : [...current, productId];
+    updateUser({ productWishlist: next });
+  };
 
   const addToCart = (product) => {
     ctxAddToCart(product);
@@ -292,32 +464,81 @@ const ShopPage = () => {
     setTimeout(() => setCartToast(null), 2000);
   };
 
-  const addSearchTag    = (tag) => { const c = tag.trim(); if (c && !searchTags.includes(c)) setSearchTags(p => [...p, c]) }
-  const removeSearchTag = (tag) => setSearchTags(p => p.filter(t => t !== tag))
+  const addSearchTag = (tag) => {
+    const c = tag.trim();
+    if (c && !searchTags.includes(c)) setSearchTags((p) => [...p, c]);
+  };
+  const removeSearchTag = (tag) =>
+    setSearchTags((p) => p.filter((t) => t !== tag));
 
-  const filtered = products.filter(p => {
-    const matchSearch   = searchTags.length === 0 || searchTags.every(tag => {
-      const t = tag.toLowerCase()
-      return p.name.toLowerCase().includes(t) || p.tag.toLowerCase().includes(t) || p.description.toLowerCase().includes(t)
+  const filtered = products
+    .filter((p) => {
+      const matchSearch =
+        searchTags.length === 0 ||
+        searchTags.every((tag) => {
+          const t = tag.toLowerCase();
+          return (
+            p.name.toLowerCase().includes(t) ||
+            (p.tag || '').toLowerCase().includes(t) ||
+            p.description.toLowerCase().includes(t)
+          );
+        });
+      const matchText =
+        !inputValue ||
+        p.name.toLowerCase().includes(inputValue.toLowerCase()) ||
+        (p.tag || '').toLowerCase().includes(inputValue.toLowerCase())
+      const matchCategory = categoryF === "All" || p.category === categoryF;
+      const matchSpecies = speciesF === "All" || p.species.includes(speciesF);
+      const matchWilaya = wilayaF === "All" || p.wilaya === wilayaF;
+      const matchSale = !onSaleOnly || p.discount > 0;
+      const matchMinPrice =
+        !minPrice || finalPrice(p.price, p.discount) >= Number(minPrice);
+      const matchMaxPrice =
+        !maxPrice || finalPrice(p.price, p.discount) <= Number(maxPrice);
+      return (
+        matchSearch &&
+        matchText &&
+        matchCategory &&
+        matchSpecies &&
+        matchWilaya &&
+        matchSale &&
+        matchMinPrice &&
+        matchMaxPrice
+      );
     })
-    const matchText     = !inputValue || p.name.toLowerCase().includes(inputValue.toLowerCase()) || p.tag.toLowerCase().includes(inputValue.toLowerCase())
-    const matchCategory = categoryF === 'All' || p.category === categoryF
-    const matchSpecies  = speciesF  === 'All' || p.species.includes(speciesF)
-    const matchWilaya   = wilayaF   === 'All' || p.wilaya === wilayaF
-    const matchSale     = !onSaleOnly || p.discount > 0
-    const matchMinPrice = !minPrice || finalPrice(p.price, p.discount) >= Number(minPrice)
-    const matchMaxPrice = !maxPrice || finalPrice(p.price, p.discount) <= Number(maxPrice)
-    return matchSearch && matchText && matchCategory && matchSpecies && matchWilaya && matchSale && matchMinPrice && matchMaxPrice
-  }).sort((a, b) => {
-    if (sortBy === 'Price: Low to High') return finalPrice(a.price, a.discount) - finalPrice(b.price, b.discount)
-    if (sortBy === 'Price: High to Low') return finalPrice(b.price, b.discount) - finalPrice(a.price, a.discount)
-    if (sortBy === 'Top Rated')          return b.rating  - a.rating
-    if (sortBy === 'Most Reviewed')      return b.reviews - a.reviews
-    return 0
-  })
+    .sort((a, b) => {
+      if (sortBy === "Price: Low to High")
+        return (
+          finalPrice(a.price, a.discount) - finalPrice(b.price, b.discount)
+        );
+      if (sortBy === "Price: High to Low")
+        return (
+          finalPrice(b.price, b.discount) - finalPrice(a.price, a.discount)
+        );
+      if (sortBy === "Top Rated") return b.rating - a.rating;
+      if (sortBy === "Most Reviewed") return b.reviews - a.reviews;
+      return 0;
+    });
 
-  const hasActiveFilters = searchTags.length > 0 || categoryF !== 'All' || speciesF !== 'All' || wilayaF !== 'All' || onSaleOnly || minPrice || maxPrice
-  const clearAll = () => { setSearchTags([]); setInputValue(''); setCategoryF('All'); setSpeciesF('All'); setWilayaF('All'); setOnSaleOnly(false); setMinPrice(''); setMaxPrice(''); setSortBy('Relevance') }
+  const hasActiveFilters =
+    searchTags.length > 0 ||
+    categoryF !== "All" ||
+    speciesF !== "All" ||
+    wilayaF !== "All" ||
+    onSaleOnly ||
+    minPrice ||
+    maxPrice;
+  const clearAll = () => {
+    setSearchTags([]);
+    setInputValue("");
+    setCategoryF("All");
+    setSpeciesF("All");
+    setWilayaF("All");
+    setOnSaleOnly(false);
+    setMinPrice("");
+    setMaxPrice("");
+    setSortBy("Relevance");
+  };
 
   return (
     <div className="shop-page">
@@ -1472,49 +1693,81 @@ const ShopPage = () => {
           <div>
             <p className="shop-header-title">Pawlink Store</p>
             <h1>Pet Shop</h1>
-            <p className="shop-header-count">{filtered.length} product{filtered.length !== 1 ? 's' : ''} available</p>
+            <p className="shop-header-count">
+              {filtered.length} product{filtered.length !== 1 ? "s" : ""}{" "}
+              available
+            </p>
           </div>
-          
+
           <div className="shop-header-actions">
             {isPetShop && (
-              <button onClick={handleSellClick} className="shop-cart-btn shop-upload-btn">
-                <Plus size={15} /> 
+              <button
+                onClick={handleSellClick}
+                className="shop-cart-btn shop-upload-btn"
+              >
+                <Plus size={15} />
                 <span>Sell Product</span>
               </button>
             )}
-            
+
             <button onClick={() => setCartOpen(true)} className="shop-cart-btn">
-              <ShoppingCart size={15} /> 
+              <ShoppingCart size={15} />
               <span>Cart</span>
-              {cartCount > 0 && <span className="shop-cart-badge">{cartCount}</span>}
+              {cartCount > 0 && (
+                <span className="shop-cart-badge">{cartCount}</span>
+              )}
             </button>
           </div>
         </div>
 
-        <TagSearchBar tags={searchTags} onAdd={addSearchTag} onRemove={removeSearchTag} inputValue={inputValue} onInputChange={setInputValue} />
+        <TagSearchBar
+          tags={searchTags}
+          onAdd={addSearchTag}
+          onRemove={removeSearchTag}
+          inputValue={inputValue}
+          onInputChange={setInputValue}
+        />
 
-        <button className="mobile-filter-toggle" onClick={() => setMobileFiltersOpen(true)}>
+        <button
+          className="mobile-filter-toggle"
+          onClick={() => setMobileFiltersOpen(true)}
+        >
           <SlidersHorizontal size={16} />
-          Filters {hasActiveFilters && <span style={{ color: '#D4830A' }}>•</span>}
+          Filters{" "}
+          {hasActiveFilters && <span style={{ color: "#D4830A" }}>•</span>}
         </button>
 
-        <div className={`filters-overlay ${mobileFiltersOpen ? 'open' : ''}`} onClick={() => setMobileFiltersOpen(false)} />
+        <div
+          className={`filters-overlay ${mobileFiltersOpen ? "open" : ""}`}
+          onClick={() => setMobileFiltersOpen(false)}
+        />
 
         <div className="shop-layout">
-          <div className={`filters-sidebar ${mobileFiltersOpen ? 'open' : ''}`}>
+          <div className={`filters-sidebar ${mobileFiltersOpen ? "open" : ""}`}>
             <div className="filters-header">
               <div className="filters-header-row">
                 <h3 className="filters-title">
-                  <SlidersHorizontal size={14} color='#3A5A40' />
+                  <SlidersHorizontal size={14} color="#3A5A40" />
                   Filters
                 </h3>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div
+                  style={{ display: "flex", gap: "8px", alignItems: "center" }}
+                >
                   {hasActiveFilters && (
-                    <button onClick={() => { clearAll(); setMobileFiltersOpen(false); }} className="filters-clear-btn">
+                    <button
+                      onClick={() => {
+                        clearAll();
+                        setMobileFiltersOpen(false);
+                      }}
+                      className="filters-clear-btn"
+                    >
                       Clear all
                     </button>
                   )}
-                  <button className="filters-close-btn" onClick={() => setMobileFiltersOpen(false)}>
+                  <button
+                    className="filters-close-btn"
+                    onClick={() => setMobileFiltersOpen(false)}
+                  >
                     <X size={20} />
                   </button>
                 </div>
@@ -1522,35 +1775,56 @@ const ShopPage = () => {
             </div>
 
             <div className="filters-content">
-              <FilterSection label='Category'>
-                {['All', ...ALL_TAGS].map(c => (
-                  <button key={c} onClick={() => setCategoryF(c)} className={`filter-option ${categoryF === c ? 'active' : ''}`}>
+              <FilterSection label="Category">
+                {["All", ...ALL_TAGS].map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setCategoryF(c)}
+                    className={`filter-option ${categoryF === c ? "active" : ""}`}
+                  >
                     {c}
                   </button>
                 ))}
               </FilterSection>
 
-              <FilterSection label='For'>
-                {['All', ...ALL_SPECIES].map(s => (
-                  <button key={s} onClick={() => setSpeciesF(s)} className={`filter-option ${speciesF === s ? 'active' : ''}`}>
+              <FilterSection label="For">
+                {["All", ...ALL_SPECIES].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSpeciesF(s)}
+                    className={`filter-option ${speciesF === s ? "active" : ""}`}
+                  >
                     {s}
                   </button>
                 ))}
               </FilterSection>
 
-              <FilterSection label='Wilaya' defaultOpen={false}>
+              <FilterSection label="Wilaya" defaultOpen={false}>
                 <WilayaFilter value={wilayaF} onChange={setWilayaF} />
               </FilterSection>
 
-              <FilterSection label='Price Range (DZD)'>
+              <FilterSection label="Price Range (DZD)">
                 <div className="price-range-inputs">
-                  <input type='number' placeholder='Min' value={minPrice} onChange={e => setMinPrice(e.target.value)} />
-                  <input type='number' placeholder='Max' value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
+                  <input
+                    type="number"
+                    placeholder="Min"
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    placeholder="Max"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                  />
                 </div>
               </FilterSection>
 
-              <FilterSection label='Deals' defaultOpen={false}>
-                <button onClick={() => setOnSaleOnly(p => !p)} className={`sale-toggle-btn ${onSaleOnly ? 'active' : ''}`}>
+              <FilterSection label="Deals" defaultOpen={false}>
+                <button
+                  onClick={() => setOnSaleOnly((p) => !p)}
+                  className={`sale-toggle-btn ${onSaleOnly ? "active" : ""}`}
+                >
                   <div className="sale-toggle-checkbox">
                     {onSaleOnly && <span>✓</span>}
                   </div>
@@ -1563,14 +1837,28 @@ const ShopPage = () => {
           <div className="shop-main">
             <div className="shop-sort-bar">
               <div ref={sortRef} className="shop-sort-dropdown">
-                <button onClick={() => setShowSortMenu(p => !p)} className="shop-sort-toggle">
-                  Sort: {sortBy} <ChevronDown size={13} className={`shop-sort-chevron ${showSortMenu ? 'open' : ''}`} />
+                <button
+                  onClick={() => setShowSortMenu((p) => !p)}
+                  className="shop-sort-toggle"
+                >
+                  Sort: {sortBy}{" "}
+                  <ChevronDown
+                    size={13}
+                    className={`shop-sort-chevron ${showSortMenu ? "open" : ""}`}
+                  />
                 </button>
                 {showSortMenu && (
                   <div className="shop-sort-menu">
-                    {SORT_OPTIONS.map(opt => (
-                      <button key={opt} onClick={() => { setSortBy(opt); setShowSortMenu(false) }} className={`shop-sort-option ${opt === sortBy ? 'active' : ''}`}>
-                        {opt} {opt === sortBy && '✓'}
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        onClick={() => {
+                          setSortBy(opt);
+                          setShowSortMenu(false);
+                        }}
+                        className={`shop-sort-option ${opt === sortBy ? "active" : ""}`}
+                      >
+                        {opt} {opt === sortBy && "✓"}
                       </button>
                     ))}
                   </div>
@@ -1581,13 +1869,23 @@ const ShopPage = () => {
             {filtered.length === 0 ? (
               <div className="empty-state">
                 <p className="empty-state-icon">🛍️</p>
-                <p className="empty-state-text">No products match your filters.</p>
-                <button onClick={clearAll} className="empty-state-btn">Clear filters</button>
+                <p className="empty-state-text">
+                  No products match your filters.
+                </p>
+                <button onClick={clearAll} className="empty-state-btn">
+                  Clear filters
+                </button>
               </div>
             ) : (
               <div className="shop-grid">
-                {filtered.map(product => (
-                  <ProductCard key={product._id} product={product} wishlisted={wishlistSet.has(product._id)} onWishlist={toggleWishlist} onAddToCart={addToCart} />
+                {filtered.map((product) => (
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    wishlisted={wishlistSet.has(product._id)}
+                    onWishlist={toggleWishlist}
+                    onAddToCart={addToCart}
+                  />
                 ))}
               </div>
             )}

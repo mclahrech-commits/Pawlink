@@ -188,6 +188,7 @@ const EditProfile = () => {
           cardCvv: updated.cardCvv || form.cardCvv,
           cardHolderName: updated.cardHolderName || form.cardHolderName,
         });
+        setPhoto(updated.image || user.image); 
         setSaved(true);
         setTimeout(() => setSaved(false), 2500);
       } else {
