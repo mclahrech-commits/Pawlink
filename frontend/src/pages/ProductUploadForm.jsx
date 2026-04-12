@@ -221,9 +221,6 @@ const ProductUploadForm = () => {
           display: flex;
           align-items: center;
           gap: 6px;
-          border: none;
-          backgroundColor: #3A5A40;
-          borderRadius: 50%;
           background: none;
           border: none;
           color: #888;

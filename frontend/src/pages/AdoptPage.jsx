@@ -1,1334 +1,982 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, Heart, CheckCircle, ChevronRight, ChevronLeft, Home, PawPrint, MessageSquare, User, Clock, X, AlertCircle, Syringe, Scissors } from 'lucide-react';
-import '@fontsource/manrope';
-import '@fontsource/sail';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import {
+  Heart, MapPin, Calendar, Info, ArrowLeft, CheckCircle2,
+  AlertCircle, Loader2, Share2, Home, Clock, ChevronRight,
+  Phone, MapPinHouse, PawPrint
+} from 'lucide-react';
 import { useUser } from '../components/UserContext';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const API_URL = 'http://localhost:3000/api';
 
-const STEPS = [
-  { id: 1, icon: <Home size={16} />, label: 'Living Situation' },
-  { id: 2, icon: <PawPrint size={16} />, label: 'Your Pets' },
-  { id: 3, icon: <User size={16} />, label: 'About You' },
-  { id: 4, icon: <MessageSquare size={16} />, label: 'Your Message' },
-];
-
-const AdoptPage = () => {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const pet = MOCK_PETS[id]
-
-  const [step, setStep]           = useState(1)
-  const [submitted, setSubmitted] = useState(false)
-  const [existingReq, setExistingReq] = useState(null)
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
-
-  const [form, setForm] = useState({
-    housing: '', hasGarden: '', hasPets: '', petDetails: '',
-    experience: '', name: '', phone: '', message: '',
-  })
-
-  const set = (key, val) => setForm(prev => ({ ...prev, [key]: val }))
-
-  useEffect(() => {
-    const fetchPet = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch(`${API_URL}/animals/${id}`);
-        const data = await response.json();
-        
-        if (data.success) {
-          setPet(data.data);
-        } else {
-          setError(data.message || 'Pet not found');
-        }
-      } catch (err) {
-        console.error('Error fetching pet:', err);
-        setError('Failed to load pet details');
-      } finally {
-        setLoading(false);
+/* ─── Auth Fetch Hook ─────────────────────────────────────────────── */
+const useAuthFetch = () => {
+  const abortRef = useRef(null);
+  const fetchWithAuth = useCallback(async (url, options = {}) => {
+    if (abortRef.current) abortRef.current.abort();
+    abortRef.current = new AbortController();
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        signal: abortRef.current.signal,
+      });
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try { const d = await res.json(); msg = d.message || msg; } catch {}
+        throw new Error(msg);
       }
-    };
-    
-    fetchPet();
-  }, [id]);
-
-  // Check for existing adoption request
-  useEffect(() => {
-    const fetchExistingRequest = async () => {
-      if (!user) return;
-      try {
-        const response = await fetch(`${API_URL}/animals/my-requests`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          },
-        });
-        const data = await response.json();
-        if (data.success) {
-          const pending = data.data.find(req => req.pet._id === id && req.status === 'pending');
-          if (pending) {
-            setExistingReq(pending);
-          }
-        }
-      } catch (err) {
-        console.error('Error fetching requests:', err);
-      }
-    };
-    
-    if (user && id) {
-      fetchExistingRequest();
+      return await res.json();
+    } catch (err) {
+      if (err.name === 'AbortError') return { aborted: true };
+      throw err;
     }
-  }, [user, id]);
+  }, []);
+  useEffect(() => () => abortRef.current?.abort(), []);
+  return fetchWithAuth;
+};
 
-  const canNext = () => {
-    if (step === 1) return !!form.housing && !!form.hasGarden
-    if (step === 2) return !!form.hasPets
-    if (step === 3) return !!form.name && form.phone.length === 10 && !!form.experience
-    if (step === 4) return form.message.trim().length > 10
-    return true
-  }
-
-  const handleSubmit = () => {
-    saveRequest(pet.id, pet.name, pet.shop.name)
-    setSubmitted(true)
-  }
-
-  const handleCancel = () => {
-    cancelRequest(pet.id)
-    setExistingReq(null)
-    setShowCancelConfirm(false)
-  }
-
-  if (!pet) return (
-    <div className="adopt-page not-found">
-      <p>Pet not found.</p>
+/* ─── Image Gallery ───────────────────────────────────────────────── */
+const ImageGallery = React.memo(({ images, name }) => {
+  const [idx, setIdx] = useState(0);
+  if (!images?.length) return (
+    <div className="ap-gallery-empty">
+      <span>No image available</span>
     </div>
-  )
-
-  if (submitted) return (
-    <div className="adopt-page success-page">
-      <div className="success-content">
-        <div className="success-icon">🐾</div>
-        <h2>Request Sent!</h2>
-        <p>
-          Your adoption request for <strong>{pet.name}</strong> has been submitted to <strong>{pet.shop.name}</strong>. They'll review your application and get back to you soon.
-        </p>
-        <div className="success-buttons">
-          <button onClick={() => navigate('/pets')} className="btn-secondary">
-            Browse More Pets
-          </button>
-          <button onClick={() => navigate(`/petshop/${pet.shop.id}`)} className="btn-primary">
-            Visit {pet.shop.name}
-          </button>
-        </div>
+  );
+  return (
+    <div className="ap-gallery">
+      <div className="ap-main-img-wrap">
+        <img
+          src={images[idx]}
+          alt={`${name} ${idx + 1}`}
+          className="ap-main-img"
+          onError={e => { e.target.src = '/placeholder-pet.jpg'; }}
+        />
+        {images.length > 1 && (
+          <div className="ap-img-nav">
+            <button className="ap-nav-btn" onClick={() => setIdx(i => (i - 1 + images.length) % images.length)}>‹</button>
+            <span className="ap-nav-count">{idx + 1} / {images.length}</span>
+            <button className="ap-nav-btn" onClick={() => setIdx(i => (i + 1) % images.length)}>›</button>
+          </div>
+        )}
       </div>
+      {images.length > 1 && (
+        <div className="ap-thumbs">
+          {images.map((img, i) => (
+            <button key={i} onClick={() => setIdx(i)} className={`ap-thumb ${i === idx ? 'active' : ''}`}>
+              <img src={img} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+/* ─── Adoption Form ───────────────────────────────────────────────── */
+const STEPS = 4;
+
+const AdoptionForm = ({ pet, onSubmit, loading, user }) => {
+  const [step, setStep] = useState(1);
+  const [data, setData] = useState({
+    contactPhone: '', address: '', message: '', reason: '',
+    homeType: '', hasOtherPets: false, otherPetsDetails: '', experience: 'beginner',
+  });
+  const [touched, setTouched] = useState({});
+
+  const set = (k, v) => {
+    setData(d => ({ ...d, [k]: v }));
+    setTouched(t => ({ ...t, [k]: true }));
+  };
+
+  const phoneOnly = v => v.replace(/[^0-9+\-\s()]/g, '');
+
+  const valid = useMemo(() => ({
+    1: data.contactPhone.replace(/\D/g, '').length >= 8 && data.address.trim().length > 5,
+    2: data.message.trim().length >= 10,
+    3: data.homeType !== '',
+    4: true,
+  }), [data]);
+
+  const handleSubmit = e => {
+    e.preventDefault();
+    if (!valid[step]) return;
+    onSubmit({
+      contactPhone: data.contactPhone,
+      address: data.address,
+      message: data.message,
+      reason: data.reason,
+      homeType: data.homeType,
+      hasOtherPets: data.hasOtherPets,
+      otherPetsDetails: data.otherPetsDetails,
+      experience: data.experience,
+    });
+  };
+
+  const handleKeyDown = e => {
+    if (e.key === 'Enter' && step < STEPS) e.preventDefault();
+  };
+
+  const stepLabels = ['Contact', 'Your Story', 'Home', 'Experience'];
+
+  const stepContent = () => {
+    switch (step) {
+      case 1: return (
+        <div className="ap-step">
+          <p className="ap-step-hint">How can the shelter reach you?</p>
+          <div className="ap-field">
+            <label className="ap-label">Phone number <span className="ap-req">*</span></label>
+            <input
+              type="tel"
+              inputMode="tel"
+              className={`ap-input${touched.contactPhone && data.contactPhone.replace(/\D/g,'').length < 8 ? ' err' : ''}`}
+              placeholder="+1 555 000 0000"
+              value={data.contactPhone}
+              onChange={e => set('contactPhone', phoneOnly(e.target.value))}
+            />
+            {touched.contactPhone && data.contactPhone.replace(/\D/g,'').length < 8 && (
+              <span className="ap-err-msg">Enter a valid phone number</span>
+            )}
+          </div>
+          <div className="ap-field">
+            <label className="ap-label">Your address <span className="ap-req">*</span></label>
+            <textarea
+              rows={3}
+              className={`ap-input ap-textarea${touched.address && data.address.trim().length < 6 ? ' err' : ''}`}
+              placeholder="Street, city, state, zip…"
+              value={data.address}
+              onChange={e => set('address', e.target.value)}
+            />
+            {touched.address && data.address.trim().length < 6 && (
+              <span className="ap-err-msg">Please enter your full address</span>
+            )}
+          </div>
+        </div>
+      );
+      case 2: return (
+        <div className="ap-step">
+          <p className="ap-step-hint">Tell us why you and {pet.name} are a great match.</p>
+          <div className="ap-field">
+            <label className="ap-label">Your message <span className="ap-req">*</span></label>
+            <textarea
+              rows={6}
+              className={`ap-input ap-textarea${touched.message && data.message.trim().length < 10 ? ' err' : ''}`}
+              placeholder={`Describe your lifestyle, daily routine, and why you want to adopt ${pet.name}…`}
+              value={data.message}
+              onChange={e => set('message', e.target.value)}
+            />
+            <span className="ap-char">{data.message.length} chars{data.message.length < 10 ? ` (${10 - data.message.length} more needed)` : ' ✓'}</span>
+          </div>
+          <div className="ap-field">
+            <label className="ap-label">Main reason <span className="ap-optional">(optional)</span></label>
+            <input
+              type="text"
+              className="ap-input"
+              placeholder="e.g. Family companion, emotional support…"
+              value={data.reason}
+              onChange={e => set('reason', e.target.value)}
+            />
+          </div>
+        </div>
+      );
+      case 3: return (
+        <div className="ap-step">
+          <p className="ap-step-hint">Where will {pet.name} be living?</p>
+          <div className="ap-field">
+            <label className="ap-label">Home type <span className="ap-req">*</span></label>
+            <div className="ap-option-grid">
+              {[
+                { v: 'apartment', l: 'Apartment', e: '🏢' },
+                { v: 'house', l: 'House', e: '🏠' },
+                { v: 'house-with-yard', l: 'House + yard', e: '🏡' },
+                { v: 'farm', l: 'Farm / rural', e: '🌾' },
+              ].map(o => (
+                <button
+                  type="button"
+                  key={o.v}
+                  className={`ap-opt-btn${data.homeType === o.v ? ' selected' : ''}`}
+                  onClick={() => set('homeType', o.v)}
+                >
+                  <span className="ap-opt-icon">{o.e}</span>
+                  <span className="ap-opt-label">{o.l}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className={`ap-toggle${data.hasOtherPets ? ' on' : ''}`} onClick={() => set('hasOtherPets', !data.hasOtherPets)}>
+            <span className="ap-toggle-knob">{data.hasOtherPets && <CheckCircle2 size={14} />}</span>
+            <span>I have other pets at home</span>
+          </label>
+          {data.hasOtherPets && (
+            <div className="ap-field ap-slide-in">
+              <label className="ap-label">Details about your other pets</label>
+              <input
+                type="text"
+                className="ap-input"
+                placeholder="e.g. 2 dogs, 1 cat"
+                value={data.otherPetsDetails}
+                onChange={e => set('otherPetsDetails', e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+      );
+      case 4: return (
+        <div className="ap-step">
+          <p className="ap-step-hint">Your pet ownership background.</p>
+          <div className="ap-radio-list">
+            {[
+              { v: 'beginner', l: 'First-time owner', d: 'Never had a pet before' },
+              { v: 'intermediate', l: 'Some experience', d: 'Had pets growing up or helped care for others' },
+              { v: 'experienced', l: 'Very experienced', d: 'Owned and trained multiple pets' },
+            ].map(o => (
+              <label
+                key={o.v}
+                className={`ap-radio-card${data.experience === o.v ? ' selected' : ''}`}
+                onClick={() => set('experience', o.v)}
+              >
+                <div className="ap-radio-dot">{data.experience === o.v && <span className="ap-radio-dot-inner" />}</div>
+                <div>
+                  <strong>{o.l}</strong>
+                  <span>{o.d}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+        </div>
+      );
+      default: return null;
+    }
+  };
+
+  if (!user) return (
+    <div className="ap-form-wrap ap-login-gate">
+      <div className="ap-lock-icon">🔒</div>
+      <h2>Adopt {pet.name}</h2>
+      <p>Sign in to submit an adoption request.</p>
+      <Link to="/login" className="ap-btn-primary" style={{ marginTop: '1.25rem' }}>
+        Log in to continue
+      </Link>
     </div>
   );
 
   return (
-    <div className="adopt-page">
+    <div className="ap-form-wrap">
+      <div className="ap-form-top">
+        <h2 className="ap-form-title">Adopt {pet.name}</h2>
+        <div className="ap-steps-nav">
+          {stepLabels.map((l, i) => (
+            <div key={i} className={`ap-step-chip${i + 1 === step ? ' active' : ''}${i + 1 < step ? ' done' : ''}`}>
+              {i + 1 < step ? <CheckCircle2 size={12} /> : <span>{i + 1}</span>}
+              <span className="ap-step-chip-label">{l}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <form className="ap-form" onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+        <div className="ap-form-body">
+          {stepContent()}
+        </div>
+
+        <div className="ap-form-foot">
+          <div className="ap-progress"><div className="ap-progress-fill" style={{ width: `${(step / STEPS) * 100}%` }} /></div>
+          <div className="ap-form-actions">
+            {step > 1
+              ? <button type="button" className="ap-btn-ghost" onClick={() => setStep(s => s - 1)} disabled={loading}>← Back</button>
+              : <span />
+            }
+            {step < STEPS
+              ? <button type="button" className="ap-btn-primary" disabled={!valid[step]} onClick={() => setStep(s => s + 1)}>
+                  Next <ChevronRight size={16} />
+                </button>
+              : <button type="submit" className="ap-btn-primary ap-btn-submit" disabled={loading}>
+                  {loading
+                    ? <><Loader2 size={16} className="ap-spin" /> Submitting…</>
+                    : <><CheckCircle2 size={16} /> Submit request</>
+                  }
+                </button>
+            }
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+/* ─── Main Page ───────────────────────────────────────────────────── */
+const AdoptPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useUser();
+  const fetchWithAuth = useAuthFetch();
+
+  const [pet, setPet] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [myRequests, setMyRequests] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState(null);
+  const userFetched = useRef(false);
+
+  const fetchPet = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const res = await fetch(`${API_URL}/animals/${id}`);
+      const d = await res.json();
+      if (d.success) setPet(d.data);
+      else setError(d.message || 'Pet not found');
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, [id]);
+
+  const fetchUserData = useCallback(async () => {
+    if (!user || userFetched.current) return;
+    try {
+      const [rr, wr] = await Promise.all([
+        fetchWithAuth(`${API_URL}/animals/my-requests`),
+        fetchWithAuth(`${API_URL}/wishlist`),
+      ]);
+      if (rr.success) setMyRequests(rr.data || []);
+      if (wr.success) setWishlist(wr.data || []);
+      userFetched.current = true;
+    } catch {}
+  }, [user?._id, fetchWithAuth]);
+
+  useEffect(() => { fetchPet(); }, [fetchPet]);
+  useEffect(() => { if (user && !userFetched.current) fetchUserData(); }, [user?._id, fetchUserData]);
+
+  const isWishlisted = useMemo(() =>
+    wishlist.some(w => w._id === id || w.animal?._id === id), [wishlist, id]);
+
+  const existingRequest = useMemo(() =>
+    myRequests.find(r => r.pet?._id === id || r.pet === id), [myRequests, id]);
+
+  const isPending = pet?.status === 'Pending' || !!existingRequest;
+
+  const toggleWishlist = useCallback(async () => {
+    if (!user) return navigate('/login', { state: { from: `/adopt/${id}` } });
+    try {
+      if (isWishlisted) {
+        await fetchWithAuth(`${API_URL}/wishlist/animal/${id}`, { method: 'DELETE' });
+        setWishlist(p => p.filter(w => w._id !== id && w.animal?._id !== id));
+      } else {
+        await fetchWithAuth(`${API_URL}/wishlist/animal`, { method: 'POST', body: JSON.stringify({ animalId: id }) });
+        const r = await fetchWithAuth(`${API_URL}/wishlist`);
+        if (r.success) setWishlist(r.data || []);
+      }
+    } catch (e) { setActionError(e.message); }
+  }, [user, isWishlisted, id, fetchWithAuth, navigate]);
+
+  const handleAdoptSubmit = useCallback(async formData => {
+    if (!user) return navigate('/login');
+    setSubmitting(true); setActionError(null);
+    try {
+      const res = await fetchWithAuth(`${API_URL}/animals/${id}/adopt`, {
+        method: 'POST',
+        body: JSON.stringify(formData),
+      });
+      if (res.success) {
+        setMyRequests(p => [...p, res.data]);
+        setPet(p => ({ ...p, status: 'Pending' }));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else throw new Error(res.message || 'Failed to submit');
+    } catch (e) { setActionError(e.message); setSubmitting(false); }
+  }, [user, id, fetchWithAuth, navigate]);
+
+  const formatAge = w => {
+    if (!w || w < 0) return 'Unknown';
+    if (w < 4) return `${Math.round(w * 7)} days`;
+    if (w < 52) return `${Math.round(w / 4.33)} mo`;
+    const y = w / 52;
+    return y < 2 ? `${(Math.round(y * 10) / 10)} yr` : `${Math.round(y * 10) / 10} yrs`;
+  };
+
+  const images = pet?.images?.map(img =>
+    img.startsWith('http') ? img : `http://localhost:3000/${img.replace(/^\/+/, '')}`
+  ) || (pet?.image ? [`http://localhost:3000/${pet.image.replace(/^\/+/, '')}`] : []);
+
+  /* ── Loading / Error States ── */
+  if (loading) return (
+    <div className="ap-page ap-center">
+      <Loader2 size={36} className="ap-spin" style={{ color: 'var(--ap-green)' }} />
+      <p style={{ marginTop: '1rem', color: '#888' }}>Loading…</p>
+    </div>
+  );
+
+  if (error || !pet) return (
+    <div className="ap-page ap-center">
+      <AlertCircle size={44} style={{ color: '#c0392b', marginBottom: '1rem' }} />
+      <h2 style={{ margin: '0 0 .5rem' }}>Something went wrong</h2>
+      <p style={{ color: '#888', margin: '0 0 1.5rem' }}>{error || 'Pet not found'}</p>
+      <div style={{ display: 'flex', gap: '12px' }}>
+        <button onClick={() => navigate(-1)} className="ap-btn-ghost">← Go back</button>
+        <Link to="/pets" className="ap-btn-primary">Browse pets</Link>
+      </div>
+    </div>
+  );
+
+  const statusColor = pet.status === 'Adopted' ? '#888' : pet.status === 'Pending' ? '#c8860a' : '#3A7D44';
+  const statusBg = pet.status === 'Adopted' ? '#f0f0f0' : pet.status === 'Pending' ? '#fff5e0' : '#eaf4eb';
+
+  return (
+    <div className="ap-page">
+
+      {/* ── Inline Styles ─────────────────────────────────────── */}
       <style>{`
-        .adopt-page {
+        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap');
+
+        :root {
+          --ap-green: #3A5A40;
+          --ap-green-light: #edf4ee;
+          --ap-green-mid: #588157;
+          --ap-cream: #F7F4EE;
+          --ap-cream-dark: #EDE9E1;
+          --ap-border: #E0DDD5;
+          --ap-text: #1e2720;
+          --ap-muted: #7a8078;
+          --ap-radius: 16px;
+          --ap-radius-sm: 10px;
+        }
+
+        * { box-sizing: border-box; }
+
+        .ap-page {
           min-height: 100vh;
-          background-color: #F5F2EC;
-          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-          padding: 40px clamp(16px, 4vw, 48px);
-          box-sizing: border-box;
-          margin-top: -70px;
-          padding-top: 110px;
+          background: var(--ap-cream);
+          font-family: 'DM Sans', sans-serif;
+          padding: 88px 20px 60px;
         }
-        
-        .adopt-page.not-found,
-        .adopt-page.success-page {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-top: 0;
-          padding-top: 40px;
+
+        .ap-page.ap-center {
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
         }
-        
-        .adopt-container {
-          max-width: 1000px;
+
+        .ap-wrap {
+          max-width: 1160px;
           margin: 0 auto;
         }
-        
-        .back-button {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          background: none;
-          border: none;
-          color: #888;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-          margin-bottom: 28px;
-          font-family: inherit;
-          padding: 8px 0;
-          transition: color 0.2s;
-        }
-        
-        .back-button:hover {
-          color: #3A5A40;
-        }
-        
-        .adopt-grid {
-          display: grid;
-          grid-template-columns: 340px 1fr;
-          gap: 28px;
-          align-items: start;
-        }
-        
-        /* Pet Card Sidebar */
-        .pet-sidebar {
-          position: sticky;
-          top: 24px;
-        }
-        
-        .pet-card {
-          background-color: white;
-          border-radius: 20px;
-          overflow: hidden;
-          box-shadow: 0 2px 20px rgba(58,90,64,0.1);
-          border: 1px solid #E0DDD6;
-          animation: fadeUp 0.4s ease forwards;
-        }
-        
-        .pet-image-container {
-          position: relative;
-          height: 220px;
-          overflow: hidden;
-        }
-        
-        .pet-image {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-        
-        .pet-image-overlay {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(to top, rgba(20,35,20,0.7) 0%, transparent 55%);
-        }
-        
-        .pet-image-content {
-          position: absolute;
-          bottom: 14px;
-          left: 16px;
-        }
-        
-        .pet-name {
-          margin: 0;
-          font-size: 1.6rem;
-          font-weight: 400;
-          color: white;
-          font-family: 'Sail', serif;
-          font-style: italic;
-        }
-        
-        .pet-meta {
-          margin: 4px 0 0;
-          font-size: 12px;
-          color: rgba(255,255,255,0.85);
-        }
-        
-        .pet-details {
-          padding: 18px;
-        }
-        
-        .pet-header-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 14px;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-        
-        .pet-location {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          font-size: 12px;
-          color: #888;
-        }
-        
-        .pet-gender {
-          font-size: 11px;
-          font-weight: 700;
-          padding: 2px 10px;
-          border-radius: 100px;
-        }
-        
-        .pet-gender.male {
-          background-color: rgba(37,99,235,0.08);
-          color: #2563EB;
-        }
-        
-        .pet-gender.female {
-          background-color: rgba(219,39,119,0.08);
-          color: #db2777;
-        }
-        
-        .pet-bio {
-          margin: 0 0 14px;
-          font-size: 13px;
-          color: #5a6a5c;
-          line-height: 1.7;
-        }
-        
-        .traits-label {
-          margin: 0 0 8px;
-          font-size: 11px;
-          font-weight: 700;
-          color: #3A5A40;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-        }
-        
-        .traits-container {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-        
-        .trait-tag {
-          padding: 5px 12px;
-          border-radius: 100px;
-          background-color: rgba(88,129,87,0.1);
-          color: #3A5A40;
-          font-size: 11px;
-          font-weight: 600;
-          border: 1px solid rgba(88,129,87,0.2);
-        }
-        
-        .shop-info {
-          margin-top: 14px;
-          padding: 12px;
-          background-color: #F5F2EC;
-          border-radius: 12px;
-        }
-        
-        .shop-label {
-          margin: 0;
-          font-size: 12px;
-          color: #888;
-        }
-        
-        .shop-name {
-          margin: 4px 0 0;
-          font-size: 13px;
-          font-weight: 700;
-          color: #3A5A40;
-        }
-        
-        /* Form Section */
-        .form-section {
-          animation: fadeUp 0.4s ease forwards;
-          animation-delay: 0.1s;
-          opacity: 0;
-        }
-        
-        /* Step Indicator */
-        .step-indicator {
-          background-color: white;
-          border-radius: 16px;
-          padding: 20px 24px;
+
+        /* ── Breadcrumb ── */
+        .ap-breadcrumb {
+          display: flex; align-items: center; gap: 10px;
           margin-bottom: 20px;
-          border: 1px solid #E0DDD6;
-          box-shadow: 0 1px 8px rgba(58,90,64,0.06);
+          font-size: 14px;
         }
-        
-        .step-label {
-          margin: 0 0 14px;
-          font-size: 12px;
-          font-weight: 700;
-          color: #888;
-          letter-spacing: 1px;
-          text-transform: uppercase;
-        }
-        
-        .steps-row {
-          display: flex;
-          align-items: center;
-        }
-        
-        .step-item {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 6px;
-          flex: 1;
-          min-width: 0;
-        }
-        
-        .step-circle {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s;
-          flex-shrink: 0;
-        }
-        
-        .step-circle.completed {
-          background-color: #3A5A40;
-          color: white;
-        }
-        
-        .step-circle.active {
-          background-color: #3A5A40;
-          color: white;
-        }
-        
-        .step-circle.pending {
-          background-color: #E0DDD6;
-          color: #aaa;
-        }
-        
-        .step-title {
-          font-size: 10px;
-          font-weight: 600;
-          text-align: center;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          width: 100%;
-          padding: 0 4px;
-        }
-        
-        .step-title.completed,
-        .step-title.active {
-          color: #3A5A40;
-        }
-        
-        .step-title.pending {
-          color: #aaa;
-        }
-        
-        .step-connector {
-          flex: 1;
-          height: 2px;
-          margin-bottom: 22px;
-          transition: background 0.3s;
-        }
-        
-        .step-connector.completed {
-          background-color: #3A5A40;
-        }
-        
-        .step-connector.pending {
-          background-color: #E0DDD6;
-        }
-        
-        /* Form Card */
-        .form-card {
-          background-color: white;
-          border-radius: 20px;
-          padding: 28px;
-          border: 1px solid #E0DDD6;
-          box-shadow: 0 2px 16px rgba(58,90,64,0.07);
-        }
-        
-        .form-title {
-          margin: 0 0 6px;
-          font-size: 1.2rem;
-          font-weight: 800;
-          color: #2d3a2e;
-        }
-        
-        .form-subtitle {
-          margin: 0 0 24px;
-          font-size: 13px;
-          color: #888;
-        }
-        
-        .form-group {
-          margin-bottom: 22px;
-        }
-        
-        .form-group:last-child {
-          margin-bottom: 0;
-        }
-        
-        .field-label {
-          display: block;
-          font-size: 12px;
-          font-weight: 700;
-          color: #5a6a5c;
-          margin-bottom: 10px;
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-        }
-        
-        .options-row {
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-        
-        .option-btn {
-          padding: 10px 18px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: white;
-          color: #888;
-          font-size: 13px;
-          font-weight: 600;
-          font-family: inherit;
+
+        .ap-back-btn {
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 8px 14px;
+          background: white;
+          border: 1.5px solid var(--ap-border);
+          border-radius: 100px;
+          font-family: 'DM Sans', sans-serif;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--ap-text);
           cursor: pointer;
-          transition: all 0.15s;
+          transition: border-color .2s, box-shadow .2s;
         }
-        
-        .option-btn:hover {
-          border-color: #3A5A40;
-          color: #3A5A40;
-        }
-        
-        .option-btn.selected {
-          border-color: #3A5A40;
-          background-color: rgba(58,90,64,0.08);
-          color: #3A5A40;
-        }
-        
-        .form-input,
-        .form-textarea {
-          width: 100%;
-          padding: 12px 14px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: white;
-          font-size: 13px;
-          font-family: inherit;
-          color: #2d3a2e;
-          outline: none;
-          box-sizing: border-box;
-          transition: border-color 0.2s;
-        }
-        
-        .form-input:focus,
-        .form-textarea:focus {
-          border-color: #3A5A40;
-        }
-        
-        .form-input.error {
-          border-color: #e74c3c;
-        }
-        
-        .form-textarea {
-          resize: none;
-          min-height: 80px;
-        }
-        
-        .char-count {
-          margin: 8px 0 0;
-          font-size: 11px;
-        }
-        
-        .char-count.error {
-          color: #e74c3c;
-        }
-        
-        .char-count.valid {
-          color: #aaa;
-        }
-        
-        .form-row {
+        .ap-back-btn:hover { border-color: var(--ap-green); box-shadow: 0 2px 8px rgba(58,90,64,.1); }
+
+        .ap-breadcrumb-sep { color: var(--ap-border); }
+        .ap-breadcrumb a { color: var(--ap-green); font-weight: 500; text-decoration: none; }
+        .ap-breadcrumb a:hover { text-decoration: underline; }
+        .ap-breadcrumb-current { color: var(--ap-muted); }
+
+        /* ── Top grid: image + form ── */
+        .ap-top-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 16px;
-        }
-        
-        .field-hint {
-          margin: 5px 0 0;
-          font-size: 11px;
-          color: #e74c3c;
-          font-weight: 600;
-        }
-        
-        /* Form Navigation */
-        .form-nav {
-          display: flex;
-          justify-content: space-between;
-          margin-top: 32px;
-          gap: 12px;
-        }
-        
-        .btn-back {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          padding: 12px 22px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: transparent;
-          color: #888;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-        }
-        
-        .btn-back:hover {
-          border-color: #3A5A40;
-          color: #3A5A40;
-        }
-        
-        .btn-continue,
-        .btn-submit {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          padding: 12px 28px;
-          border-radius: 12px;
-          border: none;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          margin-left: auto;
-          transition: all 0.2s;
-        }
-        
-        .btn-continue:disabled,
-        .btn-submit:disabled {
-          background-color: #E0DDD6;
-          color: #aaa;
-          cursor: not-allowed;
-        }
-        
-        .btn-continue:not(:disabled),
-        .btn-submit:not(:disabled) {
-          background-color: #3A5A40;
-          color: white;
-        }
-        
-        .btn-continue:not(:disabled):hover,
-        .btn-submit:not(:disabled):hover {
-          background-color: #2d4431;
-        }
-        
-        /* Pending Request State */
-        .pending-card {
-          background-color: white;
-          border-radius: 20px;
-          padding: 32px;
-          border: 1.5px solid rgba(212,131,10,0.3);
-          box-shadow: 0 2px 20px rgba(212,131,10,0.08);
-          margin-bottom: 16px;
-        }
-        
-        .pending-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 20px;
-        }
-        
-        .pending-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          background-color: rgba(212,131,10,0.12);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        
-        .pending-title {
-          margin: 0;
-          font-size: 1.1rem;
-          font-weight: 800;
-          color: #2d3a2e;
-        }
-        
-        .pending-date {
-          margin: 4px 0 0;
-          font-size: 12px;
-          color: #D4830A;
-          font-weight: 600;
-        }
-        
-        .pending-text {
-          margin: 0 0 20px;
-          font-size: 14px;
-          color: #5a6a5c;
-          line-height: 1.7;
-        }
-        
-        .pending-text strong {
-          color: #2d3a2e;
-        }
-        
-        .pending-text .shop {
-          color: #3A5A40;
-        }
-        
-        .pending-info {
-          background-color: #FFF9F0;
-          border-radius: 12px;
-          padding: 14px 16px;
+          gap: 24px;
           margin-bottom: 24px;
-          border: 1px solid rgba(212,131,10,0.15);
         }
-        
-        .pending-info p {
-          margin: 0;
-          font-size: 12px;
-          color: #888;
-          line-height: 1.6;
-        }
-        
-        .pending-actions {
-          display: flex;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-        
-        .btn-browse {
-          flex: 1;
-          min-width: 140px;
-          padding: 12px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: transparent;
-          color: #3A5A40;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-        }
-        
-        .btn-browse:hover {
-          border-color: #3A5A40;
-          background-color: rgba(58,90,64,0.05);
-        }
-        
-        .btn-cancel {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          padding: 12px 20px;
-          border-radius: 12px;
-          border: 1.5px solid rgba(192,57,43,0.3);
-          background-color: rgba(192,57,43,0.05);
-          color: #c0392b;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-        }
-        
-        .btn-cancel:hover {
-          background-color: rgba(192,57,43,0.1);
-        }
-        
-        /* Modal */
-        .modal-overlay {
-          position: fixed;
-          inset: 0;
-          background-color: rgba(0,0,0,0.45);
-          z-index: 100;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 20px;
-          box-sizing: border-box;
-        }
-        
-        .modal-content {
-          background-color: white;
-          border-radius: 20px;
-          padding: 28px;
-          max-width: 400px;
-          width: 100%;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-          box-sizing: border-box;
-        }
-        
-        .modal-title {
-          margin: 0 0 10px;
-          font-size: 16px;
-          font-weight: 800;
-          color: #c0392b;
-        }
-        
-        .modal-text {
-          margin: 0 0 22px;
-          font-size: 13px;
-          color: #888;
-          line-height: 1.6;
-        }
-        
-        .modal-text strong {
-          color: #2d3a2e;
-        }
-        
-        .modal-actions {
-          display: flex;
-          gap: 10px;
-        }
-        
-        .btn-keep {
-          flex: 1;
-          padding: 11px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: transparent;
-          color: #888;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-        }
-        
-        .btn-keep:hover {
-          border-color: #3A5A40;
-          color: #3A5A40;
-        }
-        
-        .btn-confirm-cancel {
-          flex: 1;
-          padding: 11px;
-          border-radius: 12px;
-          border: none;
-          background-color: #c0392b;
-          color: white;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: background-color 0.2s;
-        }
-        
-        .btn-confirm-cancel:hover {
-          background-color: #a93226;
-        }
-        
-        /* Success Page */
-        .success-content {
-          text-align: center;
-          max-width: 420px;
+
+        /* ── Gallery ── */
+        .ap-gallery-card {
+          background: white;
+          border-radius: var(--ap-radius);
+          border: 1.5px solid var(--ap-border);
+          overflow: hidden;
           padding: 20px;
         }
-        
-        .success-icon {
-          font-size: 60px;
-          margin-bottom: 16px;
+
+        .ap-gallery-empty {
+          background: var(--ap-cream-dark);
+          border-radius: var(--ap-radius);
+          height: 360px;
+          display: flex; align-items: center; justify-content: center;
+          color: var(--ap-muted); font-size: 15px;
         }
-        
-        .success-content h2 {
-          margin: 0 0 10px;
-          font-size: clamp(1.5rem, 4vw, 1.8rem);
-          font-weight: 800;
-          color: #2d3a2e;
-          font-family: 'Sail', serif;
-          font-style: italic;
+
+        .ap-gallery { width: 100%; }
+
+        .ap-main-img-wrap {
+          position: relative;
+          border-radius: var(--ap-radius-sm);
+          overflow: hidden;
+          background: var(--ap-cream-dark);
+          aspect-ratio: 4/3;
         }
-        
-        .success-content p {
-          margin: 0 0 24px;
-          color: #888;
-          font-size: 14px;
-          line-height: 1.7;
+
+        .ap-main-img {
+          width: 100%; height: 100%; object-fit: cover;
+          transition: transform .4s ease;
         }
-        
-        .success-content strong {
-          color: #3A5A40;
+        .ap-main-img-wrap:hover .ap-main-img { transform: scale(1.02); }
+
+        .ap-img-nav {
+          position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+          display: flex; align-items: center; gap: 10px;
+          background: rgba(0,0,0,.55);
+          backdrop-filter: blur(8px);
+          padding: 6px 14px; border-radius: 100px;
+          color: white; font-size: 13px; font-weight: 500;
         }
-        
-        .success-buttons {
-          display: flex;
-          gap: 12px;
-          justify-content: center;
-          flex-wrap: wrap;
+        .ap-nav-btn {
+          width: 26px; height: 26px; border-radius: 50%;
+          background: rgba(255,255,255,.2); border: none;
+          color: white; font-size: 18px; line-height: 1;
+          cursor: pointer; display: flex; align-items: center; justify-content: center;
+          transition: background .2s;
         }
-        
-        .btn-primary,
-        .btn-secondary {
-          padding: 12px 24px;
-          border-radius: 12px;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-          border: none;
+        .ap-nav-btn:hover { background: rgba(255,255,255,.35); }
+        .ap-nav-count { min-width: 40px; text-align: center; }
+
+        .ap-thumbs {
+          display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 2px;
         }
-        
-        .btn-primary {
-          background-color: #3A5A40;
-          color: white;
+        .ap-thumb {
+          width: 64px; height: 64px; flex-shrink: 0;
+          border-radius: 8px; overflow: hidden;
+          border: 2px solid transparent;
+          background: none; cursor: pointer; padding: 0;
+          opacity: .65; transition: all .2s;
         }
-        
-        .btn-primary:hover {
-          background-color: #2d4431;
+        .ap-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .ap-thumb.active { border-color: var(--ap-green); opacity: 1; }
+        .ap-thumb:hover { opacity: .9; }
+
+        /* ── Pet identity (within gallery card) ── */
+        .ap-pet-identity {
+          margin-top: 20px;
+          padding-top: 20px;
+          border-top: 1.5px solid var(--ap-cream-dark);
+          display: flex; justify-content: space-between; align-items: flex-start;
         }
-        
-        .btn-secondary {
-          border: 1.5px solid #E0DDD6;
-          background-color: white;
-          color: #3A5A40;
+
+        .ap-pet-name {
+          font-family: 'DM Serif Display', serif;
+          font-size: 32px; font-weight: 400;
+          color: var(--ap-text); margin: 0 0 4px;
+          line-height: 1.1;
         }
-        
-        .btn-secondary:hover {
-          border-color: #3A5A40;
+        .ap-pet-breed { color: var(--ap-muted); font-size: 15px; margin: 0; }
+
+        .ap-pet-status {
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 6px 14px; border-radius: 100px;
+          font-size: 12px; font-weight: 600; letter-spacing: .03em;
+          white-space: nowrap; margin-top: 4px;
         }
-        
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(16px); }
+
+        .ap-action-row {
+          display: flex; gap: 8px; align-items: center;
+        }
+        .ap-icon-btn {
+          width: 44px; height: 44px; border-radius: 12px;
+          border: 1.5px solid var(--ap-border); background: white;
+          cursor: pointer; display: flex; align-items: center; justify-content: center;
+          color: var(--ap-text); transition: all .2s;
+        }
+        .ap-icon-btn:hover { border-color: var(--ap-green); background: var(--ap-green-light); }
+        .ap-icon-btn.heart-active { background: #ffeaea; border-color: #e74c3c; color: #e74c3c; }
+
+        /* ── Form Card ── */
+        .ap-form-card {
+          background: white;
+          border-radius: var(--ap-radius);
+          border: 1.5px solid var(--ap-border);
+          overflow: hidden;
+          display: flex; flex-direction: column;
+        }
+
+        .ap-action-error {
+          margin: 16px 20px 0;
+          padding: 12px 14px;
+          background: #fff0f0; border: 1px solid #f7bcbc;
+          border-radius: var(--ap-radius-sm);
+          color: #c0392b; font-size: 13px;
+          display: flex; align-items: center; gap: 8px;
+        }
+
+        /* ── State banners ── */
+        .ap-banner {
+          flex: 1; display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          text-align: center; padding: 48px 32px;
+        }
+        .ap-banner-icon { font-size: 48px; margin-bottom: 16px; }
+        .ap-banner h3 { font-family: 'DM Serif Display', serif; font-size: 24px; font-weight: 400; margin: 0 0 8px; color: var(--ap-text); }
+        .ap-banner p { color: var(--ap-muted); margin: 0; line-height: 1.6; }
+
+        /* ── Adoption Form ── */
+        .ap-form-wrap {
+          flex: 1; display: flex; flex-direction: column; height: 100%;
+        }
+
+        .ap-form-wrap.ap-login-gate {
+          align-items: center; justify-content: center;
+          text-align: center; padding: 48px 32px;
+        }
+        .ap-login-gate .ap-lock-icon { font-size: 44px; margin-bottom: 16px; }
+        .ap-login-gate h2 { font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400; margin: 0 0 8px; }
+        .ap-login-gate p { color: var(--ap-muted); margin: 0; }
+
+        .ap-form-top {
+          padding: 24px 24px 0;
+        }
+        .ap-form-title {
+          font-family: 'DM Serif Display', serif;
+          font-size: 26px; font-weight: 400;
+          color: var(--ap-text); margin: 0 0 16px;
+        }
+
+        .ap-steps-nav {
+          display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px;
+        }
+        .ap-step-chip {
+          display: flex; align-items: center; gap: 6px;
+          padding: 5px 12px; border-radius: 100px;
+          font-size: 12px; font-weight: 500;
+          border: 1.5px solid var(--ap-border);
+          color: var(--ap-muted);
+          transition: all .2s;
+        }
+        .ap-step-chip.active {
+          background: var(--ap-green); border-color: var(--ap-green); color: white;
+        }
+        .ap-step-chip.done {
+          background: var(--ap-green-light); border-color: var(--ap-green); color: var(--ap-green);
+        }
+        .ap-step-chip-label { font-size: 12px; }
+
+        .ap-form { flex: 1; display: flex; flex-direction: column; }
+        .ap-form-body { flex: 1; padding: 0 24px 16px; }
+
+        .ap-step { animation: apFadeUp .25s ease; }
+        @keyframes apFadeUp {
+          from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        
-        /* Tablet Breakpoint */
-        @media (max-width: 968px) {
-          .adopt-grid {
-            grid-template-columns: 280px 1fr;
-            gap: 20px;
-          }
-          
-          .pet-image-container {
-            height: 180px;
-          }
-          
-          .form-card {
-            padding: 24px;
-          }
-          
-          .step-indicator {
-            padding: 16px;
-          }
-          
-          .step-title {
-            font-size: 9px;
-          }
+
+        .ap-step-hint { color: var(--ap-muted); font-size: 14px; margin: 0 0 20px; }
+
+        .ap-field { margin-bottom: 18px; }
+        .ap-label {
+          display: block; font-size: 13px; font-weight: 600;
+          color: var(--ap-text); margin-bottom: 7px;
         }
-        
-        /* Mobile Breakpoint */
-        @media (max-width: 768px) {
-          .adopt-page {
-            margin-top: 0;
-            padding-top: 80px;
-          }
-          
-          .adopt-grid {
-            grid-template-columns: 1fr;
-          }
-          
-          .pet-sidebar {
-            position: relative;
-            top: 0;
-            order: -1;
-          }
-          
-          .pet-card {
-            max-width: 100%;
-          }
-          
-          .pet-image-container {
-            height: 200px;
-          }
-          
-          .form-row {
-            grid-template-columns: 1fr;
-          }
-          
-          .options-row {
-            gap: 8px;
-          }
-          
-          .option-btn {
-            padding: 10px 14px;
-            font-size: 12px;
-            flex: 1;
-            min-width: calc(50% - 4px);
-          }
-          
-          .step-circle {
-            width: 32px;
-            height: 32px;
-          }
-          
-          .step-title {
-            display: none;
-          }
-          
-          .form-nav {
-            flex-direction: column-reverse;
-            gap: 12px;
-          }
-          
-          .btn-back,
-          .btn-continue,
-          .btn-submit {
-            width: 100%;
-            justify-content: center;
-            margin-left: 0;
-          }
-          
-          .pending-actions {
-            flex-direction: column;
-          }
-          
-          .btn-browse,
-          .btn-cancel {
-            width: 100%;
-          }
-          
-          .modal-actions {
-            flex-direction: column;
-          }
-          
-          .success-buttons {
-            flex-direction: column;
-          }
-          
-          .btn-primary,
-          .btn-secondary {
-            width: 100%;
-          }
+        .ap-req { color: var(--ap-green); }
+        .ap-optional { color: var(--ap-muted); font-weight: 400; }
+
+        .ap-input {
+          width: 100%; padding: 11px 14px;
+          border: 1.5px solid var(--ap-border); border-radius: var(--ap-radius-sm);
+          font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--ap-text);
+          background: white; transition: border-color .2s, box-shadow .2s;
+          outline: none;
         }
-        
-        /* Small Mobile */
-        @media (max-width: 380px) {
-          .form-card {
-            padding: 20px 16px;
-          }
-          
-          .pending-card {
-            padding: 24px 16px;
-          }
-          
-          .option-btn {
-            min-width: 100%;
-          }
+        .ap-input:focus { border-color: var(--ap-green); box-shadow: 0 0 0 3px rgba(58,90,64,.1); }
+        .ap-input.err { border-color: #e74c3c; }
+        .ap-textarea { resize: vertical; min-height: 80px; }
+        .ap-err-msg { display: block; color: #e74c3c; font-size: 12px; margin-top: 5px; }
+        .ap-char { display: block; text-align: right; font-size: 12px; color: var(--ap-muted); margin-top: 5px; }
+
+        .ap-option-grid {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
         }
-        
-        /* Touch devices */
-        @media (hover: none) and (pointer: coarse) {
-          .option-btn:hover {
-            border-color: #E0DDD6;
-            color: #888;
-          }
-          
-          .option-btn.selected:hover {
-            border-color: #3A5A40;
-            color: #3A5A40;
-          }
+        .ap-opt-btn {
+          display: flex; flex-direction: column; align-items: center; gap: 6px;
+          padding: 16px 12px; border-radius: var(--ap-radius-sm);
+          border: 1.5px solid var(--ap-border); background: white;
+          cursor: pointer; font-family: 'DM Sans', sans-serif;
+          transition: all .2s;
         }
-        
-        /* Reduced motion */
-        @media (prefers-reduced-motion: reduce) {
-          .pet-card,
-          .form-section {
-            animation: none;
-            opacity: 1;
-          }
+        .ap-opt-btn:hover { border-color: var(--ap-green); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(58,90,64,.08); }
+        .ap-opt-btn.selected { border-color: var(--ap-green); background: var(--ap-green-light); box-shadow: 0 4px 12px rgba(58,90,64,.1); }
+        .ap-opt-icon { font-size: 24px; }
+        .ap-opt-label { font-size: 13px; font-weight: 600; color: var(--ap-text); }
+
+        .ap-toggle {
+          display: flex; align-items: center; gap: 12px;
+          padding: 14px 16px; margin-bottom: 14px;
+          border: 1.5px solid var(--ap-border); border-radius: var(--ap-radius-sm);
+          background: white; cursor: pointer; font-size: 14px; font-weight: 500;
+          color: var(--ap-text); transition: all .2s; user-select: none;
+        }
+        .ap-toggle:hover { border-color: var(--ap-green); }
+        .ap-toggle.on { border-color: var(--ap-green); background: var(--ap-green-light); }
+        .ap-toggle-knob {
+          width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+          border: 1.5px solid var(--ap-border); background: white;
+          display: flex; align-items: center; justify-content: center;
+          color: var(--ap-green); transition: all .2s;
+        }
+        .ap-toggle.on .ap-toggle-knob { background: var(--ap-green); border-color: var(--ap-green); color: white; }
+
+        .ap-slide-in { animation: apSlideDown .25s ease; }
+        @keyframes apSlideDown {
+          from { opacity: 0; max-height: 0; overflow: hidden; }
+          to { opacity: 1; max-height: 200px; }
+        }
+
+        .ap-radio-list { display: flex; flex-direction: column; gap: 10px; }
+        .ap-radio-card {
+          display: flex; align-items: center; gap: 14px;
+          padding: 16px; border: 1.5px solid var(--ap-border); border-radius: var(--ap-radius-sm);
+          background: white; cursor: pointer; transition: all .2s; user-select: none;
+        }
+        .ap-radio-card:hover { border-color: var(--ap-green); }
+        .ap-radio-card.selected { border-color: var(--ap-green); background: var(--ap-green-light); }
+        .ap-radio-card strong { display: block; font-size: 14px; font-weight: 600; color: var(--ap-text); }
+        .ap-radio-card span { font-size: 13px; color: var(--ap-muted); }
+        .ap-radio-dot {
+          width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+          border: 1.5px solid var(--ap-border); background: white;
+          display: flex; align-items: center; justify-content: center;
+          transition: border-color .2s;
+        }
+        .ap-radio-card.selected .ap-radio-dot { border-color: var(--ap-green); }
+        .ap-radio-dot-inner { width: 10px; height: 10px; border-radius: 50%; background: var(--ap-green); }
+
+        /* ── Form footer ── */
+        .ap-form-foot {
+          padding: 16px 24px 24px;
+          border-top: 1.5px solid var(--ap-cream-dark);
+        }
+        .ap-progress {
+          height: 3px; background: var(--ap-cream-dark); border-radius: 2px; margin-bottom: 16px; overflow: hidden;
+        }
+        .ap-progress-fill {
+          height: 100%; background: var(--ap-green); transition: width .35s ease; border-radius: 2px;
+        }
+        .ap-form-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+        /* ── Buttons ── */
+        .ap-btn-primary, .ap-btn-ghost {
+          padding: 11px 22px; border-radius: var(--ap-radius-sm);
+          font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+          cursor: pointer; transition: all .2s; border: none;
+          display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+        }
+        .ap-btn-primary {
+          background: var(--ap-green); color: white;
+        }
+        .ap-btn-primary:hover:not(:disabled) { background: #2d4431; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(58,90,64,.25); }
+        .ap-btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+        .ap-btn-submit { background: var(--ap-green-mid) !important; }
+        .ap-btn-ghost {
+          background: var(--ap-cream); color: var(--ap-muted);
+          border: 1.5px solid var(--ap-border);
+        }
+        .ap-btn-ghost:hover:not(:disabled) { background: var(--ap-cream-dark); color: var(--ap-text); }
+
+        /* ── Bottom detail section ── */
+        .ap-detail {
+          background: white;
+          border-radius: var(--ap-radius);
+          border: 1.5px solid var(--ap-border);
+          padding: 36px 36px;
+        }
+
+        .ap-info-row {
+          display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 36px;
+        }
+        .ap-info-tile {
+          background: var(--ap-cream); border-radius: var(--ap-radius-sm);
+          padding: 18px 16px;
+          display: flex; align-items: center; gap: 12px;
+          border: 1.5px solid var(--ap-cream-dark); transition: all .2s;
+        }
+        .ap-info-tile:hover { border-color: var(--ap-green); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.05); }
+        .ap-info-tile-icon {
+          width: 38px; height: 38px; border-radius: 10px; background: white;
+          border: 1.5px solid var(--ap-border);
+          display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+          color: var(--ap-green);
+        }
+        .ap-info-tile-lbl { font-size: 11px; font-weight: 600; color: var(--ap-muted); text-transform: uppercase; letter-spacing: .04em; }
+        .ap-info-tile-val { font-size: 16px; font-weight: 600; color: var(--ap-text); margin-top: 2px; }
+
+        .ap-section-title {
+          font-family: 'DM Serif Display', serif;
+          font-size: 20px; font-weight: 400;
+          color: var(--ap-text); margin: 0 0 14px;
+        }
+        .ap-description {
+          font-size: 15px; line-height: 1.8; color: #555;
+          max-width: 820px; margin: 0 0 32px;
+        }
+
+        .ap-traits {
+          display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .ap-trait {
+          padding: 7px 16px; border-radius: 100px;
+          font-size: 13px; font-weight: 500;
+          background: var(--ap-green-light); color: var(--ap-green);
+          border: 1.5px solid rgba(58,90,64,.2);
+          transition: all .2s;
+        }
+        .ap-trait:hover { background: var(--ap-green); color: white; transform: translateY(-1px); }
+
+        /* ── Spin ── */
+        .ap-spin { animation: apSpin 1s linear infinite; }
+        @keyframes apSpin { to { transform: rotate(360deg); } }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+          .ap-top-grid { grid-template-columns: 1fr; }
+          .ap-info-row { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+          .ap-page { padding: 72px 12px 40px; }
+          .ap-detail { padding: 24px 20px; }
+          .ap-info-row { grid-template-columns: 1fr; }
+          .ap-pet-name { font-size: 26px; }
+          .ap-option-grid { grid-template-columns: 1fr; }
         }
       `}</style>
 
-      <div className="adopt-container">
-        <button onClick={() => navigate('/pets')} className="back-button">
-          <ArrowLeft size={15} /> Back to Pets
-        </button>
+      <div className="ap-wrap">
 
-        <div className="adopt-grid">
-          {/* LEFT — Pet Card */}
-          <div className="pet-sidebar">
-            <div className="pet-card">
-              <div className="pet-image-container">
-                <img src={pet.image} alt={pet.name} className="pet-image" />
-                <div className="pet-image-overlay" />
-                <div className="pet-image-content">
-                  <h2 className="pet-name">{pet.name}</h2>
-                  <p className="pet-meta">{formatAge(pet.ageWeeks)} • {pet.breed}</p>
-                </div>
+        {/* Breadcrumb */}
+        <div className="ap-breadcrumb">
+          <button onClick={() => navigate(-1)} className="ap-back-btn">
+            <ArrowLeft size={15} /> Back
+          </button>
+          <span className="ap-breadcrumb-sep">/</span>
+          <Link to="/pets">Pets</Link>
+          <span className="ap-breadcrumb-sep">/</span>
+          <span className="ap-breadcrumb-current">{pet.name}</span>
+        </div>
+
+        {/* Top grid */}
+        <div className="ap-top-grid">
+
+          {/* Gallery card */}
+          <div className="ap-gallery-card">
+            <ImageGallery images={images} name={pet.name} />
+            <div className="ap-pet-identity">
+              <div>
+                <h1 className="ap-pet-name">{pet.name}</h1>
+                <p className="ap-pet-breed">{pet.breed} · {pet.species}</p>
+                <span className="ap-pet-status" style={{ background: statusBg, color: statusColor }}>
+                  {pet.status === 'Pending'
+                    ? <><Clock size={12} /> Pending adoption</>
+                    : pet.status === 'Adopted'
+                    ? <><CheckCircle2 size={12} /> Adopted</>
+                    : <><CheckCircle2 size={12} /> Available</>
+                  }
+                </span>
               </div>
-              <div className="pet-details">
-                <div className="pet-header-row">
-                  <span className="pet-location">
-                    <MapPin size={12} /> {pet.location}
-                  </span>
-                  <span className={`pet-gender ${pet.gender === 'Male' ? 'male' : 'female'}`}>
-                    {pet.gender}
-                  </span>
-                </div>
-                <p className="pet-bio">{pet.bio}</p>
-                <p className="traits-label">Traits</p>
-                <div className="traits-container">
-                  {pet.traits.map(t => (
-                    <span key={t} className="trait-tag">{t}</span>
-                  ))}
-                </div>
-                <div className="shop-info">
-                  <p className="shop-label">Listed by</p>
-                  <p className="shop-name">{pet.shop.name}</p>
-                </div>
+              <div className="ap-action-row">
+                <button
+                  className={`ap-icon-btn${isWishlisted ? ' heart-active' : ''}`}
+                  onClick={toggleWishlist}
+                  title={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                >
+                  <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
+                </button>
+                <button
+                  className="ap-icon-btn"
+                  onClick={() => navigator.share?.({ title: `Adopt ${pet.name}`, url: window.location.href }).catch(() => {})}
+                  title="Share"
+                >
+                  <Share2 size={18} />
+                </button>
               </div>
             </div>
           </div>
 
-          {/* RIGHT — Form or Pending Banner */}
-          <div className="form-section">
-            {existingReq ? (
-              /* PENDING REQUEST STATE */
-              <div>
-                {showCancelConfirm && (
-                  <div className="modal-overlay" onClick={() => setShowCancelConfirm(false)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()}>
-                      <h3 className="modal-title">Cancel your request?</h3>
-                      <p className="modal-text">
-                        This will withdraw your adoption request for <strong>{pet.name}</strong>. You can reapply anytime.
-                      </p>
-                      <div className="modal-actions">
-                        <button onClick={() => setShowCancelConfirm(false)} className="btn-keep">
-                          Keep Request
-                        </button>
-                        <button onClick={handleCancel} className="btn-confirm-cancel">
-                          Yes, Cancel It
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div className="pending-card">
-                  <div className="pending-header">
-                    <div className="pending-icon">
-                      <Clock size={22} color='#D4830A' />
-                    </div>
-                    <div>
-                      <h3 className="pending-title">Request Pending Review</h3>
-                      <p className="pending-date">
-                        Submitted {new Date(existingReq.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="pending-text">
-                    You've already submitted an adoption request for <strong>{pet.name}</strong>. The shop <strong className="shop">{existingReq.shopName}</strong> is reviewing your application — you'll hear back soon.
-                  </p>
-
-                  <div className="pending-info">
-                    <p>
-                      ℹ️ Only one pending request per pet is allowed. You can cancel this request and reapply if needed.
-                    </p>
-                  </div>
-
-                  <div className="pending-actions">
-                    <button onClick={() => navigate('/pets')} className="btn-browse">
-                      Browse More Pets
-                    </button>
-                    <button onClick={() => setShowCancelConfirm(true)} className="btn-cancel">
-                      <X size={14} /> Cancel Request
-                    </button>
-                  </div>
-                </div>
+          {/* Form card */}
+          <div className="ap-form-card">
+            {actionError && (
+              <div className="ap-action-error">
+                <AlertCircle size={15} /> {actionError}
+              </div>
+            )}
+            {existingRequest ? (
+              <div className="ap-banner">
+                <div className="ap-banner-icon">🎉</div>
+                <h3>Request submitted!</h3>
+                <p>Your adoption request for {pet.name} is <strong>{existingRequest.status}</strong>. The shelter will reach out soon.</p>
+              </div>
+            ) : isPending ? (
+              <div className="ap-banner" style={{ '--banner-color': '#c8860a' }}>
+                <div className="ap-banner-icon">⏳</div>
+                <h3>Adoption pending</h3>
+                <p>Someone else is currently in the process of adopting {pet.name}. Check back soon.</p>
               </div>
             ) : (
-              /* MULTI-STEP FORM */
-              <>
-                <div className="step-indicator">
-                  <p className="step-label">Adoption Application · Step {step} of {STEPS.length}</p>
-                  <div className="steps-row">
-                    {STEPS.map((s, i) => (
-                      <React.Fragment key={s.id}>
-                        <div className="step-item">
-                          <div className={`step-circle ${step > s.id ? 'completed' : step === s.id ? 'active' : 'pending'}`}>
-                            {step > s.id ? <CheckCircle size={16} /> : s.icon}
-                          </div>
-                          <span className={`step-title ${step >= s.id ? 'completed' : 'pending'}`}>
-                            {s.label}
-                          </span>
-                        </div>
-                        {i < STEPS.length - 1 && (
-                          <div className={`step-connector ${step > s.id ? 'completed' : 'pending'}`} />
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="form-card">
-                  {step === 1 && (
-                    <div>
-                      <h3 className="form-title">Your Living Situation</h3>
-                      <p className="form-subtitle">Help us understand your home environment.</p>
-                      
-                      <div className="form-group">
-                        <label className="field-label">Type of housing</label>
-                        <div className="options-row">
-                          {['House', 'Apartment', 'Villa', 'Other'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.housing === h ? 'selected' : ''}`}
-                              onClick={() => set('housing', h)}
-                            >
-                              {h}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      
-                      <div className="form-group">
-                        <label className="field-label">Do you have a garden or outdoor space?</label>
-                        <div className="options-row">
-                          {['Yes', 'No'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.hasGarden === h ? 'selected' : ''}`}
-                              onClick={() => set('hasGarden', h)}
-                            >
-                              {h}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {step === 2 && (
-                    <div>
-                      <h3 className="form-title">Other Pets at Home</h3>
-                      <p className="form-subtitle">Helps us ensure {pet.name} will feel comfortable.</p>
-                      
-                      <div className="form-group">
-                        <label className="field-label">Do you currently have pets?</label>
-                        <div className="options-row">
-                          {['Yes', 'No'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.hasPets === h ? 'selected' : ''}`}
-                              onClick={() => set('hasPets', h)}
-                            >
-                              {h}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      
-                      {form.hasPets === 'Yes' && (
-                        <div className="form-group">
-                          <label className="field-label">Tell us about them</label>
-                          <textarea 
-                            value={form.petDetails} 
-                            onChange={e => set('petDetails', e.target.value)} 
-                            placeholder='e.g. "I have a 3yr Labrador and a tabby cat."' 
-                            rows={3} 
-                            className="form-textarea"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {step === 3 && (
-                    <div>
-                      <h3 className="form-title">About You</h3>
-                      <p className="form-subtitle">Basic contact information and experience level.</p>
-                      
-                      <div className="form-row">
-                        <div className="form-group">
-                          <label className="field-label">Full Name</label>
-                          <input 
-                            value={form.name} 
-                            onChange={e => set('name', e.target.value)} 
-                            placeholder='Your name' 
-                            className="form-input"
-                          />
-                        </div>
-                        <div className="form-group">
-                          <label className="field-label">Phone Number</label>
-                          <input
-                            value={form.phone}
-                            onChange={e => set('phone', e.target.value.replace(/\\D/g, '').slice(0, 10))}
-                            placeholder='0xxxxxxxxx' 
-                            maxLength={10} 
-                            inputMode='numeric'
-                            className={`form-input ${form.phone.length > 0 && form.phone.length < 10 ? 'error' : ''}`}
-                          />
-                          {form.phone.length > 0 && form.phone.length < 10 && (
-                            <p className="field-hint">{form.phone.length}/10 digits</p>
-                          )}
-                        </div>
-                      </div>
-                      
-                      <div className="form-group">
-                        <label className="field-label">Experience with pets</label>
-                        <div className="options-row">
-                          {['None', 'Some experience', 'Very experienced'].map(h => (
-                            <button 
-                              key={h} 
-                              className={`option-btn ${form.experience === h ? 'selected' : ''}`}
-                              onClick={() => set('experience', h)}
-                            >
-                              {h}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {step === 4 && (
-                    <div>
-                      <h3 className="form-title">Your Message</h3>
-                      <p className="form-subtitle">Tell {pet.shop.name} why {pet.name} would be a great fit.</p>
-                      
-                      <div className="form-group">
-                        <label className="field-label">Personal message to the shop</label>
-                        <textarea 
-                          value={form.message} 
-                          onChange={e => set('message', e.target.value)} 
-                          placeholder={`Tell us about your daily routine, why you want to adopt ${pet.name}...`} 
-                          rows={6} 
-                          className="form-textarea"
-                        />
-                        <p className={`char-count ${form.message.trim().length < 10 ? 'error' : 'valid'}`}>
-                          {form.message.trim().length}/10 characters minimum
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="form-nav">
-                    {step > 1 ? (
-                      <button onClick={() => setStep(s => s - 1)} className="btn-back">
-                        <ChevronLeft size={15} /> Back
-                      </button>
-                    ) : <div />}
-                    
-                    {step < 4 ? (
-                      <button 
-                        onClick={() => setStep(s => s + 1)} 
-                        disabled={!canNext()}
-                        className="btn-continue"
-                      >
-                        Continue <ChevronRight size={15} />
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={handleSubmit} 
-                        disabled={!canNext()}
-                        className="btn-submit"
-                      >
-                        <Heart size={14} /> Submit Adoption Request
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </>
+              <AdoptionForm pet={pet} onSubmit={handleAdoptSubmit} loading={submitting} user={user} />
             )}
+          </div>
+        </div>
+
+        {/* Detail section */}
+        <div className="ap-detail">
+          <div className="ap-info-row">
+            <div className="ap-info-tile">
+              <div className="ap-info-tile-icon"><Calendar size={18} /></div>
+              <div>
+                <div className="ap-info-tile-lbl">Age</div>
+                <div className="ap-info-tile-val">{formatAge(pet.ageWeeks)}</div>
+              </div>
+            </div>
+            <div className="ap-info-tile">
+              <div className="ap-info-tile-icon"><Info size={18} /></div>
+              <div>
+                <div className="ap-info-tile-lbl">Gender</div>
+                <div className="ap-info-tile-val">{pet.gender || '—'}</div>
+              </div>
+            </div>
+            <div className="ap-info-tile">
+              <div className="ap-info-tile-icon"><MapPin size={18} /></div>
+              <div>
+                <div className="ap-info-tile-lbl">Location</div>
+                <div className="ap-info-tile-val">{pet.location || '—'}</div>
+              </div>
+            </div>
+            <div className="ap-info-tile">
+              <div className="ap-info-tile-icon"><Home size={18} /></div>
+              <div>
+                <div className="ap-info-tile-lbl">Size</div>
+                <div className="ap-info-tile-val">{pet.size || 'Medium'}</div>
+              </div>
+            </div>
+          </div>
+
+          <h2 className="ap-section-title">About {pet.name}</h2>
+          <p className="ap-description">
+            {pet.description ||
+              `${pet.name} is a lovely ${pet.breed} looking for a forever home. ${pet.gender === 'Male' ? 'He' : 'She'} is ${formatAge(pet.ageWeeks)} old and currently in ${pet.location}. ${pet.traits?.length ? `Known for being ${pet.traits.join(', ').toLowerCase()}.` : ''} ${pet.name} would make a wonderful companion for the right family.`
+            }
+          </p>
+
+          <h2 className="ap-section-title">Personality & traits</h2>
+          <div className="ap-traits">
+            {(pet.traits?.length ? pet.traits : ['Friendly', 'Playful', 'Affectionate']).map(t => (
+              <span key={t} className="ap-trait">{t}</span>
+            ))}
           </div>
         </div>
       </div>
