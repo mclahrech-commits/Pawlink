@@ -20,6 +20,7 @@ import {
 import "@fontsource/manrope";
 import "@fontsource/sail";
 import { useUser } from "../components/UserContext";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
@@ -30,15 +31,26 @@ const STEPS = [
   { id: 4, icon: <MessageSquare size={16} />, label: "Your Message" },
 ];
 
+const formatAge = (weeks) => {
+  if (!weeks || isNaN(weeks) || weeks <= 0) return "Unknown";
+  if (weeks < 4) return `${Math.round(weeks * 7)}d`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
+  const yrs = weeks / 52;
+  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+};
+
 const AdoptPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const pet = MOCK_PETS[id];
+  const { user } = useUser();
 
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [existingReq, setExistingReq] = useState(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [pet, setPet] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const [form, setForm] = useState({
     housing: "",
@@ -114,16 +126,61 @@ const AdoptPage = () => {
     return true;
   };
 
+  const saveRequest = async (petId) => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${API_URL}/animals/${petId}/adopt`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          homeType: form.housing,
+          contactPhone: form.phone,
+          address: form.housing,
+          message: form.message,
+          reason: form.petDetails,
+          experience: form.experience,
+          hasOtherPets: form.hasPets === "yes",
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to submit request");
+      }
+      setExistingReq(data.data);
+      return data.data;
+    } catch (err) {
+      console.error("Adoption request failed:", err);
+      return null;
+    }
+  };
+
   const handleSubmit = () => {
-    saveRequest(pet.id, pet.name, pet.shop.name);
+    if (!pet?._id) return;
+    saveRequest(pet._id);
     setSubmitted(true);
   };
 
   const handleCancel = () => {
-    cancelRequest(pet.id);
     setExistingReq(null);
     setShowCancelConfirm(false);
   };
+
+  if (loading)
+    return (
+      <div className="adopt-page loading-state">
+        <p>Loading pet details…</p>
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className="adopt-page error-state">
+        <p>{error}</p>
+      </div>
+    );
 
   if (!pet)
     return (
@@ -140,18 +197,18 @@ const AdoptPage = () => {
           <h2>Request Sent!</h2>
           <p>
             Your adoption request for <strong>{pet.name}</strong> has been
-            submitted to <strong>{pet.shop.name}</strong>. They'll review your
-            application and get back to you soon.
+            submitted to <strong>{pet.shop?.name || 'the shop'}</strong>.
+            They'll review your application and get back to you soon.
           </p>
           <div className="success-buttons">
             <button onClick={() => navigate("/pets")} className="btn-secondary">
               Browse More Pets
             </button>
             <button
-              onClick={() => navigate(`/petshop/${pet.shop.id}`)}
+              onClick={() => navigate(`/petshop/${pet.shop?.id || ''}`)}
               className="btn-primary"
             >
-              Visit {pet.shop.name}
+              Visit {pet.shop?.name || 'Shop'}
             </button>
           </div>
         </div>
@@ -1079,7 +1136,7 @@ const AdoptPage = () => {
           <div className="pet-sidebar">
             <div className="pet-card">
               <div className="pet-image-container">
-                <img src={pet.image} alt={pet.name} className="pet-image" />
+                <img src={getImageUrl(pet.image) || '/default-avatar.jpg'} alt={pet.name} className="pet-image" />
                 <div className="pet-image-overlay" />
                 <div className="pet-image-content">
                   <h2 className="pet-name">{pet.name}</h2>
@@ -1110,7 +1167,7 @@ const AdoptPage = () => {
                 </div>
                 <div className="shop-info">
                   <p className="shop-label">Listed by</p>
-                  <p className="shop-name">{pet.shop.name}</p>
+                  <p className="shop-name">{pet.shop?.name || 'Unknown shop'}</p>
                 </div>
               </div>
             </div>
@@ -1380,7 +1437,7 @@ const AdoptPage = () => {
                     <div>
                       <h3 className="form-title">Your Message</h3>
                       <p className="form-subtitle">
-                        Tell {pet.shop.name} why {pet.name} would be a great
+                        Tell {pet.shop?.name || 'the shop'} why {pet.name} would be a great
                         fit.
                       </p>
 
