@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Search, Heart, MapPin, ChevronRight, ChevronDown, X, SlidersHorizontal, Clock, AlertCircle } from 'lucide-react';
+import { Search, Heart, MapPin, ChevronRight, ChevronDown, X, SlidersHorizontal, Clock } from 'lucide-react';
 import '@fontsource/manrope';
 import { useUser } from '../components/UserContext';
+import { getImageUrl } from '../utils/getImageUrl';
 
 const API_URL = 'http://localhost:3000/api';
 
@@ -11,63 +12,92 @@ const ALL_TRAITS = [
   'Curious','Introverted','Protective','Vocal','Independent','Kid-friendly',
   'Good with cats','Vaccinated','House-trained','Indoor','Low-maintenance',
   'Nocturnal','Smart','Quiet','Clean','Small',
-]
+];
 
-const UNITS = ['days', 'weeks', 'months', 'years']
+const UNITS = ['days', 'weeks', 'months', 'years'];
 
 const toWeeks = (val, unit) => {
   if (!val || isNaN(val) || val <= 0) return null;
   const n = parseFloat(val);
-  if (unit === 'days') return n / 7;
-  if (unit === 'weeks') return n;
-  if (unit === 'months') return n * 4.33;
-  if (unit === 'years') return n * 52;
-  return n;
+  switch(unit) {
+    case 'days': return n / 7;
+    case 'weeks': return n;
+    case 'months': return n * 4.33;
+    case 'years': return n * 52;
+    default: return n;
+  }
 };
 
 const formatAge = (weeks) => {
+  if (!weeks || weeks < 0) return 'Unknown';
   if (weeks < 4) return `${Math.round(weeks * 7)}d`;
   if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
   const yrs = weeks / 52;
-  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+  return yrs % 1 === 0 ? `${Math.floor(yrs)}yr` : `${yrs.toFixed(1)}yr`;
 };
 
-// Helper: fetch with auth token
-const fetchWithAuth = async (url, options = {}) => {
-  const token = localStorage.getItem('token');
-  const headers = {
-    'Content-Type': 'application/json',
-    ...options.headers,
-  };
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-  
-  if (!response.ok) {
-    let errorMessage = 'Something went wrong';
-    try {
-      const data = await response.json();
-      errorMessage = data.message || errorMessage;
-    } catch (e) {
-      errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+// Custom hook for auth fetch with cleanup
+const useAuthFetch = () => {
+  const abortControllerRef = useRef(null);
+
+  const fetchWithAuth = useCallback(async (url, options = {}) => {
+    // Cancel any pending request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
     }
-    throw new Error(errorMessage);
-  }
-  
-  try {
-    return await response.json();
-  } catch (e) {
-    throw new Error('Invalid response format from server');
-  }
+    abortControllerRef.current = new AbortController();
+
+    const token = localStorage.getItem('token');
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+    
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers,
+        signal: abortControllerRef.current.signal,
+      });
+      
+      if (!response.ok) {
+        let errorMessage = 'Something went wrong';
+        try {
+          const data = await response.json();
+          errorMessage = data.message || errorMessage;
+        } catch (e) {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
+      }
+      
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        return { aborted: true };
+      }
+      throw error;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  return fetchWithAuth;
 };
 
-const FilterSection = ({ label, children, defaultOpen = true }) => {
+// Filter Section Component
+const FilterSection = React.memo(({ label, children, defaultOpen = true }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="filter-section">
@@ -78,18 +108,45 @@ const FilterSection = ({ label, children, defaultOpen = true }) => {
       {open && <div className="filter-section-content">{children}</div>}
     </div>
   );
-};
+});
 
-const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange, allTraits }) => {
+// Tag Search Bar Component
+const TagSearchBar = React.memo(({ tags, onAdd, onRemove, inputValue, onInputChange, allTraits }) => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef(null);
+  const containerRef = useRef(null);
 
-  const suggestions = (allTraits || []).filter(t =>
-    !tags.includes(t) && t.toLowerCase().includes(inputValue.toLowerCase()) && inputValue.length > 0
-  );
+  const suggestions = useMemo(() => {
+    if (!inputValue.trim()) return [];
+    return (allTraits || []).filter(t =>
+      !tags.includes(t) && t.toLowerCase().includes(inputValue.toLowerCase())
+    ).slice(0, 6);
+  }, [allTraits, tags, inputValue]);
+
+  useEffect(() => {
+    const handler = (e) => { 
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setShowSuggestions(false); 
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && inputValue.trim()) {
+      e.preventDefault();
+      onAdd(inputValue.trim()); 
+      onInputChange(''); 
+      setShowSuggestions(false);
+    }
+    if (e.key === 'Backspace' && !inputValue && tags.length > 0) {
+      onRemove(tags[tags.length - 1]);
+    }
+  };
 
   return (
-    <div className="tag-search-container">
+    <div className="tag-search-container" ref={containerRef}>
       <div onClick={() => inputRef.current?.focus()} className="tag-search-input-wrapper">
         <Search size={14} color='#aaa' className="tag-search-icon" />
         {tags.map(tag => (
@@ -105,15 +162,7 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange, allTra
           value={inputValue}
           onChange={e => { onInputChange(e.target.value); setShowSuggestions(true) }}
           onFocus={() => setShowSuggestions(true)}
-          onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && inputValue.trim()) {
-              onAdd(inputValue.trim()); onInputChange(''); setShowSuggestions(false);
-            }
-            if (e.key === 'Backspace' && !inputValue && tags.length > 0) {
-              onRemove(tags[tags.length - 1]);
-            }
-          }}
+          onKeyDown={handleKeyDown}
           placeholder={tags.length === 0 ? 'Search name, breed, or trait…' : ''}
           className="tag-search-input"
         />
@@ -121,19 +170,19 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange, allTra
 
       {showSuggestions && suggestions.length > 0 && (
         <div className="suggestions-dropdown">
-          {suggestions.slice(0, 6).map(s => (
-            <button key={s} onMouseDown={() => { onAdd(s); onInputChange('') }} className="suggestion-item">
-              🏷️ {s}
+          {suggestions.map(s => (
+            <button key={s} onClick={() => { onAdd(s); onInputChange(''); setShowSuggestions(false); }} className="suggestion-item">
+              {s}
             </button>
           ))}
         </div>
       )}
     </div>
   );
-};
+});
 
-// ── Unit dropdown ────────────────────────────────────────────────────────
-const UnitDropdown = ({ value, onChange, options }) => {
+// Unit Dropdown Component
+const UnitDropdown = React.memo(({ value, onChange, options }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -162,7 +211,7 @@ const UnitDropdown = ({ value, onChange, options }) => {
             <button
               key={opt}
               type='button'
-              onMouseDown={() => { onChange(opt); setOpen(false) }}
+              onClick={() => { onChange(opt); setOpen(false); }}
               className={`unit-dropdown-item ${opt === value ? 'active' : ''}`}>
               {opt} {opt === value && <span className="unit-dropdown-check">✓</span>}
             </button>
@@ -171,9 +220,10 @@ const UnitDropdown = ({ value, onChange, options }) => {
       )}
     </div>
   );
-};
+});
 
-const AgeInput = ({ label, value, unit, onValueChange, onUnitChange, placeholder }) => (
+// Age Input Component
+const AgeInput = React.memo(({ label, value, unit, onValueChange, onUnitChange, placeholder }) => (
   <div className="age-input-group">
     <label className="age-input-label">{label}</label>
     <div className="age-input-wrapper">
@@ -184,22 +234,29 @@ const AgeInput = ({ label, value, unit, onValueChange, onUnitChange, placeholder
       <UnitDropdown value={unit} onChange={onUnitChange} options={UNITS} />
     </div>
   </div>
-);
+));
 
-const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
+// Pet Card Component
+const PetCard = React.memo(({ pet, wishlisted, onWishlist, myRequest }) => {
   const navigate = useNavigate();
   const isPending = pet.status === 'Pending';
+  const imageUrl = pet.image ? `http://localhost:3000/${pet.image.replace(/^\/+/, '')}` : '/placeholder-pet.jpg';
+
+  const handleWishlist = useCallback((e) => {
+    e.stopPropagation();
+    onWishlist(pet._id);
+  }, [onWishlist, pet._id]);
 
   return (
     <div onClick={() => navigate(`/adopt/${pet._id}`)} className="pet-card">
       <div className="pet-card-image-container">
-        <img src={pet.image} alt={pet.name} className="pet-card-image" />
+        <img src={getImageUrl(pet.image) || '/default-avatar.jpg'} alt={pet.name} className="pet-card-image" />
         <div className="pet-card-gradient" />
-        <button onClick={e => { e.stopPropagation(); onWishlist(pet._id) }} className="pet-card-wishlist-btn">
+        <button onClick={handleWishlist} className="pet-card-wishlist-btn">
           <Heart size={16} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />
         </button>
         {isPending && <span className="pet-card-badge pending">PENDING</span>}
-        {myRequest && !isPending && <span className="pet-card-badge my-request"><Clock size={10} /> Your Request Pending</span>}
+        {myRequest && !isPending && <span className="pet-card-badge my-request"><Clock size={10} /> Your Request</span>}
         <div className="pet-card-info">
           <h3 className="pet-card-name">{pet.name}</h3>
           <p className="pet-card-meta">{formatAge(pet.ageWeeks)} • {pet.breed}</p>
@@ -208,13 +265,13 @@ const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
       <div className="pet-card-content">
         <div className="pet-card-header-row">
           <span className="pet-card-location"><MapPin size={12} /> {pet.location}</span>
-          <span className={`pet-card-gender ${pet.gender.toLowerCase()}`}>{pet.gender}</span>
+          <span className={`pet-card-gender ${pet.gender?.toLowerCase()}`}>{pet.gender}</span>
         </div>
         <div className="pet-card-traits">
-          {pet.traits.slice(0, 3).map(t => (
+          {pet.traits?.slice(0, 3).map(t => (
             <span key={t} className="pet-card-trait">{t}</span>
           ))}
-          {pet.traits.length > 3 && <span className="pet-card-trait-more">+{pet.traits.length - 3}</span>}
+          {pet.traits?.length > 3 && <span className="pet-card-trait-more">+{pet.traits.length - 3}</span>}
         </div>
         <button className={`pet-card-action-btn ${myRequest ? 'my-request' : ''} ${isPending ? 'pending' : ''}`}>
           {myRequest ? 'View Your Request' : isPending ? 'Adoption Pending' : 'Adopt Me'} {!isPending && !myRequest && <ChevronRight size={14} />}
@@ -222,24 +279,24 @@ const PetCard = ({ pet, wishlisted, onWishlist, myRequest }) => {
       </div>
     </div>
   );
-};
+});
 
+// Main Pets Page Component
 const PetsPage = () => {
   const { user, updateUser } = useUser();
   const navigate = useNavigate();
+  const fetchWithAuth = useAuthFetch();
   
-  // State
+  // Data states
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [meta, setMeta] = useState({ allTraits: [], speciesList: [] });
+  const [meta, setMeta] = useState({ allTraits: ALL_TRAITS, speciesList: ['All'] });
   const [pagination, setPagination] = useState({ total: 0, pages: 0, currentPage: 1 });
   
-  // Search bar state
+  // Filter states
   const [inputValue, setInputValue] = useState('');
   const [searchTags, setSearchTags] = useState([]);
-  
-  // Filters
   const [species, setSpecies] = useState('All');
   const [statusF, setStatusF] = useState('All');
   const [gender, setGender] = useState('All');
@@ -248,60 +305,44 @@ const PetsPage = () => {
   const [minAgeUnit, setMinAgeUnit] = useState('weeks');
   const [maxAgeVal, setMaxAgeVal] = useState('');
   const [maxAgeUnit, setMaxAgeUnit] = useState('years');
-  
-  // Pagination
   const [page, setPage] = useState(1);
-  const [limit] = useState(12);
+  const limit = 12;
   
-  // Mobile filters
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   
-  // Fetch pets from API
-  const fetchPets = async () => {
+  // Refs to prevent infinite loops
+  const initialFetchDone = useRef(false);
+  const userDataFetched = useRef(false);
+  const debounceTimer = useRef(null);
+
+  // Fetch pets with debounce
+  const fetchPets = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       
       const params = new URLSearchParams();
       
-      if (species && species !== "All") {
-        params.append('species', species);
+      if (species && species !== "All") params.append('species', species);
+      if (statusF && statusF !== "All") params.append('status', statusF);
+      if (gender && gender !== "All") params.append('gender', gender);
+      
+      // Combine search tags and trait tags for API
+      const allSearchTraits = [...new Set([...traitTags, ...searchTags])];
+      if (allSearchTraits.length > 0) {
+        params.append('traits', allSearchTraits.join(','));
       }
       
-      if (statusF && statusF !== "All") {
-        params.append('status', statusF);
-      }
-      
-      if (gender && gender !== "All") {
-        params.append('gender', gender);
-      }
-      
-      if (traitTags && traitTags.length > 0) {
-        params.append('traits', traitTags.join(','));
-      }
-      
-      if (searchTags && searchTags.length > 0) {
-        const allTraits = [...new Set([...traitTags, ...searchTags])];
-        if (allTraits.length > 0) {
-          params.append('traits', allTraits.join(','));
-        }
-      }
-      
-      if (inputValue && inputValue.trim()) {
-        params.append('search', inputValue);
+      if (inputValue?.trim()) {
+        params.append('search', inputValue.trim());
       }
       
       const minWeeks = toWeeks(minAgeVal, minAgeUnit);
       const maxWeeks = toWeeks(maxAgeVal, maxAgeUnit);
       
-      if (minWeeks) {
-        params.append('minAgeWeeks', minWeeks);
-      }
-      if (maxWeeks) {
-        params.append('maxAgeWeeks', maxWeeks);
-      }
+      if (minWeeks) params.append('minAgeWeeks', minWeeks);
+      if (maxWeeks) params.append('maxAgeWeeks', maxWeeks);
       
-      // Pagination
       params.append('page', page);
       params.append('limit', limit);
       
@@ -311,18 +352,19 @@ const PetsPage = () => {
       const data = await response.json();
       
       if (data.success) {
-        setPets(data.data);
+        setPets(data.data || []);
         setPagination({
-          total: data.total,
-          pages: data.pages,
-          currentPage: data.currentPage,
+          total: data.total || 0,
+          pages: data.pages || 1,
+          currentPage: data.currentPage || 1,
         });
-        setMeta({
-          allTraits: data.meta?.allTraits || [],
-          speciesList: data.meta?.speciesList || [],
-        });
+        setMeta(prev => ({
+          ...prev,
+          allTraits: data.meta?.allTraits || ALL_TRAITS,
+          speciesList: data.meta?.speciesList ? ['All', ...data.meta.speciesList] : prev.speciesList,
+        }));
       } else {
-        setError(data.message);
+        setError(data.message || 'Failed to fetch pets');
       }
     } catch (err) {
       console.error('Fetch pets error:', err);
@@ -330,56 +372,99 @@ const PetsPage = () => {
     } finally {
       setLoading(false);
     }
-  };
-  
-  // Fetch user's adoption requests
-  const fetchMyRequests = async () => {
-    if (!user) return;
-    try {
-      const data = await fetchWithAuth(`${API_URL}/animals/my-requests`);
-      if (data.success) {
-        const pendingPetIds = data.data
-          .filter(r => r.status === 'pending' && r.pet)
-          .map(r => r.pet._id);
-        updateUser({ adoptionRequests: pendingPetIds });
-      }
-    } catch (err) {
-      console.error('Fetch requests error:', err);
-    }
-  };
+  }, [species, statusF, gender, traitTags, searchTags, inputValue, minAgeVal, minAgeUnit, maxAgeVal, maxAgeUnit, page]);
 
-  // Fetch user's wishlist from backend
-  const fetchWishlist = async () => {
-    if (!user) return;
-    try {
-      const data = await fetchWithAuth(`${API_URL}/wishlist`);
-      if (data.success) {
-        const animalWishlistIds = data.data
-          .filter(item => item.type === 'animal')
-          .map(item => item._id);
-        updateUser({ wishlist: animalWishlistIds });
-      }
-    } catch (err) {
-      console.error('Fetch wishlist error:', err);
+  // Debounced fetch effect
+  useEffect(() => {
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current);
     }
-  };
-  
+    
+    debounceTimer.current = setTimeout(() => {
+      fetchPets();
+    }, 300);
+    
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
+      }
+    };
+  }, [fetchPets]);
+
+  // Reset page when filters change
   useEffect(() => {
-    fetchPets();
-  }, [species, statusF, gender, traitTags, minAgeVal, minAgeUnit, maxAgeVal, maxAgeUnit, searchTags, inputValue, page]);
-  
+    setPage(1);
+  }, [species, statusF, gender, traitTags, searchTags, inputValue, minAgeVal, minAgeUnit, maxAgeVal, maxAgeUnit]);
+
+  // Fetch user-specific data (wishlist and requests) - FIXED VERSION
   useEffect(() => {
-    if (user) {
-      fetchMyRequests();
-      fetchWishlist();
+    if (!user || userDataFetched.current) return;
+    
+    const fetchUserData = async () => {
+      try {
+        // Use Promise.all for parallel fetching
+        const [requestsRes, wishlistRes] = await Promise.all([
+          fetchWithAuth(`${API_URL}/animals/my-requests`),
+          fetchWithAuth(`${API_URL}/wishlist`)
+        ]);
+
+        if (requestsRes.aborted || wishlistRes.aborted) return;
+
+        const updates = {};
+        
+        if (requestsRes.success) {
+          const pendingPetIds = requestsRes.data
+            ?.filter(r => r.status === 'pending' && r.pet)
+            .map(r => r.pet._id) || [];
+          updates.adoptionRequests = pendingPetIds;
+        }
+        
+        if (wishlistRes.success) {
+          const animalWishlistIds = wishlistRes.data
+            ?.filter(item => item.type === 'animal')
+            .map(item => item._id) || [];
+          updates.wishlist = animalWishlistIds;
+        }
+        
+        // Only update if we have changes
+        if (Object.keys(updates).length > 0) {
+          updateUser(updates);
+        }
+        
+        userDataFetched.current = true;
+      } catch (err) {
+        console.error('Error fetching user data:', err);
+      }
+    };
+
+    fetchUserData();
+    
+    // Cleanup function to reset flag if component unmounts
+    return () => {
+      // We don't reset userDataFetched here to prevent re-fetching on remount
+      // Reset only on hard refresh or login/logout
+    };
+  }, [user?._id]); // Only depend on user ID, not the whole user object
+
+  // Reset fetch flags when user logs out/logs in
+  useEffect(() => {
+    if (!user) {
+      userDataFetched.current = false;
+      initialFetchDone.current = false;
     }
   }, [user]);
-  
-  // Wishlist from context
-  const wishlistSet = new Set(user?.wishlist || []);
-  const myRequestedPetIds = new Set(user?.adoptionRequests || []);
-  
-  const toggleWishlist = async (petId) => {
+
+  // Memoized values
+  const wishlistSet = useMemo(() => new Set(user?.wishlist || []), [user?.wishlist]);
+  const myRequestedPetIds = useMemo(() => new Set(user?.adoptionRequests || []), [user?.adoptionRequests]);
+
+  // Handlers with useCallback
+  const toggleWishlist = useCallback(async (petId) => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    
     const current = user?.wishlist || [];
     const isWishlisted = current.includes(petId);
     
@@ -398,36 +483,26 @@ const PetsPage = () => {
       console.error('Toggle wishlist error:', err);
       alert('Failed to update wishlist');
     }
-  };
-  
-  const addSearchTag = (tag) => {
-    const clean = tag.trim()
-    if (clean && !searchTags.includes(clean)) setSearchTags(p => [...p, clean])
-  }
-  const removeSearchTag = (tag) => setSearchTags(p => p.filter(t => t !== tag))
-  const toggleTraitTag = (tag) => setTraitTags(p => p.includes(tag) ? p.filter(t => t !== tag) : [...p, tag])
+  }, [user, updateUser, fetchWithAuth, navigate]);
 
-  const minAgeWeeks = toWeeks(minAgeVal, minAgeUnit)
-  const maxAgeWeeks = toWeeks(maxAgeVal, maxAgeUnit)
+  const addSearchTag = useCallback((tag) => {
+    const clean = tag.trim();
+    if (clean && !searchTags.includes(clean)) {
+      setSearchTags(prev => [...prev, clean]);
+    }
+  }, [searchTags]);
 
-  const filtered = pets.filter(p => {
-    const matchSearch = searchTags.length === 0 || searchTags.every(tag => {
-      const t = tag.toLowerCase()
-      return p.name.toLowerCase().includes(t) || p.breed.toLowerCase().includes(t) || p.traits.some(tr => tr.toLowerCase().includes(t))
-    })
-    const matchText = !inputValue || p.name.toLowerCase().includes(inputValue.toLowerCase()) || p.breed.toLowerCase().includes(inputValue.toLowerCase()) || p.traits.some(tr => tr.toLowerCase().includes(inputValue.toLowerCase()))
-    const matchSpecies = species === 'All' || p.species === species
-    const matchStatus = statusF === 'All' || p.status === statusF
-    const matchGender = gender === 'All' || p.gender === gender
-    const matchTraits = traitTags.length === 0 || traitTags.every(tag => p.traits.includes(tag))
-    const matchMinAge = !minAgeWeeks || p.ageWeeks >= minAgeWeeks
-    const matchMaxAge = !maxAgeWeeks || p.ageWeeks <= maxAgeWeeks
-    return matchSearch && matchText && matchSpecies && matchStatus && matchGender && matchTraits && matchMinAge && matchMaxAge
-  })
+  const removeSearchTag = useCallback((tag) => {
+    setSearchTags(prev => prev.filter(t => t !== tag));
+  }, []);
 
-  const hasActiveFilters = searchTags.length > 0 || species !== 'All' || statusF !== 'All' || gender !== 'All' || traitTags.length > 0 || minAgeVal || maxAgeVal
+  const toggleTraitTag = useCallback((tag) => {
+    setTraitTags(prev => 
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  }, []);
 
-  const clearAll = () => {
+  const clearAll = useCallback(() => {
     setSearchTags([]);
     setInputValue('');
     setSpecies('All');
@@ -437,8 +512,21 @@ const PetsPage = () => {
     setMinAgeVal('');
     setMaxAgeVal('');
     setPage(1);
-  };
-  
+  }, []);
+
+  const hasActiveFilters = useMemo(() => 
+    searchTags.length > 0 || 
+    species !== 'All' || 
+    statusF !== 'All' || 
+    gender !== 'All' || 
+    traitTags.length > 0 || 
+    minAgeVal || 
+    maxAgeVal || 
+    inputValue,
+    [searchTags.length, species, statusF, gender, traitTags.length, minAgeVal, maxAgeVal, inputValue]
+  );
+
+  // Render loading state
   if (loading && pets.length === 0) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
@@ -449,7 +537,7 @@ const PetsPage = () => {
       </div>
     );
   }
-  
+
   return (
     <div className="pets-page">
       <style>{`
@@ -463,12 +551,16 @@ const PetsPage = () => {
         }
 
         .pets-container {
-          max-width: 1120px;
+          width: 100%;
+          max-width: 1400px;
           margin: 0 auto;
+          padding: 0;
+          box-sizing: border-box;
         }
 
         .pets-header {
           margin-bottom: 24px;
+          padding: 0 clamp(16px, 4vw, 48px);
         }
 
         .pets-header-subtitle {
@@ -497,6 +589,7 @@ const PetsPage = () => {
         .tag-search-container {
           position: relative;
           margin-bottom: 20px;
+          padding: 0 clamp(16px, 4vw, 48px);
         }
 
         .tag-search-input-wrapper {
@@ -615,6 +708,7 @@ const PetsPage = () => {
           grid-template-columns: 240px 1fr;
           gap: 24px;
           align-items: start;
+          padding: 0 clamp(16px, 4vw, 48px);
         }
 
         .filters-sidebar {
@@ -876,12 +970,13 @@ const PetsPage = () => {
 
         .pets-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
           gap: 18px;
+          width: 100%;
         }
 
         .empty-state {
-          grid-column: 1/-1;
+          grid-column: 1 / -1;
           text-align: center;
           padding: 60px 20px;
           color: #aaa;
@@ -926,6 +1021,8 @@ const PetsPage = () => {
           transition: transform 0.2s, box-shadow 0.2s;
           border: 1px solid #E0DDD6;
           font-family: 'Manrope', sans-serif;
+          width: 100%;
+          min-width: 0;
         }
 
         .pet-card:hover {
@@ -1120,6 +1217,44 @@ const PetsPage = () => {
           border: 1.5px solid rgba(212,131,10,0.3);
         }
 
+        .pagination {
+          grid-column: 1 / -1;
+          display: flex;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 32px;
+          align-items: center;
+        }
+
+        .pagination-btn {
+          padding: 8px 16px;
+          border-radius: 10px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          cursor: pointer;
+          font-family: 'Manrope', sans-serif;
+          font-weight: 600;
+          color: #3A5A40;
+          transition: all 0.2s;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.05);
+        }
+
+        .pagination-btn:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        .pagination-info {
+          padding: 8px 16px;
+          color: #3A5A40;
+          font-weight: 700;
+          font-size: 14px;
+        }
+
         @media (max-width: 968px) {
           .pets-layout {
             grid-template-columns: 200px 1fr;
@@ -1128,11 +1263,6 @@ const PetsPage = () => {
 
           .filters-sidebar {
             max-height: calc(100vh - 80px);
-          }
-
-          .pets-grid {
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 16px;
           }
 
           .pet-card-image-container {
@@ -1196,11 +1326,6 @@ const PetsPage = () => {
             visibility: visible;
           }
 
-          .pets-grid {
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 14px;
-          }
-
           .pet-card-image-container {
             height: 160px;
           }
@@ -1262,10 +1387,6 @@ const PetsPage = () => {
         }
 
         @media (max-width: 380px) {
-          .pets-page {
-            padding: 16px 12px;
-          }
-
           .pets-grid {
             gap: 10px;
           }
@@ -1330,7 +1451,7 @@ const PetsPage = () => {
         <div className="pets-header">
           <p className="pets-header-subtitle">Find Your Companion</p>
           <h1 className="pets-header-title">Pets for Adoption</h1>
-          <p className="pets-header-count">{filtered.length} pet{filtered.length !== 1 ? 's' : ''} looking for a forever home</p>
+          <p className="pets-header-count">{pagination.total} pet{pagination.total !== 1 ? 's' : ''} looking for a forever home</p>
         </div>
 
         <TagSearchBar
@@ -1390,7 +1511,7 @@ const PetsPage = () => {
               <FilterSection label='Gender'>
                 {['All', 'Male', 'Female'].map(g => (
                   <button key={g} onClick={() => setGender(g)} className={`filter-option ${gender === g ? 'active' : ''}`}>
-                    {g === 'All' ? 'All' : g === 'Male' ? 'Male' : 'Female'}
+                    {g}
                   </button>
                 ))}
               </FilterSection>
@@ -1418,7 +1539,14 @@ const PetsPage = () => {
           </div>
 
           <div className="pets-grid">
-            {filtered.length === 0 ? (
+            {error ? (
+              <div className="empty-state">
+                <p className="empty-state-icon">⚠️</p>
+                <p className="empty-state-text">Error loading pets</p>
+                <p style={{ fontSize: '13px', color: '#888' }}>{error}</p>
+                <button onClick={fetchPets} className="empty-state-btn">Try Again</button>
+              </div>
+            ) : pets.length === 0 ? (
               <div className="empty-state">
                 <p className="empty-state-icon">🐾</p>
                 <p className="empty-state-text">No pets match your filters.</p>
@@ -1426,34 +1554,31 @@ const PetsPage = () => {
               </div>
             ) : (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '18px' }}>
-                  {pets.map(pet => (
-                    <PetCard 
-                      key={pet._id} 
-                      pet={pet} 
-                      wishlisted={wishlistSet.has(pet._id)} 
-                      onWishlist={toggleWishlist} 
-                      myRequest={myRequestedPetIds.has(pet._id)} 
-                    />
-                  ))}
-                </div>
+                {pets.map(pet => (
+                  <PetCard 
+                    key={pet._id} 
+                    pet={pet} 
+                    wishlisted={wishlistSet.has(pet._id)} 
+                    onWishlist={toggleWishlist} 
+                    myRequest={myRequestedPetIds.has(pet._id)} 
+                  />
+                ))}
                 
-                {/* Pagination */}
                 {pagination.pages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '32px' }}>
+                  <div className="pagination">
                     <button
                       onClick={() => setPage(p => Math.max(1, p - 1))}
                       disabled={page === 1}
-                      style={{ padding: '8px 16px', borderRadius: '10px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', cursor: page === 1 ? 'not-allowed' : 'pointer', opacity: page === 1 ? 0.5 : 1 }}>
+                      className="pagination-btn">
                       Previous
                     </button>
-                    <span style={{ padding: '8px 16px', color: '#3A5A40', fontWeight: '700' }}>
+                    <span className="pagination-info">
                       Page {page} of {pagination.pages}
                     </span>
                     <button
                       onClick={() => setPage(p => Math.min(pagination.pages, p + 1))}
                       disabled={page === pagination.pages}
-                      style={{ padding: '8px 16px', borderRadius: '10px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', cursor: page === pagination.pages ? 'not-allowed' : 'pointer', opacity: page === pagination.pages ? 0.5 : 1 }}>
+                      className="pagination-btn">
                       Next
                     </button>
                   </div>

@@ -79,7 +79,7 @@ const BookAppointment = () => {
     const token = localStorage.getItem('token')
     
     try {
-      const res = await fetch(`http://localhost:3000/api/veterinarians/${vetId}/book`, {
+      const res = await fetch(`http://localhost:3000/api/veterinarians/${vetId}/appointments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -94,7 +94,7 @@ const BookAppointment = () => {
       
       if (res.ok) {
         setSuccess(true)
-        setTimeout(() => navigate('/vets'), 2000)
+        
       }
     } catch (err) {
       console.error('Booking failed:', err)
@@ -105,20 +105,119 @@ const BookAppointment = () => {
 
   if (success) {
     return (
-      <div className="booking-page success">
-        <div className="booking-overlay" />
-        <div className="success-card">
-          <div className="success-icon">
+      <div style={{
+        minHeight: '100vh',
+        backgroundImage: 'url(/background.png)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '40px 20px',
+        position: 'relative',
+        boxSizing: 'border-box'
+      }}>
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: 'rgba(245, 242, 236, 0.7)',
+          backdropFilter: 'blur(5px)'
+        }} />
+        
+        <div style={{
+          position: 'relative',
+          backgroundColor: 'white',
+          padding: '48px',
+          borderRadius: '24px',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.1)',
+          textAlign: 'center',
+          maxWidth: '400px',
+          width: '90%',
+          boxSizing: 'border-box',
+          animation: 'fadeUp 0.6s ease'
+        }}>
+          <div style={{
+            width: '64px',
+            height: '64px',
+            borderRadius: '50%',
+            backgroundColor: '#D4EDDA',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 24px',
+            animation: 'scaleIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55)'
+          }}>
             <Check size={32} color='#3A5A40' />
           </div>
-          <h2>Booking Confirmed!</h2>
-          <p>
+          
+          <h2 style={{
+            fontFamily: "'Sail', serif",
+            fontSize: '2rem',
+            color: '#2d3a2e',
+            margin: '0 0 12px',
+            fontStyle: 'italic',
+            animation: 'slideUp 0.5s ease 0.2s both'
+          }}>
+            Booking Confirmed!
+          </h2>
+          
+          <p style={{
+            color: '#666',
+            margin: '0 0 24px',
+            fontSize: '14px',
+            lineHeight: 1.6,
+            animation: 'slideUp 0.5s ease 0.3s both'
+          }}>
             Your appointment has been scheduled. Check your email for confirmation details.
           </p>
-          <button onClick={() => navigate('/vets')} className="btn-primary">
+          
+          <button 
+            onClick={() => navigate('/vets')}
+            style={{
+              backgroundColor: '#3A5A40',
+              color: 'white',
+              border: 'none',
+              borderRadius: '100px',
+              padding: '14px 32px',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+              transition: 'all 0.2s',
+              animation: 'slideUp 0.5s ease 0.4s both',
+              transform: 'translateY(0)',
+              boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.backgroundColor = '#2d4431';
+              e.target.style.transform = 'translateY(-2px)';
+              e.target.style.boxShadow = '0 8px 24px rgba(58,90,64,0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.backgroundColor = '#3A5A40';
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = '0 4px 16px rgba(58,90,64,0.3)';
+            }}
+          >
             Back to Vets
           </button>
         </div>
+        
+        <style>{`
+          @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes scaleIn {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+          }
+          @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
       </div>
     )
   }

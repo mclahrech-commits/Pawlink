@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, Plus, Minus, ShoppingCart, Star, Package, CheckCircle, ChevronRight, ChevronDown, X } from 'lucide-react'
+import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, Plus, Minus, ShoppingCart, Star, Package, CheckCircle, ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
@@ -160,6 +160,7 @@ const ProductPage = () => {
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [qty, setQty] = useState(1)
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
 
   const [form, setForm] = useState({
     name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash',
@@ -188,6 +189,10 @@ const ProductPage = () => {
     }
     load()
   }, [id])
+
+  useEffect(() => {
+    setActiveImageIndex(0)
+  }, [product?.images, product?.image])
 
   const placeOrder = async () => {
     try {
@@ -240,6 +245,11 @@ if (!cartData.success) {
       </div>
     </div>
   )
+
+  const productImages = product
+    ? [...new Set([...(Array.isArray(product.images) ? product.images : []), product.image].filter(Boolean))]
+    : []
+  const currentProductImage = getImageUrl(productImages[activeImageIndex]) || getImageUrl(product.image) || '/placeholder.jpg'
 
   const fp = finalPrice(product.price, product.discount)
   const hasDiscount = product.discount > 0
@@ -533,6 +543,54 @@ if (!cartData.success) {
           height: 100%;
           object-fit: cover;
           transition: transform 0.3s;
+        }
+
+        .product-image-nav {
+          position: absolute;
+          top: 50%;
+          left: 0;
+          right: 0;
+          display: flex;
+          justify-content: space-between;
+          transform: translateY(-50%);
+          padding: 0 12px;
+          pointer-events: none;
+        }
+
+        .product-image-arrow {
+          pointer-events: auto;
+          border: none;
+          background: rgba(255,255,255,0.85);
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+          transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .product-image-arrow:hover:not(:disabled) {
+          transform: scale(1.03);
+          background: white;
+        }
+
+        .product-image-arrow:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
+
+        .product-image-counter {
+          position: absolute;
+          bottom: 12px;
+          right: 12px;
+          background: rgba(0,0,0,0.55);
+          color: white;
+          font-size: 12px;
+          padding: 6px 10px;
+          border-radius: 999px;
         }
 
         .product-main-card:hover .product-image {
@@ -1382,8 +1440,33 @@ if (!cartData.success) {
           <div className="product-left">
             <div className="product-main-card">
               <div className="product-image-container">
-                <img src={getImageUrl(product.image)} alt={product.name} className="product-image" />
+                <img src={currentProductImage} alt={product.name} className="product-image" />
                 {hasDiscount && <span className="product-discount-badge">-{product.discount}%</span>}
+                {productImages.length > 1 && (
+                  <div className="product-image-nav">
+                    <button
+                      type="button"
+                      disabled={activeImageIndex === 0}
+                      onClick={() => setActiveImageIndex((i) => Math.max(i - 1, 0))}
+                      className="product-image-arrow"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeImageIndex === productImages.length - 1}
+                      onClick={() => setActiveImageIndex((i) => Math.min(i + 1, productImages.length - 1))}
+                      className="product-image-arrow"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                )}
+                {productImages.length > 1 && (
+                  <div className="product-image-counter">
+                    {activeImageIndex + 1} / {productImages.length}
+                  </div>
+                )}
               </div>
               <div className="product-info">
                 <span className="product-category">{product.category}</span>

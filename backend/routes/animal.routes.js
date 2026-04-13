@@ -36,20 +36,20 @@ router.get(
 router.post(
   "/",
   auth,
-  checkRole("shelter", "veterinarian", "admin"),
+  checkRole("user", "veterinarian", "petshop", "admin"),
   upload.single("image"),
   createAnimal,
 );
 router.put(
   "/:id",
   auth,
-  checkRole("shelter", "veterinarian", "admin"),
+  checkRole("user", "veterinarian", "pershop", "admin"),
   updateAnimal,
 );
 router.delete(
   "/:id",
   auth,
-  checkRole("shelter", "veterinarian", "admin"),
+  checkRole("user", "veterinarian", "petshop", "admin"),
   deleteAnimal,
 );
 

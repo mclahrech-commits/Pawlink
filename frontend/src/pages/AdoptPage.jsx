@@ -20,6 +20,7 @@ import {
 import "@fontsource/manrope";
 import "@fontsource/sail";
 import { useUser } from "../components/UserContext";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
@@ -29,25 +30,63 @@ const STEPS = [
   { id: 3, icon: <User size={16} />, label: "About You" },
   { id: 4, icon: <MessageSquare size={16} />, label: "Your Message" },
 ];
+
+const HOUSING_OPTIONS = [
+  { label: "House", value: "house" },
+  { label: "Apartment", value: "apartment" },
+  { label: "Farm", value: "farm" },
+  { label: "Other", value: "other" },
+];
+
+const EXPERIENCE_OPTIONS = [
+  { label: "None", value: "none" },
+  { label: "Some experience", value: "intermediate" },
+  { label: "Very experienced", value: "experienced" },
+];
+
+const normalizeHomeType = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (["house", "apartment", "farm", "other"].includes(normalized)) {
+    return normalized;
+  }
+  if (normalized.includes("house")) return "house";
+  if (normalized.includes("apart")) return "apartment";
+  if (normalized.includes("farm")) return "farm";
+  return "other";
+};
+
+const normalizeExperience = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (["none", "beginner", "intermediate", "experienced"].includes(normalized)) {
+    return normalized;
+  }
+  if (normalized.includes("very")) return "experienced";
+  if (normalized.includes("some")) return "intermediate";
+  if (normalized.includes("beginner")) return "beginner";
+  return "none";
+};
+
 const formatAge = (weeks) => {
-  if (!weeks) return 'Age unknown'
-  if (weeks < 8) return `${weeks}w old`
-  const months = Math.floor(weeks / 4)
-  if (months < 12) return `${months}mo old`
-  const years = Math.floor(months / 12)
-  return `${years}yr old`
-}
+  if (!weeks || isNaN(weeks) || weeks <= 0) return "Unknown";
+  if (weeks < 4) return `${Math.round(weeks * 7)}d`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
+  const yrs = weeks / 52;
+  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+};
+
 const AdoptPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useUser() 
-  const [pet, setPet] = useState(null)     
-  const [loading, setLoading] = useState(true)  
-  const [error, setError] = useState(null)     
+  const { user } = useUser();
+
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [existingReq, setExistingReq] = useState(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [pet, setPet] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [petImageIndex, setPetImageIndex] = useState(0);
 
   const [form, setForm] = useState({
     housing: "",
@@ -61,6 +100,8 @@ const AdoptPage = () => {
   });
 
   const set = (key, val) => setForm((prev) => ({ ...prev, [key]: val }));
+
+  const shopName = pet?.owner?.name || "the shop";
 
   useEffect(() => {
     const fetchPet = async () => {
@@ -102,7 +143,11 @@ const AdoptPage = () => {
             (req) => req.pet._id === id && req.status === "pending",
           );
           if (pending) {
-            setExistingReq(pending);
+            setExistingReq({
+              ...pending,
+              submittedAt: pending.submittedAt || pending.createdAt,
+              shopName: pending.shopName || shopName,
+            });
           }
         }
       } catch (err) {
@@ -113,7 +158,7 @@ const AdoptPage = () => {
     if (user && id) {
       fetchExistingRequest();
     }
-  }, [user, id]);
+  }, [user, id, shopName]);
 
   const canNext = () => {
     if (step === 1) return !!form.housing && !!form.hasGarden;
@@ -124,13 +169,57 @@ const AdoptPage = () => {
     return true;
   };
 
-  const handleSubmit = () => {
-    saveRequest(pet.id, pet.name, pet.owner?.name);
-    setSubmitted(true);
+  const saveRequest = async (petId) => {
+    try {
+      const token = localStorage.getItem("token");
+      const requestBody = {
+        homeType: normalizeHomeType(form.housing),
+        contactPhone: form.phone,
+        address: form.housing,
+        message: form.message,
+        reason: form.petDetails,
+        experience: normalizeExperience(form.experience),
+        hasOtherPets: String(form.hasPets).toLowerCase() === "yes",
+      };
+
+      console.log("Adoption request payload:", requestBody);
+
+      const response = await fetch(`${API_URL}/animals/${petId}/adopt`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(requestBody),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to submit request");
+      }
+
+      const normalizedRequest = {
+        ...data.data,
+        submittedAt: data.data.submittedAt || data.data.createdAt,
+        shopName: data.data.shopName || shopName,
+      };
+
+      setExistingReq(normalizedRequest);
+      return normalizedRequest;
+    } catch (err) {
+      console.error("Adoption request failed:", err);
+      return null;
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!pet?._id) return;
+    const result = await saveRequest(pet._id);
+    if (result) {
+      setSubmitted(true);
+    }
   };
 
   const handleCancel = () => {
-    cancelRequest(pet.id);
     setExistingReq(null);
     setShowCancelConfirm(false);
   };
@@ -140,48 +229,233 @@ const AdoptPage = () => {
   </div>
 )
 
-if (error) return (
-  <div className="adopt-page not-found">
-    <p>{error}</p>
-  </div>
-)
+  if (loading)
+    return (
+      <div className="adopt-page loading-state">
+        <p>Loading pet details…</p>
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className="adopt-page error-state">
+        <p>{error}</p>
+      </div>
+    );
+
+  if (!pet)
+    return (
+      <div className="adopt-page not-found">
+        <p>Pet not found.</p>
+      </div>
+    );
 
   if (submitted)
     return (
-      <div className="adopt-page success-page">
-        <div className="success-content">
-          <div className="success-icon">🐾</div>
-          <h2>Request Sent!</h2>
-          <p>
-            Your adoption request for <strong>{pet.name}</strong> has been
-            submitted to <strong>{pet.owner?.name}</strong>. They'll review your
-            application and get back to you soon.
+      <div style={{
+        marginTop:"-70px",
+        minHeight: '100vh',
+        backgroundColor: '#F5F2EC',
+        fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+        padding: '40px 20px',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: '110px'
+      }}>
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '56px 48px',
+          border: '1px solid #E0DDD6',
+          boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
+          textAlign: 'center',
+          maxWidth: '520px',
+          width: '100%',
+          position: 'relative',
+          overflow: 'hidden',
+          animation: 'fadeUp 0.6s ease'
+        }}>
+          {/* Top gradient line */}
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '4px',
+            background: 'linear-gradient(90deg, #3A5A40, #588157, #3A5A40)',
+            backgroundSize: '200% 100%',
+            animation: 'shimmer 2s infinite'
+          }} />
+          
+          {/* Icon */}
+          <div style={{
+            fontSize: '72px',
+            marginBottom: '24px',
+            display: 'block',
+            animation: 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+            filter: 'drop-shadow(0 4px 12px rgba(58,90,64,0.2))'
+          }}>
+            🐾
+          </div>
+          
+          {/* Title */}
+          <h2 style={{
+            margin: '0 0 16px',
+            fontSize: '2rem',
+            fontWeight: 800,
+            color: '#2d3a2e',
+            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+            animation: 'slideUp 0.5s ease 0.2s both'
+          }}>
+            Request Sent!
+          </h2>
+          
+          {/* Description */}
+          <p style={{
+            margin: '0 0 32px',
+            fontSize: '16px',
+            color: '#5a6a5c',
+            lineHeight: 1.7,
+            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+            animation: 'slideUp 0.5s ease 0.3s both'
+          }}>
+            Your adoption request for <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.name}</strong> has been submitted to <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.shop?.name || "the shop"}</strong>. They'll review your application and get back to you soon.
           </p>
-          <div className="success-buttons">
-            <button onClick={() => navigate("/pets")} className="btn-secondary">
+          
+          {/* Buttons */}
+          <div style={{
+            display: 'flex',
+            gap: '16px',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            animation: 'slideUp 0.5s ease 0.4s both'
+          }}>
+            <button 
+              onClick={() => navigate("/pets")}
+              style={{
+                padding: '14px 32px',
+                borderRadius: '14px',
+                border: '2px solid #E0DDD6',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#F5F2EC',
+                color: '#3A5A40',
+                textDecoration: 'none',
+                position: 'relative',
+                overflow: 'hidden',
+                transform: 'translateY(0)',
+                boxShadow: 'none'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.backgroundColor = '#E8E5DF';
+                e.target.style.borderColor = '#3A5A40';
+                e.target.style.transform = 'translateY(-3px)';
+                e.target.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.backgroundColor = '#F5F2EC';
+                e.target.style.borderColor = '#E0DDD6';
+                e.target.style.transform = 'translateY(0)';
+                e.target.style.boxShadow = 'none';
+              }}
+              onMouseDown={(e) => {
+                e.target.style.transform = 'translateY(-1px)';
+              }}
+              onMouseUp={(e) => {
+                e.target.style.transform = 'translateY(-3px)';
+              }}
+            >
               Browse More Pets
             </button>
-            <button
-              onClick={() => navigate(`/petshop/${pet.owner?._id}`)}
-              className="btn-primary"
+
+            
+            <button 
+              onClick={() => navigate(`/pets/${pet._id}`)}
+              style={{
+                padding: '14px 32px',
+                borderRadius: '14px',
+                border: 'none',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#3A5A40',
+                color: 'white',
+                textDecoration: 'none',
+                position: 'relative',
+                overflow: 'hidden',
+                transform: 'translateY(0)',
+                boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.backgroundColor = '#2d4431';
+                e.target.style.transform = 'translateY(-3px)';
+                e.target.style.boxShadow = '0 8px 24px rgba(58,90,64,0.4)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.backgroundColor = '#3A5A40';
+                e.target.style.transform = 'translateY(0)';
+                e.target.style.boxShadow = '0 4px 16px rgba(58,90,64,0.3)';
+              }}
+              onMouseDown={(e) => {
+                e.target.style.transform = 'translateY(-1px)';
+              }}
+              onMouseUp={(e) => {
+                e.target.style.transform = 'translateY(-3px)';
+              }}
             >
-              Visit {pet.owner?.name}
+              Visit Pet Page
+
             </button>
           </div>
         </div>
+        
+        {/* Inject keyframes */}
+        <style>{`
+          @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+          }
+          @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.3) translateY(-30px); }
+            50% { transform: scale(1.05) translateY(0); }
+            70% { transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+          }
+          @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
       </div>
     );
 
   return (
-    <div className="adopt-page">
+    <div className="adopt-page" style={{marginTop:"-70px"}}>
       <style>{`
+      
         .adopt-page {
           min-height: 100vh;
           background-color: #F5F2EC;
           font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
           padding: 40px clamp(16px, 4vw, 48px);
           box-sizing: border-box;
-          margin-top: -70px;
           padding-top: 110px;
         }
         
@@ -192,6 +466,11 @@ if (error) return (
           justify-content: center;
           margin-top: 0;
           padding-top: 40px;
+          min-height: calc(100vh - 110px);
+        }
+
+        .adopt-page.success-page {
+          flex-direction: column;
         }
         
         .adopt-container {
@@ -252,17 +531,68 @@ if (error) return (
           height: 100%;
           object-fit: cover;
         }
+
+        .pet-image-nav {
+          position: absolute;
+          top: 50%;
+          left: 0;
+          right: 0;
+          display: flex;
+          justify-content: space-between;
+          transform: translateY(-50%);
+          padding: 0 12px;
+          pointer-events: none;
+        }
+
+        .pet-image-nav button {
+          pointer-events: auto;
+          border: none;
+          background: rgba(255,255,255,0.9);
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+        }
+
+        .pet-image-nav button:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
+
+        .pet-image-counter {
+          position: absolute;
+          bottom: 12px;
+          right: 14px;
+          background: rgba(0,0,0,0.55);
+          color: white;
+          font-size: 12px;
+          padding: 6px 10px;
+          border-radius: 999px;
+        }
         
         .pet-image-overlay {
           position: absolute;
-          inset: 0;
-          background: linear-gradient(to top, rgba(20,35,20,0.7) 0%, transparent 55%);
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(135deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 100%);
+          pointer-events: none;
         }
-        
+
         .pet-image-content {
           position: absolute;
-          bottom: 14px;
-          left: 16px;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          padding: 24px 18px;
+          background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+          color: white;
+          z-index: 10;
         }
         
         .pet-name {
@@ -325,6 +655,76 @@ if (error) return (
           line-height: 1.7;
         }
         
+        .modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0,0,0,0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+        }
+
+        .modal-content {
+          background: white;
+          border-radius: 16px;
+          padding: 32px;
+          max-width: 420px;
+          box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+          margin: 0 0 12px;
+          font-size: 1.1rem;
+          font-weight: 700;
+          color: #2d3a2e;
+        }
+
+        .modal-text {
+          margin: 0 0 24px;
+          font-size: 14px;
+          color: #5a6a5c;
+          line-height: 1.6;
+        }
+
+        .modal-actions {
+          display: flex;
+          gap: 12px;
+        }
+
+        .btn-keep,
+        .btn-confirm-cancel {
+          flex: 1;
+          padding: 12px 16px;
+          border: none;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .btn-keep {
+          background: #E0DDD6;
+          color: #888;
+        }
+
+        .btn-keep:hover {
+          background: #d4d0c8;
+        }
+
+        .btn-confirm-cancel {
+          background: #e74c3c;
+          color: white;
+        }
+
+        .btn-confirm-cancel:hover {
+          background: #c0392b;
+        }
+        
         .traits-label {
           margin: 0 0 8px;
           font-size: 11px;
@@ -374,7 +774,17 @@ if (error) return (
         .form-section {
           animation: fadeUp 0.4s ease forwards;
           animation-delay: 0.1s;
-          opacity: 0;
+        }
+
+        @keyframes fadeUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
         
         /* Step Indicator */
@@ -492,13 +902,270 @@ if (error) return (
           font-size: 13px;
           color: #888;
         }
-        
+
         .form-group {
-          margin-bottom: 22px;
+          margin-bottom: 20px;
         }
-        
-        .form-group:last-child {
-          margin-bottom: 0;
+
+        .success-content {
+          background-color: white;
+          border-radius: 20px;
+          padding: 48px 40px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 2px 16px rgba(58,90,64,0.07);
+          text-align: center;
+          max-width: 520px;
+          animation: fadeUp 0.5s ease forwards;
+        }
+
+        .success-icon {
+          font-size: 64px;
+          margin-bottom: 24px;
+          display: block;
+          animation: slideDown 0.6s ease;
+        }
+
+        @keyframes slideDown {
+          from {
+            opacity: 0;
+            transform: translateY(-20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+               /* Success Page Styles */
+        .success-content {
+          background-color: white;
+          border-radius: 24px;
+          padding: 56px 48px;
+          border: 1px solid #E0DDD6;
+          box-shadow: 0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08);
+          text-align: center;
+          max-width: 520px;
+          width: 100%;
+          animation: fadeUp 0.6s ease forwards;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .success-content::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 4px;
+          background: linear-gradient(90deg, #3A5A40, #588157, #3A5A40);
+          background-size: 200% 100%;
+          animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
+        }
+
+        .success-icon {
+          font-size: 72px;
+          margin-bottom: 24px;
+          display: block;
+          animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+          filter: drop-shadow(0 4px 12px rgba(58,90,64,0.2));
+        }
+
+        @keyframes bounceIn {
+          0% {
+            opacity: 0;
+            transform: scale(0.3) translateY(-30px);
+          }
+          50% {
+            transform: scale(1.05) translateY(0);
+          }
+          70% {
+            transform: scale(0.9);
+          }
+          100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        .success-content h2 {
+          margin: 0 0 16px;
+          font-size: 2rem;
+          font-weight: 800;
+          color: #2d3a2e;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          animation: slideUp 0.5s ease 0.2s both;
+        }
+
+        .success-content p {
+          margin: 0 0 32px;
+          font-size: 16px;
+          color: #5a6a5c;
+          line-height: 1.7;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          animation: slideUp 0.5s ease 0.3s both;
+        }
+
+        .success-content strong {
+          color: #3A5A40;
+          font-weight: 700;
+        }
+
+        @keyframes slideUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .success-buttons {
+          display: flex;
+          gap: 16px;
+          justify-content: center;
+          flex-wrap: wrap;
+          animation: slideUp 0.5s ease 0.4s both;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+          padding: 14px 32px;
+          border-radius: 14px;
+          border: none;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          text-decoration: none;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .btn-primary {
+          background-color: #3A5A40;
+          color: white;
+          box-shadow: 0 4px 16px rgba(58,90,64,0.3);
+        }
+
+        .btn-primary:hover {
+          background-color: #2d4431;
+          transform: translateY(-3px);
+          box-shadow: 0 8px 24px rgba(58,90,64,0.4);
+        }
+
+        .btn-primary:active {
+          transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+          background-color: #F5F2EC;
+          color: #3A5A40;
+          border: 2px solid #E0DDD6;
+        }
+
+        .btn-secondary:hover {
+          background-color: #E8E5DF;
+          border-color: #3A5A40;
+          transform: translateY(-3px);
+          box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+
+        .btn-secondary:active {
+          transform: translateY(-1px);
+        }
+
+        /* Checkmark animation alternative */
+        .success-checkmark {
+          width: 80px;
+          height: 80px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #3A5A40, #588157);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 24px;
+          box-shadow: 0 8px 24px rgba(58,90,64,0.3);
+          animation: scaleIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .success-checkmark svg {
+          width: 40px;
+          height: 40px;
+          color: white;
+          stroke-width: 3;
+        }
+
+        @keyframes scaleIn {
+          0% { transform: scale(0); opacity: 0; }
+          50% { transform: scale(1.1); }
+          100% { transform: scale(1); opacity: 1; }
+        }
+
+        @media (max-width: 600px) {
+          .success-content {
+            padding: 40px 24px;
+            margin: 20px;
+          }
+          
+          .success-content h2 {
+            font-size: 1.6rem;
+          }
+          
+          .success-buttons {
+            flex-direction: column;
+            width: 100%;
+          }
+          
+          .btn-primary,
+          .btn-secondary {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+
+        .btn-primary {
+          background-color: #3A5A40;
+          color: white;
+        }
+
+        .btn-primary:hover {
+          background-color: #2d4431;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(58,90,64,0.2);
+        }
+
+        .btn-secondary {
+          background-color: #E0DDD6;
+          color: #3A5A40;
+          border: 1.5px solid #D4D0C8;
+        }
+
+        .btn-secondary:hover {
+          background-color: #D4D0C8;
+          border-color: #C8C4BC;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; }
+
+        .ap-page {
+          min-height: 100vh;
+          background: var(--ap-cream);
+          font-family: 'DM Sans', sans-serif;
+          padding: 88px 20px 60px;
         }
         
         .field-label {
@@ -716,370 +1383,409 @@ if (error) return (
           color: #3A5A40;
         }
         
-        .pending-info {
-          background-color: #FFF9F0;
-          border-radius: 12px;
-          padding: 14px 16px;
-          margin-bottom: 24px;
-          border: 1px solid rgba(212,131,10,0.15);
-        }
-        
-        .pending-info p {
-          margin: 0;
-          font-size: 12px;
-          color: #888;
-          line-height: 1.6;
-        }
-        
         .pending-actions {
           display: flex;
           gap: 12px;
           flex-wrap: wrap;
         }
-        
-        .btn-browse {
-          flex: 1;
-          min-width: 140px;
-          padding: 12px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: transparent;
-          color: #3A5A40;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-        }
-        
-        .btn-browse:hover {
-          border-color: #3A5A40;
-          background-color: rgba(58,90,64,0.05);
-        }
-        
+
+        .btn-browse,
         .btn-cancel {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
           padding: 12px 20px;
-          border-radius: 12px;
-          border: 1.5px solid rgba(192,57,43,0.3);
-          background-color: rgba(192,57,43,0.05);
-          color: #c0392b;
+          border-radius: 10px;
+          border: none;
           font-size: 13px;
           font-weight: 700;
           cursor: pointer;
           font-family: inherit;
           transition: all 0.2s;
-        }
-        
-        .btn-cancel:hover {
-          background-color: rgba(192,57,43,0.1);
-        }
-        
-        /* Modal */
-        .modal-overlay {
-          position: fixed;
-          inset: 0;
-          background-color: rgba(0,0,0,0.45);
-          z-index: 100;
           display: flex;
           align-items: center;
-          justify-content: center;
-          padding: 20px;
-          box-sizing: border-box;
+          gap: 6px;
         }
-        
-        .modal-content {
-          background-color: white;
-          border-radius: 20px;
-          padding: 28px;
-          max-width: 400px;
-          width: 100%;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-          box-sizing: border-box;
-        }
-        
-        .modal-title {
-          margin: 0 0 10px;
-          font-size: 16px;
-          font-weight: 800;
-          color: #c0392b;
-        }
-        
-        .modal-text {
-          margin: 0 0 22px;
-          font-size: 13px;
-          color: #888;
-          line-height: 1.6;
-        }
-        
-        .modal-text strong {
-          color: #2d3a2e;
-        }
-        
-        .modal-actions {
-          display: flex;
-          gap: 10px;
-        }
-        
-        .btn-keep {
-          flex: 1;
-          padding: 11px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: transparent;
-          color: #888;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-        }
-        
-        .btn-keep:hover {
-          border-color: #3A5A40;
-          color: #3A5A40;
-        }
-        
-        .btn-confirm-cancel {
-          flex: 1;
-          padding: 11px;
-          border-radius: 12px;
-          border: none;
-          background-color: #c0392b;
+
+        .btn-browse {
+          background: #3A5A40;
           color: white;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: background-color 0.2s;
+          flex: 1;
+          justify-content: center;
+        }
+
+        .btn-browse:hover {
+          background: #2d4431;
+        }
+
+        .btn-cancel {
+          background: transparent;
+          color: #e74c3c;
+          border: 1.5px solid #e74c3c;
+        }
+
+        .btn-cancel:hover {
+          background: rgba(231,76,60,0.08);
         }
         
-        .btn-confirm-cancel:hover {
-          background-color: #a93226;
+        .pending-info {
+          background-color: #FFF9F0;
+          border-radius: 12px;
+          padding: 14px 16px;
+          margin-bottom: 24px;
         }
-        
-        /* Success Page */
-        .success-content {
-          text-align: center;
-          max-width: 420px;
+
+        /* ── Gallery ── */
+        .ap-gallery-card {
+          background: white;
+          border-radius: var(--ap-radius);
+          border: 1.5px solid var(--ap-border);
+          overflow: hidden;
           padding: 20px;
         }
-        
-        .success-icon {
-          font-size: 60px;
-          margin-bottom: 16px;
+
+        .ap-gallery-empty {
+          background: var(--ap-cream-dark);
+          border-radius: var(--ap-radius);
+          height: 360px;
+          display: flex; align-items: center; justify-content: center;
+          color: var(--ap-muted); font-size: 15px;
         }
-        
-        .success-content h2 {
-          margin: 0 0 10px;
-          font-size: clamp(1.5rem, 4vw, 1.8rem);
-          font-weight: 800;
-          color: #2d3a2e;
-          font-family: 'Sail', serif;
-          font-style: italic;
+
+        .ap-gallery { width: 100%; }
+
+        .ap-main-img-wrap {
+          position: relative;
+          border-radius: var(--ap-radius-sm);
+          overflow: hidden;
+          background: var(--ap-cream-dark);
+          aspect-ratio: 4/3;
         }
-        
-        .success-content p {
-          margin: 0 0 24px;
-          color: #888;
-          font-size: 14px;
-          line-height: 1.7;
+
+        .ap-main-img {
+          width: 100%; height: 100%; object-fit: cover;
+          transition: transform .4s ease;
         }
-        
-        .success-content strong {
-          color: #3A5A40;
+        .ap-main-img-wrap:hover .ap-main-img { transform: scale(1.02); }
+
+        .ap-img-nav {
+          position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+          display: flex; align-items: center; gap: 10px;
+          background: rgba(0,0,0,.55);
+          backdrop-filter: blur(8px);
+          padding: 6px 14px; border-radius: 100px;
+          color: white; font-size: 13px; font-weight: 500;
         }
-        
-        .success-buttons {
-          display: flex;
-          gap: 12px;
-          justify-content: center;
-          flex-wrap: wrap;
+        .ap-nav-btn {
+          width: 26px; height: 26px; border-radius: 50%;
+          background: rgba(255,255,255,.2); border: none;
+          color: white; font-size: 18px; line-height: 1;
+          cursor: pointer; display: flex; align-items: center; justify-content: center;
+          transition: background .2s;
         }
-        
-        .btn-primary,
-        .btn-secondary {
-          padding: 12px 24px;
-          border-radius: 12px;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s;
-          border: none;
+        .ap-nav-btn:hover { background: rgba(255,255,255,.35); }
+        .ap-nav-count { min-width: 40px; text-align: center; }
+
+        .ap-thumbs {
+          display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 2px;
         }
-        
-        .btn-primary {
-          background-color: #3A5A40;
-          color: white;
+        .ap-thumb {
+          width: 64px; height: 64px; flex-shrink: 0;
+          border-radius: 8px; overflow: hidden;
+          border: 2px solid transparent;
+          background: none; cursor: pointer; padding: 0;
+          opacity: .65; transition: all .2s;
         }
-        
-        .btn-primary:hover {
-          background-color: #2d4431;
+        .ap-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .ap-thumb.active { border-color: var(--ap-green); opacity: 1; }
+        .ap-thumb:hover { opacity: .9; }
+
+        /* ── Pet identity (within gallery card) ── */
+        .ap-pet-identity {
+          margin-top: 20px;
+          padding-top: 20px;
+          border-top: 1.5px solid var(--ap-cream-dark);
+          display: flex; justify-content: space-between; align-items: flex-start;
         }
-        
-        .btn-secondary {
-          border: 1.5px solid #E0DDD6;
-          background-color: white;
-          color: #3A5A40;
+
+        .ap-pet-name {
+          font-family: 'DM Serif Display', serif;
+          font-size: 32px; font-weight: 400;
+          color: var(--ap-text); margin: 0 0 4px;
+          line-height: 1.1;
         }
-        
-        .btn-secondary:hover {
-          border-color: #3A5A40;
+        .ap-pet-breed { color: var(--ap-muted); font-size: 15px; margin: 0; }
+
+        .ap-pet-status {
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 6px 14px; border-radius: 100px;
+          font-size: 12px; font-weight: 600; letter-spacing: .03em;
+          white-space: nowrap; margin-top: 4px;
         }
-        
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(16px); }
+
+        .ap-action-row {
+          display: flex; gap: 8px; align-items: center;
+        }
+        .ap-icon-btn {
+          width: 44px; height: 44px; border-radius: 12px;
+          border: 1.5px solid var(--ap-border); background: white;
+          cursor: pointer; display: flex; align-items: center; justify-content: center;
+          color: var(--ap-text); transition: all .2s;
+        }
+        .ap-icon-btn:hover { border-color: var(--ap-green); background: var(--ap-green-light); }
+        .ap-icon-btn.heart-active { background: #ffeaea; border-color: #e74c3c; color: #e74c3c; }
+
+        /* ── Form Card ── */
+        .ap-form-card {
+          background: white;
+          border-radius: var(--ap-radius);
+          border: 1.5px solid var(--ap-border);
+          overflow: hidden;
+          display: flex; flex-direction: column;
+        }
+
+        .ap-action-error {
+          margin: 16px 20px 0;
+          padding: 12px 14px;
+          background: #fff0f0; border: 1px solid #f7bcbc;
+          border-radius: var(--ap-radius-sm);
+          color: #c0392b; font-size: 13px;
+          display: flex; align-items: center; gap: 8px;
+        }
+
+        /* ── State banners ── */
+        .ap-banner {
+          flex: 1; display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          text-align: center; padding: 48px 32px;
+        }
+        .ap-banner-icon { font-size: 48px; margin-bottom: 16px; }
+        .ap-banner h3 { font-family: 'DM Serif Display', serif; font-size: 24px; font-weight: 400; margin: 0 0 8px; color: var(--ap-text); }
+        .ap-banner p { color: var(--ap-muted); margin: 0; line-height: 1.6; }
+
+        /* ── Adoption Form ── */
+        .ap-form-wrap {
+          flex: 1; display: flex; flex-direction: column; height: 100%;
+        }
+
+        .ap-form-wrap.ap-login-gate {
+          align-items: center; justify-content: center;
+          text-align: center; padding: 48px 32px;
+        }
+        .ap-login-gate .ap-lock-icon { font-size: 44px; margin-bottom: 16px; }
+        .ap-login-gate h2 { font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400; margin: 0 0 8px; }
+        .ap-login-gate p { color: var(--ap-muted); margin: 0; }
+
+        .ap-form-top {
+          padding: 24px 24px 0;
+        }
+        .ap-form-title {
+          font-family: 'DM Serif Display', serif;
+          font-size: 26px; font-weight: 400;
+          color: var(--ap-text); margin: 0 0 16px;
+        }
+
+        .ap-steps-nav {
+          display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px;
+        }
+        .ap-step-chip {
+          display: flex; align-items: center; gap: 6px;
+          padding: 5px 12px; border-radius: 100px;
+          font-size: 12px; font-weight: 500;
+          border: 1.5px solid var(--ap-border);
+          color: var(--ap-muted);
+          transition: all .2s;
+        }
+        .ap-step-chip.active {
+          background: var(--ap-green); border-color: var(--ap-green); color: white;
+        }
+        .ap-step-chip.done {
+          background: var(--ap-green-light); border-color: var(--ap-green); color: var(--ap-green);
+        }
+        .ap-step-chip-label { font-size: 12px; }
+
+        .ap-form { flex: 1; display: flex; flex-direction: column; }
+        .ap-form-body { flex: 1; padding: 0 24px 16px; }
+
+        .ap-step { animation: apFadeUp .25s ease; }
+        @keyframes apFadeUp {
+          from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        
-        /* Tablet Breakpoint */
-        @media (max-width: 968px) {
-          .adopt-grid {
-            grid-template-columns: 280px 1fr;
-            gap: 20px;
-          }
-          
-          .pet-image-container {
-            height: 180px;
-          }
-          
-          .form-card {
-            padding: 24px;
-          }
-          
-          .step-indicator {
-            padding: 16px;
-          }
-          
-          .step-title {
-            font-size: 9px;
-          }
+
+        .ap-step-hint { color: var(--ap-muted); font-size: 14px; margin: 0 0 20px; }
+
+        .ap-field { margin-bottom: 18px; }
+        .ap-label {
+          display: block; font-size: 13px; font-weight: 600;
+          color: var(--ap-text); margin-bottom: 7px;
         }
-        
-        /* Mobile Breakpoint */
-        @media (max-width: 768px) {
-          .adopt-page {
-            margin-top: 0;
-            padding-top: 80px;
-          }
-          
-          .adopt-grid {
-            grid-template-columns: 1fr;
-          }
-          
-          .pet-sidebar {
-            position: relative;
-            top: 0;
-            order: -1;
-          }
-          
-          .pet-card {
-            max-width: 100%;
-          }
-          
-          .pet-image-container {
-            height: 200px;
-          }
-          
-          .form-row {
-            grid-template-columns: 1fr;
-          }
-          
-          .options-row {
-            gap: 8px;
-          }
-          
-          .option-btn {
-            padding: 10px 14px;
-            font-size: 12px;
-            flex: 1;
-            min-width: calc(50% - 4px);
-          }
-          
-          .step-circle {
-            width: 32px;
-            height: 32px;
-          }
-          
-          .step-title {
-            display: none;
-          }
-          
-          .form-nav {
-            flex-direction: column-reverse;
-            gap: 12px;
-          }
-          
-          .btn-back,
-          .btn-continue,
-          .btn-submit {
-            width: 100%;
-            justify-content: center;
-            margin-left: 0;
-          }
-          
-          .pending-actions {
-            flex-direction: column;
-          }
-          
-          .btn-browse,
-          .btn-cancel {
-            width: 100%;
-          }
-          
-          .modal-actions {
-            flex-direction: column;
-          }
-          
-          .success-buttons {
-            flex-direction: column;
-          }
-          
-          .btn-primary,
-          .btn-secondary {
-            width: 100%;
-          }
+        .ap-req { color: var(--ap-green); }
+        .ap-optional { color: var(--ap-muted); font-weight: 400; }
+
+        .ap-input {
+          width: 100%; padding: 11px 14px;
+          border: 1.5px solid var(--ap-border); border-radius: var(--ap-radius-sm);
+          font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--ap-text);
+          background: white; transition: border-color .2s, box-shadow .2s;
+          outline: none;
         }
-        
-        /* Small Mobile */
-        @media (max-width: 380px) {
-          .form-card {
-            padding: 20px 16px;
-          }
-          
-          .pending-card {
-            padding: 24px 16px;
-          }
-          
-          .option-btn {
-            min-width: 100%;
-          }
+        .ap-input:focus { border-color: var(--ap-green); box-shadow: 0 0 0 3px rgba(58,90,64,.1); }
+        .ap-input.err { border-color: #e74c3c; }
+        .ap-textarea { resize: vertical; min-height: 80px; }
+        .ap-err-msg { display: block; color: #e74c3c; font-size: 12px; margin-top: 5px; }
+        .ap-char { display: block; text-align: right; font-size: 12px; color: var(--ap-muted); margin-top: 5px; }
+
+        .ap-option-grid {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
         }
-        
-        /* Touch devices */
-        @media (hover: none) and (pointer: coarse) {
-          .option-btn:hover {
-            border-color: #E0DDD6;
-            color: #888;
-          }
-          
-          .option-btn.selected:hover {
-            border-color: #3A5A40;
-            color: #3A5A40;
-          }
+        .ap-opt-btn {
+          display: flex; flex-direction: column; align-items: center; gap: 6px;
+          padding: 16px 12px; border-radius: var(--ap-radius-sm);
+          border: 1.5px solid var(--ap-border); background: white;
+          cursor: pointer; font-family: 'DM Sans', sans-serif;
+          transition: all .2s;
         }
-        
-        /* Reduced motion */
-        @media (prefers-reduced-motion: reduce) {
-          .pet-card,
-          .form-section {
-            animation: none;
-            opacity: 1;
-          }
+        .ap-opt-btn:hover { border-color: var(--ap-green); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(58,90,64,.08); }
+        .ap-opt-btn.selected { border-color: var(--ap-green); background: var(--ap-green-light); box-shadow: 0 4px 12px rgba(58,90,64,.1); }
+        .ap-opt-icon { font-size: 24px; }
+        .ap-opt-label { font-size: 13px; font-weight: 600; color: var(--ap-text); }
+
+        .ap-toggle {
+          display: flex; align-items: center; gap: 12px;
+          padding: 14px 16px; margin-bottom: 14px;
+          border: 1.5px solid var(--ap-border); border-radius: var(--ap-radius-sm);
+          background: white; cursor: pointer; font-size: 14px; font-weight: 500;
+          color: var(--ap-text); transition: all .2s; user-select: none;
+        }
+        .ap-toggle:hover { border-color: var(--ap-green); }
+        .ap-toggle.on { border-color: var(--ap-green); background: var(--ap-green-light); }
+        .ap-toggle-knob {
+          width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+          border: 1.5px solid var(--ap-border); background: white;
+          display: flex; align-items: center; justify-content: center;
+          color: var(--ap-green); transition: all .2s;
+        }
+        .ap-toggle.on .ap-toggle-knob { background: var(--ap-green); border-color: var(--ap-green); color: white; }
+
+        .ap-slide-in { animation: apSlideDown .25s ease; }
+        @keyframes apSlideDown {
+          from { opacity: 0; max-height: 0; overflow: hidden; }
+          to { opacity: 1; max-height: 200px; }
+        }
+
+        .ap-radio-list { display: flex; flex-direction: column; gap: 10px; }
+        .ap-radio-card {
+          display: flex; align-items: center; gap: 14px;
+          padding: 16px; border: 1.5px solid var(--ap-border); border-radius: var(--ap-radius-sm);
+          background: white; cursor: pointer; transition: all .2s; user-select: none;
+        }
+        .ap-radio-card:hover { border-color: var(--ap-green); }
+        .ap-radio-card.selected { border-color: var(--ap-green); background: var(--ap-green-light); }
+        .ap-radio-card strong { display: block; font-size: 14px; font-weight: 600; color: var(--ap-text); }
+        .ap-radio-card span { font-size: 13px; color: var(--ap-muted); }
+        .ap-radio-dot {
+          width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+          border: 1.5px solid var(--ap-border); background: white;
+          display: flex; align-items: center; justify-content: center;
+          transition: border-color .2s;
+        }
+        .ap-radio-card.selected .ap-radio-dot { border-color: var(--ap-green); }
+        .ap-radio-dot-inner { width: 10px; height: 10px; border-radius: 50%; background: var(--ap-green); }
+
+        /* ── Form footer ── */
+        .ap-form-foot {
+          padding: 16px 24px 24px;
+          border-top: 1.5px solid var(--ap-cream-dark);
+        }
+        .ap-progress {
+          height: 3px; background: var(--ap-cream-dark); border-radius: 2px; margin-bottom: 16px; overflow: hidden;
+        }
+        .ap-progress-fill {
+          height: 100%; background: var(--ap-green); transition: width .35s ease; border-radius: 2px;
+        }
+        .ap-form-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+        /* ── Buttons ── */
+        .ap-btn-primary, .ap-btn-ghost {
+          padding: 11px 22px; border-radius: var(--ap-radius-sm);
+          font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+          cursor: pointer; transition: all .2s; border: none;
+          display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+        }
+        .ap-btn-primary {
+          background: var(--ap-green); color: white;
+        }
+        .ap-btn-primary:hover:not(:disabled) { background: #2d4431; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(58,90,64,.25); }
+        .ap-btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+        .ap-btn-submit { background: var(--ap-green-mid) !important; }
+        .ap-btn-ghost {
+          background: var(--ap-cream); color: var(--ap-muted);
+          border: 1.5px solid var(--ap-border);
+        }
+        .ap-btn-ghost:hover:not(:disabled) { background: var(--ap-cream-dark); color: var(--ap-text); }
+
+        /* ── Bottom detail section ── */
+        .ap-detail {
+          background: white;
+          border-radius: var(--ap-radius);
+          border: 1.5px solid var(--ap-border);
+          padding: 36px 36px;
+        }
+
+        .ap-info-row {
+          display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 36px;
+        }
+        .ap-info-tile {
+          background: var(--ap-cream); border-radius: var(--ap-radius-sm);
+          padding: 18px 16px;
+          display: flex; align-items: center; gap: 12px;
+          border: 1.5px solid var(--ap-cream-dark); transition: all .2s;
+        }
+        .ap-info-tile:hover { border-color: var(--ap-green); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.05); }
+        .ap-info-tile-icon {
+          width: 38px; height: 38px; border-radius: 10px; background: white;
+          border: 1.5px solid var(--ap-border);
+          display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+          color: var(--ap-green);
+        }
+        .ap-info-tile-lbl { font-size: 11px; font-weight: 600; color: var(--ap-muted); text-transform: uppercase; letter-spacing: .04em; }
+        .ap-info-tile-val { font-size: 16px; font-weight: 600; color: var(--ap-text); margin-top: 2px; }
+
+        .ap-section-title {
+          font-family: 'DM Serif Display', serif;
+          font-size: 20px; font-weight: 400;
+          color: var(--ap-text); margin: 0 0 14px;
+        }
+        .ap-description {
+          font-size: 15px; line-height: 1.8; color: #555;
+          max-width: 820px; margin: 0 0 32px;
+        }
+
+        .ap-traits {
+          display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .ap-trait {
+          padding: 7px 16px; border-radius: 100px;
+          font-size: 13px; font-weight: 500;
+          background: var(--ap-green-light); color: var(--ap-green);
+          border: 1.5px solid rgba(58,90,64,.2);
+          transition: all .2s;
+        }
+        .ap-trait:hover { background: var(--ap-green); color: white; transform: translateY(-1px); }
+
+        /* ── Spin ── */
+        .ap-spin { animation: apSpin 1s linear infinite; }
+        @keyframes apSpin { to { transform: rotate(360deg); } }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+          .ap-top-grid { grid-template-columns: 1fr; }
+          .ap-info-row { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+          .ap-page { padding: 72px 12px 40px; }
+          .ap-detail { padding: 24px 20px; }
+          .ap-info-row { grid-template-columns: 1fr; }
+          .ap-pet-name { font-size: 26px; }
+          .ap-option-grid { grid-template-columns: 1fr; }
         }
       `}</style>
 
@@ -1093,7 +1799,65 @@ if (error) return (
           <div className="pet-sidebar">
             <div className="pet-card">
               <div className="pet-image-container">
-                <img src={pet.image} alt={pet.name} className="pet-image" />
+                <img
+                  src={
+                    getImageUrl(
+                      [
+                        ...(Array.isArray(pet.images) ? pet.images : []),
+                        pet.image,
+                      ]
+                        .flat()
+                        .filter(Boolean)[petImageIndex],
+                    ) || "/default-avatar.jpg"
+                  }
+                  alt={pet.name}
+                  className="pet-image"
+                />
+                {(pet.images?.length || 0) + (pet.image ? 1 : 0) > 1 && (
+                  <div className="pet-image-nav">
+                    <button
+                      type="button"
+                      disabled={petImageIndex === 0}
+                      onClick={() =>
+                        setPetImageIndex((i) => Math.max(i - 1, 0))
+                      }
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        petImageIndex >=
+                        (pet.images?.length || 0) + (pet.image ? 1 : 0) - 1
+                      }
+                      onClick={() =>
+                        setPetImageIndex((i) =>
+                          Math.min(
+                            i + 1,
+                            (pet.images?.length || 0) + (pet.image ? 1 : 0) - 1,
+                          ),
+                        )
+                      }
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                )}
+                {(pet.images?.length || 0) + (pet.image ? 1 : 0) > 1 && (
+                  <div className="pet-image-counter">
+                    {petImageIndex + 1} /{" "}
+                    {
+                      [
+                        ...new Set(
+                          [
+                            ...(Array.isArray(pet.images) ? pet.images : []),
+                            pet.image,
+                          ].filter(Boolean),
+                        ),
+                      ].length
+                    }
+                  </div>
+                )}
                 <div className="pet-image-overlay" />
                 <div className="pet-image-content">
                   <h2 className="pet-name">{pet.name}</h2>
@@ -1116,15 +1880,19 @@ if (error) return (
                 <p className="pet-bio">{pet.bio}</p>
                 <p className="traits-label">Traits</p>
                 <div className="traits-container">
-                  {pet.traits.map((t) => (
-                    <span key={t} className="trait-tag">
-                      {t}
-                    </span>
-                  ))}
+                  {pet.traits?.length > 0 ? (
+                    pet.traits.map((t) => (
+                      <span key={t} className="trait-tag">
+                        {t}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="trait-tag muted">No traits available</span>
+                  )}
                 </div>
                 <div className="shop-info">
                   <p className="shop-label">Listed by</p>
-                  <p className="shop-name">{pet.owner?.name}</p>
+                  <p className="shop-name">{shopName}</p>
                 </div>
               </div>
             </div>
@@ -1176,10 +1944,15 @@ if (error) return (
                       <h3 className="pending-title">Request Pending Review</h3>
                       <p className="pending-date">
                         Submitted{" "}
-                        {new Date(existingReq.submittedAt).toLocaleDateString(
-                          "en-GB",
-                          { day: "numeric", month: "short", year: "numeric" },
-                        )}
+                        {new Date(
+                          existingReq.submittedAt ||
+                            existingReq.createdAt ||
+                            existingReq.updatedAt,
+                        ).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
                       </p>
                     </div>
                   </div>
@@ -1187,8 +1960,10 @@ if (error) return (
                   <p className="pending-text">
                     You've already submitted an adoption request for{" "}
                     <strong>{pet.name}</strong>. The shop{" "}
-                    <strong className="shop">{existingReq.shopName}</strong> is
-                    reviewing your application — you'll hear back soon.
+                    <strong className="shop">
+                      {existingReq.shopName || shopName}
+                    </strong>{" "}
+                    is reviewing your application — you'll hear back soon.
                   </p>
 
                   <div className="pending-info">
@@ -1257,13 +2032,13 @@ if (error) return (
                       <div className="form-group">
                         <label className="field-label">Type of housing</label>
                         <div className="options-row">
-                          {["House", "Apartment", "Villa", "Other"].map((h) => (
+                          {HOUSING_OPTIONS.map((option) => (
                             <button
-                              key={h}
-                              className={`option-btn ${form.housing === h ? "selected" : ""}`}
-                              onClick={() => set("housing", h)}
+                              key={option.value}
+                              className={`option-btn ${form.housing === option.value ? "selected" : ""}`}
+                              onClick={() => set("housing", option.value)}
                             >
-                              {h}
+                              {option.label}
                             </button>
                           ))}
                         </div>
@@ -1353,7 +2128,7 @@ if (error) return (
                             onChange={(e) =>
                               set(
                                 "phone",
-                                e.target.value.replace(/\\D/g, "").slice(0, 10),
+                                e.target.value.replace(/[^0-9]/g, "").slice(0, 10),
                               )
                             }
                             placeholder="0xxxxxxxxx"
@@ -1374,17 +2149,15 @@ if (error) return (
                           Experience with pets
                         </label>
                         <div className="options-row">
-                          {["None", "Some experience", "Very experienced"].map(
-                            (h) => (
-                              <button
-                                key={h}
-                                className={`option-btn ${form.experience === h ? "selected" : ""}`}
-                                onClick={() => set("experience", h)}
-                              >
-                                {h}
-                              </button>
-                            ),
-                          )}
+                          {EXPERIENCE_OPTIONS.map((option) => (
+                            <button
+                              key={option.value}
+                              className={`option-btn ${form.experience === option.value ? "selected" : ""}`}
+                              onClick={() => set("experience", option.value)}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -1394,8 +2167,7 @@ if (error) return (
                     <div>
                       <h3 className="form-title">Your Message</h3>
                       <p className="form-subtitle">
-                        Tell {pet.owner?.name} why {pet.name} would be a great
-                        fit.
+                        Tell {shopName} why {pet.name} would be a great fit.
                       </p>
 
                       <div className="form-group">

@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { getImageUrl } from "../utils/getImageUrl";
 
 const Post = ({
-  _id,
-  id,
   tag,
   name,
   price,
@@ -13,7 +11,6 @@ const Post = ({
   image,
 }) => {
   const navigate = useNavigate();
-  const productId = _id || id;
   const hasDiscount = discount > 0;
   const finalPrice = hasDiscount
     ? (price * (1 - discount / 100)).toFixed(2)
@@ -28,6 +25,8 @@ const Post = ({
     e.stopPropagation(); // Prevent navigation to product page
     // Add your addToCart logic here
   };
+
+  const imageUrl = getImageUrl(image) || "/placeholder.jpg";
 
   return (
     // Changed from <a> to <div> - parent already has <Link> wrapper
@@ -44,7 +43,7 @@ const Post = ({
         }}
       >
         <img
-          src={getImageUrl(image) || "/placeholder.jpg"}
+          src={imageUrl}
           alt={name}
           style={{
             width: "100%",

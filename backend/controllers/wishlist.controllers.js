@@ -6,7 +6,7 @@ const Animal = require("../models/Animal.model");
 const getWishlist = async (req, res) => {
   try {
     const user = await User.findById(req.user.id)
-      .populate("wishlist.product", "name price image description category")
+      .populate("wishlist.product", "name price images image description category")
       .populate("wishlist.animal", "name image species breed ageWeeks location gender adoptionStatus");
 
     if (!user) {

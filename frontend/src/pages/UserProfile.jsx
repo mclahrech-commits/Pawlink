@@ -82,7 +82,7 @@ const PetCard = ({ pet, wishlisted, onWishlist }) => {
     >
       <div style={{ position: 'relative', height: '220px', overflow: 'hidden' }}>
         <img 
-          src={getImageUrl(pet.image)} 
+          src={getImageUrl(pet) || '/default-avatar.jpg'} 
           alt={pet.name} 
           style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
         />
@@ -176,9 +176,9 @@ const PetCard = ({ pet, wishlisted, onWishlist }) => {
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '14px' }}>
-          {traits.slice(0, 3).map(t => (
+          {traits.slice(0, 3).map((t, idx) => (
             <span 
-              key={t} 
+              key={`${t}-${idx}`} 
               style={{ 
                 padding: '4px 10px', 
                 borderRadius: '100px', 
@@ -374,7 +374,27 @@ const UserProfile = () => {
 
   const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
   const isAdmin = savedUser?.role === 'admin' || contextUser?.role === 'admin'
-  const wishlistSet = new Set((wishlist || []).map(item => item.product?._id || item._id || item.id))
+
+  const getWishlistItem = (item) => item.product || item.animal || item
+  const getWishlistId = (item) => item.product?._id || item.animal?._id || item._id || item.id
+  const getWishlistLink = (item) => item.type === 'animal' ? `/adopt/${getWishlistId(item)}` : `/product/${getWishlistId(item)}`
+  const wishlistSet = new Set((wishlist || []).map(item => item.product?._id || item.animal?._id || item._id || item.id))
+
+  const refreshWishlist = async () => {
+    const token = localStorage.getItem('token')
+    if (!token) return
+    try {
+      const res = await fetch(`http://localhost:3000/api/wishlist`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        if (data.success) setWishlist(data.data)
+      }
+    } catch (err) {
+      console.error('Failed to refresh wishlist:', err)
+    }
+  }
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -509,16 +529,16 @@ const UserProfile = () => {
         }
 
         if (res.ok) {
-          setWishlist(prev => prev.filter(item => (item.product?._id || item._id) !== petId))
+          await refreshWishlist()
         }
       } else {
-        const res = await fetch(`http://localhost:3000/api/wishlist`, {
+        const res = await fetch(`http://localhost:3000/api/wishlist/animal`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}` 
           },
-          body: JSON.stringify({ productId: petId, type: 'pet' })
+          body: JSON.stringify({ animalId: petId })
         })
         
         if (res.status === 401) {
@@ -529,8 +549,7 @@ const UserProfile = () => {
         }
 
         if (res.ok) {
-          const data = await res.json()
-          setWishlist(prev => [...prev, data.data])
+          await refreshWishlist()
         }
       }
     } catch (err) {
@@ -560,9 +579,14 @@ const UserProfile = () => {
     }
 
     if (res.ok) {
-      setWishlist(prev => prev.filter(item => item._id !== itemId))
-      const current = contextUser?.productWishlist || []
-      updateUser({ productWishlist: current.filter(id => id !== itemId) })
+      setWishlist(prev => prev.filter(item => {
+        const id = getWishlistId(item)
+        return id !== itemId
+      }))
+      if (type === 'product') {
+        const current = contextUser?.productWishlist || []
+        updateUser({ productWishlist: current.filter(id => id !== itemId) })
+      }
     }
   } catch (err) {
     console.error('Failed to remove from wishlist:', err)
@@ -1229,7 +1253,7 @@ const UserProfile = () => {
                         }}
                       >
                         <img 
-                          src={getImageUrl(pet.image)} 
+                          src={getImageUrl(pet) || '/default-avatar.jpg'} 
                           alt={pet.name} 
                           style={{ 
                             width: '44px', 
@@ -1419,8 +1443,8 @@ const UserProfile = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {visibleOrders.map(order => (
                     <div 
-                      key={order._id} 
-                      onClick={() => navigate(`/orders/${order._id}`)} 
+                      key={order._id || order.id} 
+                      onClick={() => navigate(`/orders/${order._id || order.id}`)} 
                       style={{ 
                         display: 'flex', 
                         alignItems: 'center', 
@@ -1435,7 +1459,7 @@ const UserProfile = () => {
                       onMouseLeave={e => e.currentTarget.style.backgroundColor = '#EAE7E0'}
                     >
                       <img 
-                        src={getImageUrl(order.products[0]?.product?.image) || '/dogfood.jpg'}
+                        src={getImageUrl(order.products[0]?.product) || '/dogfood.jpg'}
                         alt='order' 
                         style={{ 
                           width: '40px', 
@@ -1535,12 +1559,12 @@ const UserProfile = () => {
                             transition: 'transform 0.2s',
                             cursor: 'pointer'
                           }}
-                          onClick={() => navigate(`/product/${item.product?._id || item._id}`)}
+                          onClick={() => navigate(getWishlistLink(item))}
                         >
                           <button 
                             onClick={(e) => { 
                               e.stopPropagation(); 
-                              removeFromWishlist(item._id || item.product?._id, item.type)
+                              removeFromWishlist(getWishlistId(item), item.type)
                             }} 
                             style={{ 
                               position: 'absolute', 
@@ -1564,8 +1588,8 @@ const UserProfile = () => {
                             <X size={12} color='white' />
                           </button>
                           <img 
-                            src={getImageUrl(item.product?.image || item.image)} 
-                            alt={item.product?.name || item.name} 
+                            src={getImageUrl(getWishlistItem(item)) || '/placeholder.jpg'} 
+                            alt={getWishlistItem(item).name || 'Wishlist item'} 
                             style={{ 
                               width: '100%', 
                               height: '100px', 
@@ -1583,7 +1607,7 @@ const UserProfile = () => {
                               overflow: 'hidden',
                               textOverflow: 'ellipsis'
                             }}>
-                              {item.product?.name || item.name}
+                              {getWishlistItem(item).name}
                             </p>
                             <p style={{ 
                               margin: 0, 
@@ -1591,7 +1615,9 @@ const UserProfile = () => {
                               color: '#588157', 
                               fontWeight: 'bold' 
                             }}>
-                              {(item.product?.price || item.price || 0).toLocaleString()} DA
+                              {item.type === 'animal'
+                                ? 'Adopt'
+                                : `${(getWishlistItem(item).price || 0).toLocaleString()} DA`}
                             </p>
                           </div>
                         </div>
