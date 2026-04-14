@@ -165,7 +165,12 @@ const Navbar = () => {
   };
 
   const isLoggedIn = !!user;
-
+  const getUserAvatar = () => {
+  if (user?.image?.trim()) return getImageUrl(user.image);
+  if (user?.role === "veterinarian") return "/vet-default.jpg";
+  if (user?.role === "petshop") return "/petshop-default.jpg";
+  return "/default-avatar.jpg";
+};
   return (
     <>
       <style>{`
@@ -399,16 +404,16 @@ const Navbar = () => {
         >
           {/* Logo */}
           <img
-            src="/logo.jpg"
-            alt="logo"
-            style={{
-              height: "40px",
-              width: "40px",
-              margin: "5px",
-              borderRadius: "50px",
-              flexShrink: 0,
-            }}
-          />
+  src="/logo.jpg"
+  alt="logo"
+  style={{
+    height: "40px",
+    width: "40px",
+    margin: "5px",
+    borderRadius: "50px",
+    flexShrink: 0,
+  }}
+/>
 
           {/* Desktop nav links */}
           <div
@@ -627,7 +632,7 @@ const Navbar = () => {
                   className="nav-links-desktop"
                 >
                   <img
-                    src={getImageUrl(user.image) || "/default-avatar.jpg"}
+                    src={user?.image?.trim() ? getImageUrl(user.image) : user?.role === "veterinarian" ? "/vet-default.jpg" : user?.role === "petshop" ? "/petshop-default.jpg" : "/default-avatar.jpg"}
                     alt={getDisplayName(user)}
                     onClick={() => setShowAvatarMenu((p) => !p)}
                     onMouseEnter={(e) =>

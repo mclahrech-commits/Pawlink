@@ -26,7 +26,57 @@ const getMyOrders = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+const getShopOrders = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    const orders = await Order.find()
+      .populate({
+        path: "products.product",
+        select: "name price images owner",
+      })
+      .populate("user", "name email")
+      .sort({ createdAt: -1 });
 
+    const shopOrders = orders.filter(order => {
+      return order.products.some(item => {
+        const product = item.product;
+        return product && product.owner && product.owner.toString() === userId;
+      });
+    });
+
+    const formattedOrders = shopOrders.map(order => {
+      const shopProducts = order.products.filter(item => 
+        item.product && item.product.owner && 
+        item.product.owner.toString() === userId
+      );
+
+      return {
+        _id: order._id,
+        user: order.user,
+        status: order.status,
+        shippingAddress: order.shippingAddress,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+        products: shopProducts.map(item => ({
+          product: {
+            _id: item.product._id,
+            name: item.product.name,
+            price: item.product.price,
+            image: item.product.images?.[0] || "",
+          },
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        })),
+      };
+    });
+
+    res.status(200).json({ success: true, data: formattedOrders });
+  } catch (err) {
+    console.error("getShopOrders error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
 // GET single order
 const getOrderById = async (req, res) => {
   try {
@@ -40,9 +90,10 @@ const getOrderById = async (req, res) => {
 
     // Only owner or admin can view
     if (
-      order.user._id.toString() !== req.user.id &&
-      req.user.role !== "admin"
-    ) {
+  order.user._id.toString() !== req.user.id &&
+  req.user.role !== "admin" &&
+  req.user.role !== "petshop"
+) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
@@ -190,12 +241,110 @@ const updateOrderStatus = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+// ACCEPT order (for pet shop owners)
+const acceptOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
 
+    const order = await Order.findById(id)
+      .populate({
+        path: "products.product",
+        select: "owner",
+      });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    // Verify this shop owns at least one product in the order
+    const hasShopProduct = order.products.some(item => 
+      item.product && item.product.owner && 
+      item.product.owner.toString() === userId
+    );
+
+    if (!hasShopProduct) {
+      return res.status(403).json({ success: false, message: "Not authorized to accept this order" });
+    }
+
+    // Update status to shipped (or keep pending if you prefer)
+    order.status = "shipped";
+    await order.save();
+
+    res.status(200).json({ 
+      success: true, 
+      message: "Order accepted and marked as shipped",
+      data: order 
+    });
+  } catch (err) {
+    console.error("acceptOrder error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// DECLINE order (for pet shop owners)
+const declineOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    const { reason } = req.body; // Optional decline reason
+
+    const order = await Order.findById(id)
+      .populate({
+        path: "products.product",
+        select: "owner name",
+      });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    // Verify this shop owns at least one product in the order
+    const hasShopProduct = order.products.some(item => 
+      item.product && item.product.owner && 
+      item.product.owner.toString() === userId
+    );
+
+    if (!hasShopProduct) {
+      return res.status(403).json({ success: false, message: "Not authorized to decline this order" });
+    }
+
+    // Restore stock for this shop's products only
+    for (const item of order.products) {
+      if (item.product && item.product.owner && 
+          item.product.owner.toString() === userId) {
+        const product = await Product.findById(item.product._id);
+        if (product) {
+          product.quantity += item.quantity;
+          await product.save();
+        }
+      }
+    }
+
+    // Mark as cancelled
+    order.status = "cancelled";
+    order.cancellationReason = reason || "Declined by shop owner";
+    order.cancelledBy = userId;
+    await order.save();
+
+    res.status(200).json({ 
+      success: true, 
+      message: "Order declined and stock restored",
+      data: order 
+    });
+  } catch (err) {
+    console.error("declineOrder error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
 module.exports = {
   getAllOrders,
   getMyOrders,
+    getShopOrders,
   getOrderById,
   createOrder,
   cancelOrder,
   updateOrderStatus,
+  acceptOrder,   
+  declineOrder,  
 };
