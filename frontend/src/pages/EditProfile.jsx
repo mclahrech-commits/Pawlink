@@ -230,7 +230,12 @@ const EditProfile = () => {
   }
 
   const avatarSrc = getImageUrl(photo);
-
+  const getUserAvatar = () => {
+  if (photo?.trim()) return getImageUrl(photo);
+  if (user?.role === "veterinarian") return "/vet-default.jpg";
+  if (user?.role === "petshop") return "/petshop-default.jpg";
+  return "/default-avatar.jpg";
+};
   return (
     <div className="edit-profile-page">
       <style>{`
@@ -813,9 +818,9 @@ const EditProfile = () => {
 
             <div className="user-badge">
               <img
-                src={avatarSrc || "/default-avatar.jpg"}
-                alt=""
-              />
+              src={getUserAvatar()}
+              alt=""
+             />
               <div className="user-info">
                 <p className="user-name">{user.name}</p>
                 <p className="user-role">{roleLabel[user.role] || user.role}</p>
@@ -854,11 +859,7 @@ const EditProfile = () => {
           <div className="avatar-section">
             <div className="avatar-upload" onClick={() => photoRef.current.click()}>
               <div className="avatar-preview">
-                {avatarSrc ? (
-                  <img src={avatarSrc} alt="profile" />
-                ) : (
-                  <User size={36} className="avatar-placeholder" />
-                )}
+                <img src={getUserAvatar()} alt="profile" />
               </div>
               <div className="camera-icon">
                 <Camera size={12} color="white" />

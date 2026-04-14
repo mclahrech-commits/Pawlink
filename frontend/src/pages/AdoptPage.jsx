@@ -111,6 +111,7 @@ const AdoptPage = () => {
         const data = await response.json();
 
         if (data.success) {
+          console.log(data.data)
           setPet(data.data);
         } else {
           setError(data.message || "Pet not found");
@@ -222,6 +223,11 @@ const AdoptPage = () => {
     setExistingReq(null);
     setShowCancelConfirm(false);
   };
+  if (loading) return (
+  <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
+  </div>
+)
 
   if (loading)
     return (
@@ -369,6 +375,7 @@ const AdoptPage = () => {
             >
               Browse More Pets
             </button>
+
             
             <button 
               onClick={() => navigate(`/pets/${pet._id}`)}
@@ -410,6 +417,7 @@ const AdoptPage = () => {
               }}
             >
               Visit Pet Page
+
             </button>
           </div>
         </div>
