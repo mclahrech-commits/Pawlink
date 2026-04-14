@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useUser } from '../components/UserContext'
 import { getImageUrl } from '../utils/getImageUrl'
-import { responsiveGlobalStyles, containerStyle } from '../Styles/ResponsiveStyles'
+import { responsiveGlobalStyles } from '../Styles/ResponsiveStyles'
 
 const yearJoined = (dateString) => {
   if (!dateString) return 'N/A'

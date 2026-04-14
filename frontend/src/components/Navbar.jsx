@@ -67,7 +67,7 @@ const notifIcon = (type) => {
 };
 
 // fixed it to match the db
-const profileRoute = (role, user) => {
+const profileRoute = (role) => {
   if (role === "veterinarian") return "/vet/profile";
   if (role === "petshop") return "/petshop/profile";
   if (role === "admin") return "/admin";
