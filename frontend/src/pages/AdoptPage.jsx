@@ -128,37 +128,34 @@ const AdoptPage = () => {
   }, [id]);
 
   // Check for existing adoption request
-  useEffect(() => {
-    const fetchExistingRequest = async () => {
-      if (!user) return;
-      try {
-        const response = await fetch(`${API_URL}/animals/my-requests`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        const data = await response.json();
-        if (data.success) {
-          const pending = data.data.find(
-            (req) => req.pet._id === id && req.status === "pending",
-          );
-          if (pending) {
-            setExistingReq({
-              ...pending,
-              submittedAt: pending.submittedAt || pending.createdAt,
-              shopName: pending.shopName || shopName,
-            });
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching requests:", err);
-      }
-    };
+  // Check for existing adoption request
+useEffect(() => {
+  const fetchExistingRequest = async () => {
+    if (!user || !id) return;
+    try {
+      const response = await fetch(`${API_URL}/animals/my-requests`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      });
+      const data = await response.json();
 
-    if (user && id) {
-      fetchExistingRequest();
+      if (data.success) {
+        const pending = data.data.find((req) => {
+          const petId = req.pet?._id || req.pet;
+          return petId === id && req.status === "pending";
+        });
+        if (pending) {
+          setExistingReq({
+            ...pending,
+            submittedAt: pending.submittedAt || pending.createdAt,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching requests:", err);
     }
-  }, [user, id, shopName]);
+  };
+  fetchExistingRequest();
+}, [user, id]);
 
   const canNext = () => {
     if (step === 1) return !!form.housing && !!form.hasGarden;
@@ -219,10 +216,35 @@ const AdoptPage = () => {
     }
   };
 
-  const handleCancel = () => {
+   const handleCancel = async () => {
+  if (!existingReq?._id) return;
+
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`${API_URL}/animals/requests/${existingReq._id}/status`, {
+      method: "PATCH",
+      headers: { 
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ status: "cancelled" })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to cancel");
+    }
+
     setExistingReq(null);
     setShowCancelConfirm(false);
-  };
+
+  } catch (err) {
+    console.error("Cancel request failed:", err);
+    alert(err.message || "Failed to cancel request. Please try again.");
+  }
+};
   if (loading) return (
   <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
     <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
@@ -326,102 +348,57 @@ const AdoptPage = () => {
           
           {/* Buttons */}
           <div style={{
-            display: 'flex',
-            gap: '16px',
-            justifyContent: 'center',
-            flexWrap: 'wrap',
-            animation: 'slideUp 0.5s ease 0.4s both'
-          }}>
-            <button 
-              onClick={() => navigate("/pets")}
-              style={{
-                padding: '14px 32px',
-                borderRadius: '14px',
-                border: '2px solid #E0DDD6',
-                fontSize: '14px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                backgroundColor: '#F5F2EC',
-                color: '#3A5A40',
-                textDecoration: 'none',
-                position: 'relative',
-                overflow: 'hidden',
-                transform: 'translateY(0)',
-                boxShadow: 'none'
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.backgroundColor = '#E8E5DF';
-                e.target.style.borderColor = '#3A5A40';
-                e.target.style.transform = 'translateY(-3px)';
-                e.target.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.backgroundColor = '#F5F2EC';
-                e.target.style.borderColor = '#E0DDD6';
-                e.target.style.transform = 'translateY(0)';
-                e.target.style.boxShadow = 'none';
-              }}
-              onMouseDown={(e) => {
-                e.target.style.transform = 'translateY(-1px)';
-              }}
-              onMouseUp={(e) => {
-                e.target.style.transform = 'translateY(-3px)';
-              }}
-            >
-              Browse More Pets
-            </button>
-
-            
-            <button 
-              onClick={() => navigate(`/pets/${pet._id}`)}
-              style={{
-                padding: '14px 32px',
-                borderRadius: '14px',
-                border: 'none',
-                fontSize: '14px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                backgroundColor: '#3A5A40',
-                color: 'white',
-                textDecoration: 'none',
-                position: 'relative',
-                overflow: 'hidden',
-                transform: 'translateY(0)',
-                boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.backgroundColor = '#2d4431';
-                e.target.style.transform = 'translateY(-3px)';
-                e.target.style.boxShadow = '0 8px 24px rgba(58,90,64,0.4)';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.backgroundColor = '#3A5A40';
-                e.target.style.transform = 'translateY(0)';
-                e.target.style.boxShadow = '0 4px 16px rgba(58,90,64,0.3)';
-              }}
-              onMouseDown={(e) => {
-                e.target.style.transform = 'translateY(-1px)';
-              }}
-              onMouseUp={(e) => {
-                e.target.style.transform = 'translateY(-3px)';
-              }}
-            >
-              Visit Pet Page
-
-            </button>
-          </div>
+  display: 'flex',
+  gap: '16px',
+  justifyContent: 'center',
+  flexWrap: 'wrap',
+  animation: 'slideUp 0.5s ease 0.4s both'
+}}>
+  <button 
+    onClick={() => navigate("/pets")}
+    style={{
+      padding: '14px 32px',
+      borderRadius: '14px',
+      border: '2px solid #E0DDD6',
+      fontSize: '14px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '8px',
+      backgroundColor: '#F5F2EC',
+      color: '#3A5A40',
+      textDecoration: 'none',
+      position: 'relative',
+      overflow: 'hidden',
+      transform: 'translateY(0)',
+      boxShadow: 'none'
+    }}
+    onMouseEnter={(e) => {
+      e.target.style.backgroundColor = '#E8E5DF';
+      e.target.style.borderColor = '#3A5A40';
+      e.target.style.transform = 'translateY(-3px)';
+      e.target.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+    }}
+    onMouseLeave={(e) => {
+      e.target.style.backgroundColor = '#F5F2EC';
+      e.target.style.borderColor = '#E0DDD6';
+      e.target.style.transform = 'translateY(0)';
+      e.target.style.boxShadow = 'none';
+    }}
+    onMouseDown={(e) => {
+      e.target.style.transform = 'translateY(-1px)';
+    }}
+    onMouseUp={(e) => {
+      e.target.style.transform = 'translateY(-3px)';
+    }}
+  >
+    Browse More Pets
+  </button>
+</div>
         </div>
-        
         {/* Inject keyframes */}
         <style>{`
           @keyframes fadeUp {

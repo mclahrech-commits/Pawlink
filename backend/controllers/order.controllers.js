@@ -82,7 +82,8 @@ const getOrderById = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
       .populate("user", "name email")
-      .populate("products.product", "name price images image");
+      .populate("products.product", "name price images image")
+      .populate("cancelledBy", "name shopName role");
     if (!order)
       return res
         .status(404)
