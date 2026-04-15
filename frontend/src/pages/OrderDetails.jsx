@@ -25,6 +25,9 @@ const OrderDetails = () => {
         }
 
         setOrder(data.data);
+        console.log("FULL ORDER DATA:", data.data);
+console.log("STATUS FIELD:", data.data?.status);
+console.log("ORDER STATUS FIELD:", data.data?.orderStatus);
       } catch (err) {
         setError(err.message || "Unable to load order details.");
       } finally {
@@ -131,30 +134,41 @@ const OrderDetails = () => {
                 color: "#3A5A40",
               }}
             >
-              {order.status || "pending"}
+              {order.status ? order.status.charAt(0).toUpperCase() + order.status.slice(1) : "Pending"}
             </p>
           </div>
-          <div
+                    <div
             style={{
               flex: "1 1 240px",
-              background: "#F5F2EC",
+              background: order.status === "cancelled" ? "#FFF0F0" : "#F5F2EC",
               borderRadius: "20px",
               padding: "20px",
+              border: order.status === "cancelled" ? "1px solid #ffcdd2" : "none",
             }}
           >
-            <h2 style={{ margin: 0, fontSize: "1rem", color: "#3A5A40" }}>
-              Total
+            <h2 style={{ margin: 0, fontSize: "1rem", color: order.status === "cancelled" ? "#c0392b" : "#3A5A40" }}>
+              {order.status === "cancelled" ? "❌ Cancelled" : "Status"}
             </h2>
             <p
               style={{
                 margin: "10px 0 0",
                 fontSize: "13px",
                 fontWeight: 700,
-                color: "#3A5A40",
+                color: order.status === "cancelled" ? "#c0392b" : "#3A5A40",
               }}
             >
-              {(order.totalPrice || 0).toLocaleString()} DA
+              {order.status ? order.status.charAt(0).toUpperCase() + order.status.slice(1) : "Pending"}
             </p>
+            {order.status === "cancelled" && order.cancellationReason && (
+              <p style={{ margin: "10px 0 0", fontSize: "12px", color: "#c0392b", fontStyle: "italic" }}>
+                Reason: {order.cancellationReason}
+              </p>
+            )}
+            {order.status === "cancelled" && order.cancelledBy && (
+              <p style={{ margin: "10px 0 0", fontSize: "11px", color: "#888" }}>
+                By: <span style={{ fontWeight: 600, color: "#666" }}>{order.cancelledBy.shopName || order.cancelledBy.name || "Pet Shop"}</span>
+              </p>
+            )}
           </div>
           <div
             style={{

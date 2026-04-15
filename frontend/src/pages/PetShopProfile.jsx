@@ -226,7 +226,7 @@ const PetShopProfile = () => {
               monthlyVisits: 0,
             });
           }
-        } else {
+                } else {
           // ========== OWN PROFILE ==========
           if (!token) {
             navigate("/login");
@@ -234,43 +234,87 @@ const PetShopProfile = () => {
           }
 
           try {
-            const res = await fetch("http://localhost:3000/api/auth/me", {
+            // Step 1: Get current user ID from /me endpoint
+            const meRes = await fetch("http://localhost:3000/api/auth/me", {
               headers: { Authorization: `Bearer ${token}` },
             });
 
-            let userData = {};
-            if (res.ok) {
-              const data = await res.json();
-              if (data.success && data.user) {
-                userData = data.user;
-                setShop({
-                  name: userData.shopName || userData.name || "My Pet Shop",
-                  bio: userData.bio || "Providing premium care for furry friends.",
-                  profilePhoto: userData.image || null,
-                  totalAdoptions: 0,
-                  monthlyVisits: userData.monthlyVisits || 0,
-                  rating: null,
-                  telegram: userData.telegram || "",
-                  role: userData.role,
-                });
-                localStorage.setItem("user", JSON.stringify(userData));
+            let userId = null;
+            let basicUserData = {};
+            
+            if (meRes.ok) {
+              const meData = await meRes.json();
+              if (meData.success && meData.user) {
+                basicUserData = meData.user;
+                userId = basicUserData._id || basicUserData.id;
+                localStorage.setItem("user", JSON.stringify(basicUserData));
               }
-            } else {
-              const stored = JSON.parse(localStorage.getItem("user") || "{}");
-              userData = stored;
-              setShop({
-                name: stored.shopName || stored.name || "My Pet Shop",
-                bio: stored.bio || "Providing premium care for furry friends.",
-                profilePhoto: stored.image || null,
-                totalAdoptions: 0,
-                monthlyVisits: stored.monthlyVisits || 0,
-                rating: null,
-              });
             }
 
-            const userId = userData?._id || userData?.id;
+            // Step 2: If we have userId, fetch PUBLIC profile data (has real stats!)
             if (userId) {
-              // Fetch reviews
+              try {
+                const publicRes = await fetch(`http://localhost:3000/api/petshops/${userId}`, {
+                  headers: { Authorization: `Bearer ${token}` },
+                });
+                
+                if (publicRes.ok) {
+                  const publicData = await publicRes.json();
+                  if (publicData.success && publicData.data) {
+                    const stats = publicData.data;
+                    // Use public data (has real stats) but fallback to basic data
+                    setShop({
+                      name: stats.shopName || stats.name || basicUserData.shopName || basicUserData.name || "My Pet Shop",
+                      bio: stats.bio || basicUserData.bio || "Providing premium care for furry friends.",
+                      profilePhoto: stats.image || stats.profilePhoto || basicUserData.image || null,
+                      totalAdoptions: stats.totalAdoptions || 0,        // ← NOW FROM API!
+                      monthlyVisits: stats.monthlyVisits || 0,          // ← NOW FROM API!
+                      rating: stats.rating || null,                     // ← NOW FROM API!
+                      telegram: stats.telegram || basicUserData.telegram || "",
+                      role: stats.role || basicUserData.role,
+                    });
+                  } else {
+                    // Fallback if public endpoint returns no data
+                    setShop({
+                      name: basicUserData.shopName || basicUserData.name || "My Pet Shop",
+                      bio: basicUserData.bio || "Providing premium care for furry friends.",
+                      profilePhoto: basicUserData.image || null,
+                      totalAdoptions: 0,
+                      monthlyVisits: basicUserData.monthlyVisits || 0,
+                      rating: null,
+                      telegram: basicUserData.telegram || "",
+                      role: basicUserData.role,
+                    });
+                  }
+                } else {
+                  // Fallback if public endpoint fails (404, 500, etc)
+                  setShop({
+                    name: basicUserData.shopName || basicUserData.name || "My Pet Shop",
+                    bio: basicUserData.bio || "Providing premium care for furry friends.",
+                    profilePhoto: basicUserData.image || null,
+                    totalAdoptions: 0,
+                    monthlyVisits: basicUserData.monthlyVisits || 0,
+                    rating: null,
+                    telegram: basicUserData.telegram || "",
+                    role: basicUserData.role,
+                  });
+                }
+              } catch (publicErr) {
+                console.error("Error fetching public profile:", publicErr);
+                // Fallback to basic data on error
+                setShop({
+                  name: basicUserData.shopName || basicUserData.name || "My Pet Shop",
+                  bio: basicUserData.bio || "Providing premium care for furry friends.",
+                  profilePhoto: basicUserData.image || null,
+                  totalAdoptions: 0,
+                  monthlyVisits: basicUserData.monthlyVisits || 0,
+                  rating: null,
+                  telegram: basicUserData.telegram || "",
+                  role: basicUserData.role,
+                });
+              }
+
+              // Step 3: Fetch reviews (keep existing code)
               const reviewsRes = await fetch(`http://localhost:3000/api/petshops/${userId}/reviews`);
               const reviewsData = await reviewsRes.json();
 
