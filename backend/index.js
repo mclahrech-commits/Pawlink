@@ -22,7 +22,6 @@ const userRoutes = require("./routes/user.routes");
 const animalRoutes = require("./routes/animal.routes");
 const petShopRoutes = require("./routes/petShop.routes");
 const veterinarianRoutes = require("./routes/veterinarian.routes");
-const adoptionRequestRoutes = require("./routes/adoptionRequest.routes");
 const adminRoutes = require("./routes/admin.routes");
 const postRoutes = require("./routes/post.routes");
 const productRoutes = require("./routes/product.routes");
@@ -43,7 +42,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
+const adoptionRequestRoutes = require('./routes/adoptionRequest.routes');
+app.use('/api/adoption-requests', adoptionRequestRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/animals", animalRoutes);
 app.use("/api/users", userRoutes);
@@ -56,6 +56,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/analytics", require("./routes/analytics.routes"));
 // Multer specific error handler
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

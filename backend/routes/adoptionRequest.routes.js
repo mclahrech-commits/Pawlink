@@ -21,6 +21,7 @@ router.get(
   role("admin", "petshop"),
   adoptionRequestController.getAdoptionRequestById,
 );
+router.delete('/:id', auth, adoptionRequestController.deleteAdoptionRequest);
 router.post("/", auth, adoptionRequestController.createAdoptionRequest);
 router.put(
   "/:id/approve",

@@ -71,6 +71,7 @@ const getMyAdoptionRequests = async (req, res) => {
   try {
     const requests = await AdoptionRequest.find({ requester: req.user.id })
       .populate("animal", "name species image adoptionStatus")
+      .populate("requester", "_id name email") // ADD THIS LINE
       .sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: requests });
   } catch (error) {
@@ -127,7 +128,33 @@ const createAdoptionRequest = async (req, res) => {
 };
 
 // APPROVE ADOPTION REQUEST
+// DELETE ADOPTION REQUEST (User cancels their own request)
+const deleteAdoptionRequest = async (req, res) => {
+  try {
+    // Convert string user ID to ObjectId for proper comparison
+    const userObjectId = new mongoose.Types.ObjectId(req.user.id);
+    
+    const adoptionRequest = await AdoptionRequest.findOneAndDelete({
+      _id: req.params.id,
+      requester: userObjectId  // Now both are ObjectIds
+    });
+    
+    if (!adoptionRequest) {
+      return res.status(404).json({
+        success: false,
+        message: "Adoption request not found or you don't have permission"
+      });
+    }
 
+    res.status(200).json({
+      success: true,
+      message: "Adoption request deleted successfully"
+    });
+  } catch (error) {
+    console.error("Delete error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};  
 const approveAdoptionRequest = async (req, res) => {
   try {
     const adoptionRequest = await AdoptionRequest.findById(req.params.id);
@@ -195,4 +222,5 @@ module.exports = {
   createAdoptionRequest,
   approveAdoptionRequest,
   rejectAdoptionRequest,
+  deleteAdoptionRequest,
 };

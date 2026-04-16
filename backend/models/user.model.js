@@ -34,6 +34,18 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+      monthlyVisits: {
+      type: Number,
+      default: 0,
+    },
+    
+    visitHistory: [
+      {
+        month: { type: String, required: true }, // Format: "2026-04"
+        count: { type: Number, default: 0 },
+        lastUpdated: { type: Date, default: Date.now },
+      },
+    ],
     bio: {
       type: String,
       default: "",

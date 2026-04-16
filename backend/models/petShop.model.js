@@ -14,9 +14,11 @@ const petShopSchema = new mongoose.Schema({
   },
   licenseNumber: {
     type: String,
-    default: "",
+    default: null,
     unique: true,
     trim: true,
+    sparse: true,  // Add this
+    default: null,
   },
   verified: {
     type: Boolean,

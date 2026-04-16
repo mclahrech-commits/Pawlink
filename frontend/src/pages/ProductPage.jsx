@@ -309,40 +309,47 @@ if (!cartData.success) {
   }
 
   if (submitted) return (
-    <div className="product-page-success">
-      <div className="product-page-success-content">
-        <div className="product-page-success-icon">🎉</div>
-        <h2>Order Placed!</h2>
-        <p>Your order of <strong>{qty}x {product.name}</strong> has been sent to <strong>{product?.owner?.shopName || 'Pet Shop'}</strong>.</p>
-        <div className="product-page-success-details">
-          {[['Delivery', form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`],
-            ['Payment', form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'],
-            ['Total', fmt(total)]].map(([label, value]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <span>{value}</span>
-            </div>
-          ))}
+  <div style={{minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif', padding: '40px 20px'}}>
+    <div style={{textAlign: 'center', maxWidth: '440px', width: '100%'}}>
+      <div style={{fontSize: '60px', marginBottom: '16px'}}>🎉</div>
+      <h2 style={{margin: '0 0 10px', fontSize: 'clamp(1.4rem, 4vw, 1.8rem)', fontWeight: 800, color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic'}}>Order Placed!</h2>
+      <p style={{margin: '0 0 8px', fontSize: '14px', color: '#5a6a5c', lineHeight: 1.7}}>Your order of <strong style={{color: '#3A5A40'}}>{qty}x {product.name}</strong> has been sent to <strong style={{color: '#3A5A40'}}>{product?.owner?.shopName || 'Pet Shop'}</strong>.</p>
+      
+      <div style={{backgroundColor: 'white', borderRadius: '16px', padding: '16px', margin: '20px 0', border: '1px solid #E0DDD6', textAlign: 'left'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F5F2EC', fontSize: '13px'}}>
+          <span style={{color: '#888', fontWeight: 600}}>Delivery</span>
+          <span style={{color: '#2d3a2e', fontWeight: 700}}>{form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`}</span>
         </div>
-        <div className="product-page-success-actions">
-          <button onClick={() => navigate('/shop')}>Continue Shopping</button>
-          <button onClick={() => navigate('/profile')} className="primary">My Orders</button>
+        <div style={{display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F5F2EC', fontSize: '13px'}}>
+          <span style={{color: '#888', fontWeight: 600}}>Payment</span>
+          <span style={{color: '#2d3a2e', fontWeight: 700}}>{form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'}</span>
+        </div>
+        <div style={{display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '13px'}}>
+          <span style={{color: '#888', fontWeight: 600}}>Total</span>
+          <span style={{color: '#2d3a2e', fontWeight: 700}}>{fmt(total)}</span>
         </div>
       </div>
+
+      <div style={{display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap'}}>
+        <button onClick={() => navigate('/shop')} style={{padding: '12px 24px', borderRadius: '12px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', color: '#3A5A40', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Manrope, sans-serif'}}>Continue Shopping</button>
+        <button onClick={() => navigate('/profile')} style={{padding: '12px 24px', borderRadius: '12px', border: '1.5px solid #3A5A40', backgroundColor: '#3A5A40', color: 'white', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Manrope, sans-serif'}}>My Orders</button>
+      </div>
     </div>
-  )
+  </div>
+)
 
   return (
     <div className="product-page">
       <style>{`
         .product-page {
-          min-height: 100vh;
-          background-color: #F5F2EC;
-          font-family: 'Manrope', sans-serif;
-          padding: 40px clamp(16px, 4vw, 48px);
-          box-sizing: border-box;
-          margin-top: -70px;
-        }
+  min-height: 100vh;
+  background-color: #F5F2EC;
+  font-family: 'Manrope', sans-serif;
+  padding: 40px clamp(16px, 4vw, 48px);
+  padding-top: 110px;  // ADD THIS LINE
+  box-sizing: border-box;
+  margin-top: -70px;
+}
 
         .product-page-loading {
           min-height: 100vh;
@@ -501,7 +508,7 @@ if (!cartData.success) {
           font-weight: 600;
           cursor: pointer;
           margin-bottom: 28px;
-          font-family: 'Manrope', sans-serif';
+          font-family: 'Manrope', sans-serif;    /* ← RIGHT */
           padding: 0;
           transition: color 0.2s;
         }
@@ -1373,13 +1380,13 @@ if (!cartData.success) {
             gap: 6px;
           }
 
-          .product-success-actions {
-            flex-direction: column;
-          }
+          .product-page-success-actions {
+  flex-direction: column;
+}
 
-          .product-success-actions button {
-            width: 100%;
-          }
+.product-page-success-actions button {
+  width: 100%;
+}
 
           .card-modal-row {
             grid-template-columns: 1fr;
