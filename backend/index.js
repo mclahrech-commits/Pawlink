@@ -28,6 +28,7 @@ const productRoutes = require("./routes/product.routes");
 const orderRoutes = require("./routes/order.routes");
 const cartRoutes = require("./routes/cart.routes");
 const wishlistRoutes = require("./routes/wishlist.routes");
+const notificationRoutes = require("./routes/notification.routes");
 const app = express();
 
 connectDB();
@@ -50,6 +51,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/petshops", petShopRoutes);
 app.use("/api/veterinarians", veterinarianRoutes);
 app.use("/api/adoption-requests", adoptionRequestRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/products", productRoutes);
