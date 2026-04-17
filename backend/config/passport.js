@@ -2,6 +2,7 @@ const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const FacebookStrategy = require("passport-facebook").Strategy;
 const User = require("../models/user.model");
+const { createNotification } = require("../utils/notifications");
 
 // Google Strategy
 if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
@@ -33,6 +34,12 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
             }
             const existingUser = await User.findOne({ email });
             if (existingUser) {
+              await createNotification(
+                existingUser._id,
+                "login",
+                "New Login",
+                `A new login to your account was detected.`,
+              );
               existingUser.googleId = profile.id;
               existingUser.verified = true;
               existingUser.image =
@@ -87,6 +94,12 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
             if (email) {
               const existingUser = await User.findOne({ email });
               if (existingUser) {
+                await createNotification(
+                existingUser._id,
+                "login",
+                "New Login",
+                `A new login to your account was detected.`,
+                );
                 existingUser.facebookId = profile.id;
                 existingUser.verified = true;
                 existingUser.image =

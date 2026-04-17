@@ -1,5 +1,6 @@
 const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
+const { createNotification } = require("../utils/notifications");
 
 // Format age helper
 const formatAge = (weeks) => {
@@ -182,6 +183,12 @@ const createAdoptionRequest = async (req, res) => {
       hasOtherPets: hasOtherPets || false,
       status: "pending",
     });
+    await createNotification(
+      req.user.id,
+      "adoption request",
+      "Adoption Request created",
+      `Your adoption request for ${pet.name} has been created successfully.`,
+    );
 
     res.status(201).json({
       success: true,
@@ -305,6 +312,12 @@ const updateRequestStatus = async (req, res) => {
   await Animal.findByIdAndUpdate(request.pet._id, {
     adoptionStatus: "Available",
   });
+  await createNotification(
+    request.user,
+    "adoption request",
+    `Your adoption request for ${request.pet.name} has been ${status}`,
+    `Your adoption request for ${request.pet.name} has been ${status}. `,
+  );
 }
 
     res.status(200).json({
@@ -465,6 +478,12 @@ const createAnimal = async (req, res) => {
       owner: req.user.id,
       status: "Available",
     });
+    await createNotification(
+      req.user.id,
+      "animal",
+      "Animal Added",
+      `Your animal "${animal.name}" has been added successfully.`,
+    );
 
     res.status(201).json({
       success: true,
@@ -499,6 +518,12 @@ const updateAnimal = async (req, res) => {
       req.body,
       { new: true, runValidators: true },
     );
+    await createNotification(
+      req.user.id,
+      "animal",
+      "Animal Updated",
+      `Your animal "${updatedAnimal.name}" has been updated successfully.`,
+    );
 
     res.status(200).json({
       success: true,
@@ -529,6 +554,12 @@ const deleteAnimal = async (req, res) => {
     }
 
     await animal.deleteOne();
+      await createNotification(
+        req.user.id,
+        "animal",
+        "Animal Deleted",
+        `Your animal "${animal.name}" has been deleted successfully.`,
+      );
 
     res.status(200).json({
       success: true,

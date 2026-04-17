@@ -1,6 +1,7 @@
 const Order = require("../models/order.model");
 const Product = require("../models/product.model");
 const User = require("../models/user.model");
+const { createNotification } = require("../utils/notifications");
 
 // GET all orders — admin only
 const getAllOrders = async (req, res) => {
@@ -161,6 +162,12 @@ const createOrder = async (req, res) => {
       products: orderProducts,
       shippingAddress,
     });
+    await createNotification(
+        product.owner,
+        "order ",
+        "Product Ordered",
+        `Your product "${product.name}" was ordered. Quantity: ${item.quantity}.`,
+    );
 
     // Clear cart after order placed
     user.shoppingCart = [];
@@ -209,6 +216,12 @@ const cancelOrder = async (req, res) => {
 
     order.status = "cancelled";
     await order.save();
+    await createNotification(
+        product.owner,
+        "order ",
+        "order Cancelled",
+        `Your product "${product.name}" was cancelled. Quantity: ${item.quantity}.`,
+      );
     res
       .status(200)
       .json({ success: true, message: "Order cancelled", data: order });
@@ -233,6 +246,12 @@ const updateOrderStatus = async (req, res) => {
       { status },
       { new: true },
     );
+    await createNotification(
+        order.user,
+        "order",
+        "Order Status Updated",
+        `Your order status has been updated to "${status}".`
+      );
     if (!order)
       return res
         .status(404)
@@ -271,6 +290,12 @@ const acceptOrder = async (req, res) => {
     // Update status to shipped (or keep pending if you prefer)
     order.status = "shipped";
     await order.save();
+    await createNotification(
+        order.user,
+        "order", 
+        "Order Accepted",
+        `Your order ${order._id} has been accepted and marked as shipped.`
+      );
 
     res.status(200).json({ 
       success: true, 
@@ -327,6 +352,12 @@ const declineOrder = async (req, res) => {
     order.cancellationReason = reason || "Declined by shop owner";
     order.cancelledBy = userId;
     await order.save();
+    await createNotification(
+        order.user,
+        "order",
+        "Order Declined",
+        `Your order ${order._id} has been declined.}.`
+      );
 
     res.status(200).json({ 
       success: true, 
@@ -341,7 +372,7 @@ const declineOrder = async (req, res) => {
 module.exports = {
   getAllOrders,
   getMyOrders,
-    getShopOrders,
+  getShopOrders,
   getOrderById,
   createOrder,
   cancelOrder,
