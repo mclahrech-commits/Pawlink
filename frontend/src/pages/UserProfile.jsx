@@ -1730,9 +1730,13 @@ const UserProfile = () => {
                       gap: "10px",
                     }}
                   >
-                    {visibleAppointments.map((appt) => (
+                    {visibleAppointments.map((appt, index) => (
                       <div
-                        key={appt.id}
+                        key={
+                          appt._id ||
+                          appt.id ||
+                          `${appt.date || "no-date"}-${appt.type || "no-type"}-${index}`
+                        }
                         style={{
                           display: "flex",
                           alignItems: "center",

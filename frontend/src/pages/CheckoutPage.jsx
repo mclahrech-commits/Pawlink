@@ -204,9 +204,40 @@ const CheckoutPage = () => {
     else placeOrder()
   }
 
-  const placeOrder = () => {
-    clearCart()
-    setSubmitted(true)
+  const placeOrder = async () => {
+    try {
+      const token = localStorage.getItem("token")
+      if (!token) {
+        navigate('/login')
+        return
+      }
+
+      const shippingAddress =
+        form.delivery === 'home'
+          ? `${form.address}, ${form.wilaya}`
+          : `Desk pickup - ${form.wilaya}`
+
+      const res = await fetch("http://localhost:3000/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ shippingAddress }),
+      })
+
+      const data = await res.json()
+      if (!data.success) {
+        alert(data.message || "Could not place order")
+        return
+      }
+
+      await clearCart()
+      setSubmitted(true)
+    } catch (err) {
+      console.error("Failed to place checkout order:", err)
+      alert("Something went wrong while placing your order")
+    }
   }
 
   if (cart.length === 0 && !submitted) return (
