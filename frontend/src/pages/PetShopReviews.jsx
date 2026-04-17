@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Star } from "lucide-react";
 import "@fontsource/manrope";
 import "@fontsource/sail";
+import { getImageUrl } from "../utils/getImageUrl";
 
 const DEFAULT_AVATAR = "/petshop-default.jpg";
 
@@ -163,7 +164,7 @@ const PetShopReviews = () => {
               }}
             >
               <img
-                src={petShop.image || petShop.profilePhoto || DEFAULT_AVATAR}
+                src={getImageUrl(petShop.image || petShop.profilePhoto) || DEFAULT_AVATAR}
                 alt={petShop.shopName || petShop.name}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
@@ -303,7 +304,7 @@ const PetShopReviews = () => {
                     }}
                   >
                     <img
-                      src={r.reviewer?.image || r.photo || DEFAULT_AVATAR}
+                      src={getImageUrl(r.reviewer?.image || r.reviewer?.profilePhoto || r.photo) || DEFAULT_AVATAR}
                       alt={r.reviewer?.name || r.name}
                       style={{
                         width: "42px",

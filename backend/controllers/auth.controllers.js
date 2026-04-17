@@ -189,14 +189,16 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         verified: user.verified,
+        image: user.image,
+        profilePhoto: user.image,
         verificationStatus: user.verificationStatus ?? null,
       },
     });
     await createNotification(
-    user._id,
-    "login",
-    "New Login",
-    `A new login to your account was detected.`,
+      user._id,
+      "login",
+      "New Login",
+      `A new login to your account was detected.`,
     );
   } catch (error) {
     console.error("Login error:", error);
@@ -449,6 +451,7 @@ exports.getMe = async (req, res) => {
       email: user.email,
       role: user.role,
       image: user.image,
+      profilePhoto: user.image,
       verified: user.verified,
       verificationStatus: user.verificationStatus ?? null,
     };

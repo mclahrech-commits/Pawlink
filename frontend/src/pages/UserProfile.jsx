@@ -1146,10 +1146,7 @@ const UserProfile = () => {
               }}
             >
               <img
-                src={
-                  getImageUrl(user.image || user.profilePhoto) ||
-                  "/default-avatar.jpg"
-                }
+                src={getImageUrl(user.image || user.profilePhoto) || "/default-avatar.jpg"}
                 alt="profile"
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />

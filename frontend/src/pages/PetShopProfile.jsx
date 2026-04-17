@@ -22,17 +22,17 @@ import {
   Trash2,
   Ban,
   X,
-  Eye,           // ← ADD THIS
-  ChevronUp,     // ← ADD THIS
+  Eye, // ← ADD THIS
+  ChevronUp, // ← ADD THIS
   ChevronDown,
 } from "lucide-react";
 import { useUser } from "../components/UserContext";
 import "@fontsource/manrope";
 import { getImageUrl } from "../utils/getImageUrl";
 
-const DEFAULT_AVATAR = "/public/petshop-default.jpg";
-const USER_DEFAULT_AVATAR = "/public/default-avatar.jpg";
-const VET_DEFAULT_AVATAR = "/public/vet-default.jpg";
+const DEFAULT_AVATAR = "/petshop-default.jpg";
+const USER_DEFAULT_AVATAR = "/default-avatar.jpg";
+const VET_DEFAULT_AVATAR = "/vet-default.jpg";
 
 const formatVisits = (n) =>
   n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString();
@@ -57,7 +57,15 @@ const TestimonialCard = ({ image, name, date, review, rating }) => (
   </div>
 );
 
-const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onConfirm, onClose }) => {
+const AdminModal = ({
+  modal,
+  shop,
+  adminReason,
+  setAdminReason,
+  adminDone,
+  onConfirm,
+  onClose,
+}) => {
   if (!modal) return null;
   const colors = {
     ban: "#c0392b",
@@ -108,7 +116,11 @@ const AdminModal = ({ modal, shop, adminReason, setAdminReason, adminDone, onCon
             <textarea
               value={adminReason}
               onChange={(e) => setAdminReason(e.target.value)}
-              placeholder={modal === "warn" ? "Write the warning message..." : "Describe the reason..."}
+              placeholder={
+                modal === "warn"
+                  ? "Write the warning message..."
+                  : "Describe the reason..."
+              }
               rows={3}
             />
             <div className="admin-modal-actions">
@@ -154,10 +166,11 @@ const PetShopProfile = () => {
   const { id } = useParams();
   const isOwnProfile = !id || (user && id === (user._id || user.id));
   const navigate = useNavigate();
-  const isAdmin = user?.role === "Admin" || !!localStorage.getItem("adminToken");
+  const isAdmin =
+    user?.role === "Admin" || !!localStorage.getItem("adminToken");
 
   // ========== MAIN DATA LOADING ==========
-    // ========== MAIN DATA LOADING ==========
+  // ========== MAIN DATA LOADING ==========
   useEffect(() => {
     const load = async () => {
       try {
@@ -167,9 +180,12 @@ const PetShopProfile = () => {
         if (id) {
           // ========== PUBLIC PROFILE ==========
           try {
-            const res = await fetch(`http://localhost:3000/api/petshops/${id}`, {
-              headers: { Authorization: `Bearer ${token}` },
-            });
+            const res = await fetch(
+              `http://localhost:3000/api/petshops/${id}`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+              },
+            );
             const data = await res.json();
 
             if (data.success) {
@@ -183,20 +199,27 @@ const PetShopProfile = () => {
               });
 
               // Fetch pets
-              const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${id}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              });
+              const petsRes = await fetch(
+                `http://localhost:3000/api/animals?owner=${id}`,
+                {
+                  headers: { Authorization: `Bearer ${token}` },
+                },
+              );
               const petsData = await petsRes.json();
               if (petsData.success) setPets(petsData.data);
 
               // Fetch reviews
-              const reviewsRes = await fetch(`http://localhost:3000/api/petshops/${id}/reviews`);
+              const reviewsRes = await fetch(
+                `http://localhost:3000/api/petshops/${id}/reviews`,
+              );
               const reviewsData = await reviewsRes.json();
 
               if (reviewsData.success) {
                 setReviews(reviewsData.data);
                 if (reviewsData.data.length > 0) {
-                  const avgRating = reviewsData.data.reduce((sum, r) => sum + r.rating, 0) / reviewsData.data.length;
+                  const avgRating =
+                    reviewsData.data.reduce((sum, r) => sum + r.rating, 0) /
+                    reviewsData.data.length;
                   setShop((prev) => ({
                     ...prev,
                     rating: avgRating,
@@ -226,7 +249,7 @@ const PetShopProfile = () => {
               monthlyVisits: 0,
             });
           }
-                } else {
+        } else {
           // ========== OWN PROFILE ==========
           if (!token) {
             navigate("/login");
@@ -241,7 +264,7 @@ const PetShopProfile = () => {
 
             let userId = null;
             let basicUserData = {};
-            
+
             if (meRes.ok) {
               const meData = await meRes.json();
               if (meData.success && meData.user) {
@@ -254,30 +277,50 @@ const PetShopProfile = () => {
             // Step 2: If we have userId, fetch PUBLIC profile data (has real stats!)
             if (userId) {
               try {
-                const publicRes = await fetch(`http://localhost:3000/api/petshops/${userId}`, {
-                  headers: { Authorization: `Bearer ${token}` },
-                });
-                
+                const publicRes = await fetch(
+                  `http://localhost:3000/api/petshops/${userId}`,
+                  {
+                    headers: { Authorization: `Bearer ${token}` },
+                  },
+                );
+
                 if (publicRes.ok) {
                   const publicData = await publicRes.json();
                   if (publicData.success && publicData.data) {
                     const stats = publicData.data;
                     // Use public data (has real stats) but fallback to basic data
                     setShop({
-                      name: stats.shopName || stats.name || basicUserData.shopName || basicUserData.name || "My Pet Shop",
-                      bio: stats.bio || basicUserData.bio || "Providing premium care for furry friends.",
-                      profilePhoto: stats.image || stats.profilePhoto || basicUserData.image || null,
-                      totalAdoptions: stats.totalAdoptions || 0,        // ← NOW FROM API!
-                      monthlyVisits: stats.monthlyVisits || 0,          // ← NOW FROM API!
-                      rating: stats.rating || null,                     // ← NOW FROM API!
+                      name:
+                        stats.shopName ||
+                        stats.name ||
+                        basicUserData.shopName ||
+                        basicUserData.name ||
+                        "My Pet Shop",
+                      bio:
+                        stats.bio ||
+                        basicUserData.bio ||
+                        "Providing premium care for furry friends.",
+                      profilePhoto:
+                        stats.image ||
+                        stats.profilePhoto ||
+                        basicUserData.image ||
+                        null,
+                      totalAdoptions: stats.totalAdoptions || 0, // ← NOW FROM API!
+                      monthlyVisits: stats.monthlyVisits || 0, // ← NOW FROM API!
+                      rating: stats.rating || null, // ← NOW FROM API!
                       telegram: stats.telegram || basicUserData.telegram || "",
                       role: stats.role || basicUserData.role,
                     });
                   } else {
                     // Fallback if public endpoint returns no data
                     setShop({
-                      name: basicUserData.shopName || basicUserData.name || "My Pet Shop",
-                      bio: basicUserData.bio || "Providing premium care for furry friends.",
+                      name:
+                        basicUserData.shopName ||
+                        basicUserData.name ||
+                        "My Pet Shop",
+                      bio:
+                        basicUserData.bio ||
+                        "Providing premium care for furry friends.",
                       profilePhoto: basicUserData.image || null,
                       totalAdoptions: 0,
                       monthlyVisits: basicUserData.monthlyVisits || 0,
@@ -289,8 +332,13 @@ const PetShopProfile = () => {
                 } else {
                   // Fallback if public endpoint fails (404, 500, etc)
                   setShop({
-                    name: basicUserData.shopName || basicUserData.name || "My Pet Shop",
-                    bio: basicUserData.bio || "Providing premium care for furry friends.",
+                    name:
+                      basicUserData.shopName ||
+                      basicUserData.name ||
+                      "My Pet Shop",
+                    bio:
+                      basicUserData.bio ||
+                      "Providing premium care for furry friends.",
                     profilePhoto: basicUserData.image || null,
                     totalAdoptions: 0,
                     monthlyVisits: basicUserData.monthlyVisits || 0,
@@ -303,8 +351,13 @@ const PetShopProfile = () => {
                 console.error("Error fetching public profile:", publicErr);
                 // Fallback to basic data on error
                 setShop({
-                  name: basicUserData.shopName || basicUserData.name || "My Pet Shop",
-                  bio: basicUserData.bio || "Providing premium care for furry friends.",
+                  name:
+                    basicUserData.shopName ||
+                    basicUserData.name ||
+                    "My Pet Shop",
+                  bio:
+                    basicUserData.bio ||
+                    "Providing premium care for furry friends.",
                   profilePhoto: basicUserData.image || null,
                   totalAdoptions: 0,
                   monthlyVisits: basicUserData.monthlyVisits || 0,
@@ -315,13 +368,17 @@ const PetShopProfile = () => {
               }
 
               // Step 3: Fetch reviews (keep existing code)
-              const reviewsRes = await fetch(`http://localhost:3000/api/petshops/${userId}/reviews`);
+              const reviewsRes = await fetch(
+                `http://localhost:3000/api/petshops/${userId}/reviews`,
+              );
               const reviewsData = await reviewsRes.json();
 
               if (reviewsData.success) {
                 setReviews(reviewsData.data);
                 if (reviewsData.data.length > 0) {
-                  const avgRating = reviewsData.data.reduce((sum, r) => sum + r.rating, 0) / reviewsData.data.length;
+                  const avgRating =
+                    reviewsData.data.reduce((sum, r) => sum + r.rating, 0) /
+                    reviewsData.data.length;
                   setShop((prev) => ({
                     ...prev,
                     rating: avgRating,
@@ -331,16 +388,22 @@ const PetShopProfile = () => {
               }
 
               // Fetch pets
-              const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${userId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              });
+              const petsRes = await fetch(
+                `http://localhost:3000/api/animals?owner=${userId}`,
+                {
+                  headers: { Authorization: `Bearer ${token}` },
+                },
+              );
               const petsData = await petsRes.json();
               if (petsData.success) setPets(petsData.data);
 
               // Fetch orders
-              const ordersRes = await fetch("http://localhost:3000/api/orders/shop-orders", {
-  headers: { Authorization: `Bearer ${token}` },
-});
+              const ordersRes = await fetch(
+                "http://localhost:3000/api/orders/shop-orders",
+                {
+                  headers: { Authorization: `Bearer ${token}` },
+                },
+              );
               console.log("Orders status:", ordersRes.status);
               const ordersData = await ordersRes.json();
               console.log("Orders data:", ordersData);
@@ -348,24 +411,31 @@ const PetShopProfile = () => {
                 const mapped = ordersData.data.map((order) => ({
                   id: order._id,
                   ref: `#ORD-${order._id.slice(-4).toUpperCase()}`,
-                  type: order.products?.map((p) => `${p.quantity}x ${p.product?.name || "Product"}`).join(", ") || "Order",
-                  status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
+                  type:
+                    order.products
+                      ?.map(
+                        (p) => `${p.quantity}x ${p.product?.name || "Product"}`,
+                      )
+                      .join(", ") || "Order",
+                  status:
+                    order.status.charAt(0).toUpperCase() +
+                    order.status.slice(1),
                   statusColor:
                     order.status === "pending"
                       ? "#D4830A"
                       : order.status === "delivered"
-                      ? "#3A5A40"
-                      : order.status === "cancelled"
-                      ? "#888"
-                      : "#2563EB",
+                        ? "#3A5A40"
+                        : order.status === "cancelled"
+                          ? "#888"
+                          : "#2563EB",
                   statusBg:
                     order.status === "pending"
                       ? "#FFF3CD"
                       : order.status === "delivered"
-                      ? "#D4EDDA"
-                      : order.status === "cancelled"
-                      ? "#EAE7E0"
-                      : "#DBEAFE",
+                        ? "#D4EDDA"
+                        : order.status === "cancelled"
+                          ? "#EAE7E0"
+                          : "#DBEAFE",
                   time: new Date(order.createdAt).toLocaleDateString("en-GB"),
                   read: order.status !== "pending",
                   isAdoption: false,
@@ -386,28 +456,28 @@ const PetShopProfile = () => {
 
     load();
   }, [id, navigate]);
-// ========== TRACK PROFILE VISIT ==========
-useEffect(() => {
-  // Only track if viewing someone else's profile (public view)
-  if (id && !isOwnProfile && user) {
-    const trackVisit = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        await fetch(`http://localhost:3000/api/analytics/visit/${id}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-      } catch (err) {
-        console.error("Failed to track visit:", err);
-      }
-    };
+  // ========== TRACK PROFILE VISIT ==========
+  useEffect(() => {
+    // Only track if viewing someone else's profile (public view)
+    if (id && !isOwnProfile && user) {
+      const trackVisit = async () => {
+        try {
+          const token = localStorage.getItem("token");
+          await fetch(`http://localhost:3000/api/analytics/visit/${id}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          });
+        } catch (err) {
+          console.error("Failed to track visit:", err);
+        }
+      };
 
-    trackVisit();
-  }
-}, [id, isOwnProfile, user]);
+      trackVisit();
+    }
+  }, [id, isOwnProfile, user]);
   // ========== FETCH REVIEWER DETAILS ==========
   useEffect(() => {
     const fetchReviewerDetails = async () => {
@@ -417,9 +487,12 @@ useEffect(() => {
       for (const review of reviews) {
         if (review.reviewer?._id && !reviewerDetails[review.reviewer._id]) {
           try {
-            const res = await fetch(`http://localhost:3000/api/users/${review.reviewer._id}`, {
-              headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await fetch(
+              `http://localhost:3000/api/users/${review.reviewer._id}`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+              },
+            );
             const data = await res.json();
 
             if (data.success) {
@@ -428,7 +501,7 @@ useEffect(() => {
                 name: userData.name || null,
                 shopName: userData.shopName || null,
                 image: userData.image || null,
-                role: userData.role || null
+                role: userData.role || null,
               };
             }
           } catch (err) {
@@ -436,9 +509,9 @@ useEffect(() => {
           }
         }
       }
-      
+
       if (Object.keys(details).length > 0) {
-        setReviewerDetails(prev => ({ ...prev, ...details }));
+        setReviewerDetails((prev) => ({ ...prev, ...details }));
       }
     };
 
@@ -449,74 +522,80 @@ useEffect(() => {
   const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
 
   const handleAccept = async (orderId) => {
-  const token = localStorage.getItem("token");
-  if (!token) return;
+    const token = localStorage.getItem("token");
+    if (!token) return;
 
-  setSubmitting(true);
-  
-  try {
-    const res = await fetch(`http://localhost:3000/api/orders/${orderId}/accept`, {
-      method: "PUT",
-      headers: { 
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}` 
-      },
-    });
+    setSubmitting(true);
 
-    const data = await res.json();
-    
-    if (data.success) {
-      setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      
-      alert("Order accepted successfully!");
-    } else {
-      alert(data.message || "Failed to accept order");
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/orders/${orderId}/accept`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+
+        alert("Order accepted successfully!");
+      } else {
+        alert(data.message || "Failed to accept order");
+      }
+    } catch (err) {
+      console.error("Accept error:", err);
+      alert("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
-  } catch (err) {
-    console.error("Accept error:", err);
-    alert("Network error. Please try again.");
-  } finally {
-    setSubmitting(false);
-  }
-};
+  };
 
-const handleDeny = async (orderId) => {
-  const token = localStorage.getItem("token");
-  if (!token) return;
+  const handleDeny = async (orderId) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
 
-  const reason = window.prompt("Reason for declining (optional):") || "";
+    const reason = window.prompt("Reason for declining (optional):") || "";
 
-  setSubmitting(true);
+    setSubmitting(true);
 
-  try {
-    const res = await fetch(`http://localhost:3000/api/orders/${orderId}/decline`, {
-      method: "PUT",
-      headers: { 
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}` 
-      },
-      body: JSON.stringify({ reason }),
-    });
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/orders/${orderId}/decline`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ reason }),
+        },
+      );
 
-    const data = await res.json();
-    
-    if (data.success) {
-      setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      
-      alert("Order declined successfully. Stock has been restored.");
-    } else {
-      alert(data.message || "Failed to decline order");
+      const data = await res.json();
+
+      if (data.success) {
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+
+        alert("Order declined successfully. Stock has been restored.");
+      } else {
+        alert(data.message || "Failed to decline order");
+      }
+    } catch (err) {
+      console.error("Decline error:", err);
+      alert("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
-  } catch (err) {
-    console.error("Decline error:", err);
-    alert("Network error. Please try again.");
-  } finally {
-    setSubmitting(false);
-  }
-};
-const handleViewOrder = (orderId) => {
-  navigate(`/orders/${orderId}`);
-};
+  };
+  const handleViewOrder = (orderId) => {
+    navigate(`/orders/${orderId}`);
+  };
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -534,11 +613,17 @@ const handleViewOrder = (orderId) => {
     }
     setSubmitting(true);
     try {
-      const res = await fetch(`http://localhost:3000/api/petshops/${id}/reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ rating: selectedRating, comment }),
-      });
+      const res = await fetch(
+        `http://localhost:3000/api/petshops/${id}/reviews`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ rating: selectedRating, comment }),
+        },
+      );
       const data = await res.json();
       if (data.success) {
         setReviews((prev) => [data.data, ...prev]);
@@ -2040,15 +2125,12 @@ const handleViewOrder = (orderId) => {
         )}
 
         <div className="profile-grid">
-                    <div className="left-column">
+          <div className="left-column">
             <div className="glass-card profile-card">
               <div className="avatar-container">
                 <div className="avatar">
-                  <img
-                    src={shop.profilePhoto ? getImageUrl(shop.profilePhoto) : DEFAULT_AVATAR}
-                    alt="shop"
-                  />
-                </div>  
+                  <img src={getImageUrl(shop.image || shop.profilePhoto) || DEFAULT_AVATAR} alt="shop" />
+                </div>
                 <div className="verified-badge">
                   <ShieldCheck size={12} color="white" />
                 </div>
@@ -2060,11 +2142,18 @@ const handleViewOrder = (orderId) => {
 
               {isOwnProfile ? (
                 <div className="action-buttons">
-                  <button onClick={() => navigate("/edit")} className="btn-edit">
+                  <button
+                    onClick={() => navigate("/edit")}
+                    className="btn-edit"
+                  >
                     <Pencil size={13} /> Edit Profile
                   </button>
                   <button onClick={handleShare} className="btn-share">
-                    {copied ? <Check size={15} color="#3A5A40" /> : <Share2 size={15} color="#3A5A40" />}
+                    {copied ? (
+                      <Check size={15} color="#3A5A40" />
+                    ) : (
+                      <Share2 size={15} color="#3A5A40" />
+                    )}
                   </button>
                 </div>
               ) : (
@@ -2079,10 +2168,17 @@ const handleViewOrder = (orderId) => {
                       <Send size={13} /> Telegram
                     </a>
                     <button onClick={handleShare} className="btn-share">
-                      {copied ? <Check size={15} color="#3A5A40" /> : <Share2 size={15} color="#3A5A40" />}
+                      {copied ? (
+                        <Check size={15} color="#3A5A40" />
+                      ) : (
+                        <Share2 size={15} color="#3A5A40" />
+                      )}
                     </button>
                   </div>
-                  <button onClick={() => setAdminModal("report")} className="btn-report">
+                  <button
+                    onClick={() => setAdminModal("report")}
+                    className="btn-report"
+                  >
                     <Flag size={12} /> Report this shop
                   </button>
                 </div>
@@ -2095,21 +2191,25 @@ const handleViewOrder = (orderId) => {
                 <BarChart2 size={15} /> Statistics
               </h3>
               {[
-                { 
-                  label: "Total Adoptions", 
-                  value: shop.totalAdoptions.toLocaleString() 
+                {
+                  label: "Total Adoptions",
+                  value: shop.totalAdoptions.toLocaleString(),
                 },
                 {
                   label: "Customer Rating",
-                  value: shop.rating ? shop.rating.toFixed(1) : "No ratings yet",
-                  icon: shop.rating ? <Star size={12} color="#D4830A" fill="#D4830A" /> : null,
+                  value: shop.rating
+                    ? shop.rating.toFixed(1)
+                    : "No ratings yet",
+                  icon: shop.rating ? (
+                    <Star size={12} color="#D4830A" fill="#D4830A" />
+                  ) : null,
                   empty: !shop.rating,
                 },
-                { 
-                  label: "Monthly Visits", 
+                {
+                  label: "Monthly Visits",
                   value: formatVisits(shop.monthlyVisits),
                   trend: shop.monthlyVisits > 100 ? "↑ Hot" : null,
-                  trendColor: "#D4830A"
+                  trendColor: "#D4830A",
                 },
               ].map((stat, i) => (
                 <div key={i} className="stat-row">
@@ -2117,7 +2217,10 @@ const handleViewOrder = (orderId) => {
                   <span className={`stat-value ${stat.empty ? "empty" : ""}`}>
                     {stat.value} {stat.icon}
                     {stat.trend && (
-                      <span className="stat-trend" style={{ color: stat.trendColor }}>
+                      <span
+                        className="stat-trend"
+                        style={{ color: stat.trendColor }}
+                      >
                         {stat.trend}
                       </span>
                     )}
@@ -2125,11 +2228,15 @@ const handleViewOrder = (orderId) => {
                 </div>
               ))}
             </div>
-          </div>  {/* ← CLOSE LEFT-COLUMN HERE */}
-
+          </div>{" "}
+          {/* ← CLOSE LEFT-COLUMN HERE */}
           <div className="right-column">
             <div className="top-cards">
-              <a href="/pets" className="top-card" style={{ animationDelay: "0.1s" }}>
+              <a
+                href="/pets"
+                className="top-card"
+                style={{ animationDelay: "0.1s" }}
+              >
                 <div className="top-card-header">
                   <div className="top-card-icon">
                     <PawPrint size={18} color="#3A5A40" />
@@ -2137,17 +2244,25 @@ const handleViewOrder = (orderId) => {
                   <ChevronRight size={16} color="#888" />
                 </div>
                 <p className="top-card-desc">
-                  {pets.length > 0 ? `${pets.length} furry friends waiting.` : "No pets listed yet."}
+                  {pets.length > 0
+                    ? `${pets.length} furry friends waiting.`
+                    : "No pets listed yet."}
                 </p>
                 <div className="pet-avatars">
                   {pets.slice(0, 3).map((p) => (
                     <img key={p._id} src={getImageUrl(p.image)} alt="" />
                   ))}
-                  {pets.length > 3 && <span className="pet-count">+{pets.length - 3}</span>}
+                  {pets.length > 3 && (
+                    <span className="pet-count">+{pets.length - 3}</span>
+                  )}
                 </div>
               </a>
 
-              <a href={`/shop?owner=${id || user?._id}`} className="top-card" style={{ animationDelay: "0.2s" }}>
+              <a
+                href={`/shop?owner=${id || user?._id}`}
+                className="top-card"
+                style={{ animationDelay: "0.2s" }}
+              >
                 <div className="top-card-header">
                   <div className="top-card-icon">
                     <Package size={18} color="#3A5A40" />
@@ -2155,7 +2270,10 @@ const handleViewOrder = (orderId) => {
                   <ChevronRight size={16} color="#888" />
                 </div>
                 <h3 className="top-card-title">Products Listed</h3>
-                <p className="top-card-desc">Manage organic treats, sustainable toys, and premium accessories.</p>
+                <p className="top-card-desc">
+                  Manage organic treats, sustainable toys, and premium
+                  accessories.
+                </p>
                 <div className="product-tags">
                   {["Food", "Toys", "Grooming"].map((tag) => (
                     <span key={tag} className="product-tag">
@@ -2167,136 +2285,156 @@ const handleViewOrder = (orderId) => {
             </div>
 
             {isOwnProfile && (
-  <div className="glass-card orders-section">
-    <div className="orders-header">
-      <div className="orders-title-group">
-        <h3 className="orders-title">
-          <span className="pulse-dot"></span>
-          Orders & Adoption Requests
-        </h3>
-        <p className="orders-subtitle">Real-time tracking of pending and recent activities</p>
-      </div>
-      {unreadCount > 0 && (
-        <div className="unread-badge">
-          <span className="badge-pulse"></span>
-          {unreadCount} New {unreadCount === 1 ? "Action" : "Actions"}
-        </div>
-      )}
-    </div>
-
-    {orders.length === 0 ? (
-      <div className="empty-state">
-        <div className="empty-icon">
-          <Package size={48} strokeWidth={1.2} />
-        </div>
-        <h4>No orders yet</h4>
-        <p>Your orders and adoption requests will appear here once customers start shopping</p>
-        <a href="/pets" className="btn-browse">
-          Browse Pets <ChevronRight size={16} />
-        </a>
-      </div>
-    ) : (
-      <>
-        <div className="orders-table-header">
-          {["Reference", "Type", "Status", "Date"].map((h) => (
-            <span key={h}>{h}</span>
-          ))}
-        </div>
-
-        <div className="orders-list">
-          {visibleOrders.map((order, index) => (
-            <div 
-              key={order.id} 
-              className={`order-row ${order.read ? "read" : "unread"}`}
-              style={{ animationDelay: `${index * 0.05}s` }}
-            >
-              <div className="order-main">
-                <div className="order-ref-group">
-                  <span className="order-ref">{order.ref}</span>
-                  {order.isAdoption && <span className="adoption-tag">Adoption</span>}
+              <div className="glass-card orders-section">
+                <div className="orders-header">
+                  <div className="orders-title-group">
+                    <h3 className="orders-title">
+                      <span className="pulse-dot"></span>
+                      Orders & Adoption Requests
+                    </h3>
+                    <p className="orders-subtitle">
+                      Real-time tracking of pending and recent activities
+                    </p>
+                  </div>
+                  {unreadCount > 0 && (
+                    <div className="unread-badge">
+                      <span className="badge-pulse"></span>
+                      {unreadCount} New{" "}
+                      {unreadCount === 1 ? "Action" : "Actions"}
+                    </div>
+                  )}
                 </div>
-                <span className="order-type" title={order.type}>{order.type}</span>
-                <span
-                  className="order-status"
-                  style={{ backgroundColor: order.statusBg, color: order.statusColor }}
-                >
-                  {order.status === "Pending" && <span className="status-pulse"></span>}
-                  {order.status}
-                </span>
-                <span className="order-time">
-                  <Calendar size={12} />
-                  {order.time}
-                </span>
+
+                {orders.length === 0 ? (
+                  <div className="empty-state">
+                    <div className="empty-icon">
+                      <Package size={48} strokeWidth={1.2} />
+                    </div>
+                    <h4>No orders yet</h4>
+                    <p>
+                      Your orders and adoption requests will appear here once
+                      customers start shopping
+                    </p>
+                    <a href="/pets" className="btn-browse">
+                      Browse Pets <ChevronRight size={16} />
+                    </a>
+                  </div>
+                ) : (
+                  <>
+                    <div className="orders-table-header">
+                      {["Reference", "Type", "Status", "Date"].map((h) => (
+                        <span key={h}>{h}</span>
+                      ))}
+                    </div>
+
+                    <div className="orders-list">
+                      {visibleOrders.map((order, index) => (
+                        <div
+                          key={order.id}
+                          className={`order-row ${order.read ? "read" : "unread"}`}
+                          style={{ animationDelay: `${index * 0.05}s` }}
+                        >
+                          <div className="order-main">
+                            <div className="order-ref-group">
+                              <span className="order-ref">{order.ref}</span>
+                              {order.isAdoption && (
+                                <span className="adoption-tag">Adoption</span>
+                              )}
+                            </div>
+                            <span className="order-type" title={order.type}>
+                              {order.type}
+                            </span>
+                            <span
+                              className="order-status"
+                              style={{
+                                backgroundColor: order.statusBg,
+                                color: order.statusColor,
+                              }}
+                            >
+                              {order.status === "Pending" && (
+                                <span className="status-pulse"></span>
+                              )}
+                              {order.status}
+                            </span>
+                            <span className="order-time">
+                              <Calendar size={12} />
+                              {order.time}
+                            </span>
+                          </div>
+
+                          {!order.read && (
+                            <div className="new-indicator">
+                              <span>NEW</span>
+                            </div>
+                          )}
+
+                          {order.status === "Pending" && (
+                            <div className="order-actions">
+                              <button
+                                onClick={() => handleViewOrder(order.id)}
+                                className="btn-view"
+                              >
+                                <Eye size={14} /> View Details
+                              </button>
+                              <button
+                                onClick={() => handleAccept(order.id)}
+                                className="btn-accept"
+                                disabled={submitting}
+                              >
+                                <CheckCircle size={14} />
+                                {submitting ? "Processing..." : "Accept"}
+                              </button>
+                              <button
+                                onClick={() => handleDeny(order.id)}
+                                className="btn-deny"
+                                disabled={submitting}
+                              >
+                                <XCircle size={14} />
+                                {submitting ? "Processing..." : "Decline"}
+                              </button>
+                            </div>
+                          )}
+
+                          {order.status === "Finalized" && (
+                            <div className="order-actions completed">
+                              <span className="completed-badge">
+                                <Check size={14} /> Completed
+                              </span>
+                            </div>
+                          )}
+
+                          {order.status === "Denied" && (
+                            <div className="order-actions denied">
+                              <span className="denied-badge">
+                                <X size={14} /> Declined
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {orders.length > 3 && (
+                      <button
+                        onClick={() => setShowAllOrders((p) => !p)}
+                        className="view-all-btn"
+                      >
+                        {showAllOrders ? (
+                          <>
+                            Show Less <ChevronUp size={16} />
+                          </>
+                        ) : (
+                          <>
+                            View All {orders.length} Orders{" "}
+                            <ChevronDown size={16} />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
-
-              {!order.read && (
-                <div className="new-indicator">
-                  <span>NEW</span>
-                </div>
-              )}
-
-              {order.status === "Pending" && (
-  <div className="order-actions">
-    <button 
-      onClick={() => handleViewOrder(order.id)} 
-      className="btn-view"
-    >
-      <Eye size={14} /> View Details
-    </button>
-    <button 
-      onClick={() => handleAccept(order.id)} 
-      className="btn-accept"
-      disabled={submitting}
-    >
-      <CheckCircle size={14} /> 
-      {submitting ? "Processing..." : "Accept"}
-    </button>
-    <button 
-      onClick={() => handleDeny(order.id)} 
-      className="btn-deny"
-      disabled={submitting}
-    >
-      <XCircle size={14} /> 
-      {submitting ? "Processing..." : "Decline"}
-    </button>
-  </div>
-)}
-
-              {order.status === "Finalized" && (
-                <div className="order-actions completed">
-                  <span className="completed-badge">
-                    <Check size={14} /> Completed
-                  </span>
-                </div>
-              )}
-
-              {order.status === "Denied" && (
-                <div className="order-actions denied">
-                  <span className="denied-badge">
-                    <X size={14} /> Declined
-                  </span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {orders.length > 3 && (
-          <button 
-            onClick={() => setShowAllOrders((p) => !p)} 
-            className="view-all-btn"
-          >
-            {showAllOrders ? (
-              <>Show Less <ChevronUp size={16} /></>
-            ) : (
-              <>View All {orders.length} Orders <ChevronDown size={16} /></>
             )}
-          </button>
-        )}
-      </>
-    )}
-  </div>
-)}
 
             <div className="reviews-section">
               {!isOwnProfile && (
@@ -2306,7 +2444,9 @@ const handleViewOrder = (orderId) => {
                     {Array.from({ length: 5 }).map((_, i) => (
                       <span
                         key={i}
-                        className={i < (hoverRating || selectedRating) ? "filled" : ""}
+                        className={
+                          i < (hoverRating || selectedRating) ? "filled" : ""
+                        }
                         onMouseEnter={() => setHoverRating(i + 1)}
                         onMouseLeave={() => setHoverRating(0)}
                         onClick={() => setSelectedRating(i + 1)}
@@ -2316,7 +2456,16 @@ const handleViewOrder = (orderId) => {
                     ))}
                     {selectedRating > 0 && (
                       <span className="rating-label">
-                        {["", "Poor", "Fair", "Good", "Very Good", "Excellent"][selectedRating]}
+                        {
+                          [
+                            "",
+                            "Poor",
+                            "Fair",
+                            "Good",
+                            "Very Good",
+                            "Excellent",
+                          ][selectedRating]
+                        }
                       </span>
                     )}
                   </div>
@@ -2332,49 +2481,86 @@ const handleViewOrder = (orderId) => {
                     disabled={!selectedRating || !comment.trim() || submitting}
                     className="btn-submit-review"
                   >
-                    <Send size={13} /> {submitting ? "Submitting..." : submitted ? "✓ Submitted!" : "Submit Review"}
+                    <Send size={13} />{" "}
+                    {submitting
+                      ? "Submitting..."
+                      : submitted
+                        ? "✓ Submitted!"
+                        : "Submit Review"}
                   </button>
                 </div>
               )}
 
               <div className="glass-card reviews-list">
                 <h3>Reviews ({reviews.length})</h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "14px",
+                  }}
+                >
                   {reviews.length === 0 ? (
-                    <p style={{ textAlign: "center", color: "#6a7a6c", padding: "20px" }}>No reviews yet</p>
+                    <p
+                      style={{
+                        textAlign: "center",
+                        color: "#6a7a6c",
+                        padding: "20px",
+                      }}
+                    >
+                      No reviews yet
+                    </p>
                   ) : (
                     reviews.map((r) => {
                       const isCurrentUser = r.reviewer?._id === user?._id;
-                      const fetchedDetails = reviewerDetails[r.reviewer?._id] || {};
+                      const fetchedDetails =
+                        reviewerDetails[r.reviewer?._id] || {};
                       const reviewer = {
                         name: fetchedDetails.name || r.reviewer?.name || null,
-                        shopName: fetchedDetails.shopName || r.reviewer?.shopName || null,
-                        image: fetchedDetails.image || r.reviewer?.image || null,
-                        role: fetchedDetails.role || r.reviewer?.role || null
+                        shopName:
+                          fetchedDetails.shopName ||
+                          r.reviewer?.shopName ||
+                          null,
+                        image:
+                          fetchedDetails.image || r.reviewer?.image || null,
+                        role: fetchedDetails.role || r.reviewer?.role || null,
                       };
                       const reviewerName = isCurrentUser
-                        ? (user?.name || user?.shopName || "You")
-                        : (reviewer.name || reviewer.shopName || "Anonymous User");
-                      const rawImage = isCurrentUser ? user?.image : reviewer.image;
+                        ? user?.name || user?.shopName || "You"
+                        : reviewer.name ||
+                          reviewer.shopName ||
+                          "Anonymous User";
+                      const rawImage = isCurrentUser
+                        ? user?.image
+                        : reviewer.image;
                       const getDefaultAvatar = () => {
                         if (isCurrentUser) {
-                          if (user?.shopName || user?.role === "petshop") return DEFAULT_AVATAR;
-                          if (user?.role === "veterinarian") return VET_DEFAULT_AVATAR;
+                          if (user?.shopName || user?.role === "petshop")
+                            return DEFAULT_AVATAR;
+                          if (user?.role === "veterinarian")
+                            return VET_DEFAULT_AVATAR;
                           return USER_DEFAULT_AVATAR;
                         } else {
-                          if (reviewer.shopName || reviewer.role === "petshop") return DEFAULT_AVATAR;
-                          if (reviewer.role === "veterinarian") return VET_DEFAULT_AVATAR;
+                          if (reviewer.shopName || reviewer.role === "petshop")
+                            return DEFAULT_AVATAR;
+                          if (reviewer.role === "veterinarian")
+                            return VET_DEFAULT_AVATAR;
                           return USER_DEFAULT_AVATAR;
                         }
                       };
-                      const finalImage = rawImage?.trim() ? getImageUrl(rawImage) : getDefaultAvatar();
+                      const finalImage = rawImage?.trim()
+                        ? getImageUrl(rawImage)
+                        : getDefaultAvatar();
 
                       return (
                         <TestimonialCard
                           key={r._id}
                           image={finalImage}
                           name={reviewerName}
-                          date={new Date(r.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                          date={new Date(r.createdAt).toLocaleDateString(
+                            "en-US",
+                            { month: "long", year: "numeric" },
+                          )}
                           review={r.comment}
                           rating={r.rating}
                         />
