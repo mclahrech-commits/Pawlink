@@ -20,7 +20,11 @@ router.put(
   "/:id",
   auth,
   role("veterinarian", "admin"),
-  uploadVet.fields([{ name: "image", maxCount: 1 }]),
+  uploadVet.fields([
+    { name: "image", maxCount: 1 },
+    { name: "licenseCertificate", maxCount: 1 },
+    { name: "identificationDocument", maxCount: 1 }
+  ]),
   veterinarianController.updateVeterinarian,
 );
 

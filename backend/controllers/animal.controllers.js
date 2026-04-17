@@ -137,6 +137,12 @@ const createAdoptionRequest = async (req, res) => {
       hasOtherPets,
     } = req.body;
 
+    console.log("📍 createAdoptionRequest called");
+    console.log("petId:", petId);
+    console.log("userId:", req.user?.id);
+    console.log("contactPhone:", contactPhone);
+    console.log("Body:", req.body);
+
     // Check if pet exists
     const pet = await Animal.findById(petId);
     if (!pet) {
@@ -183,12 +189,14 @@ const createAdoptionRequest = async (req, res) => {
       status: "pending",
     });
 
+    console.log("✅ Adoption request created:", request);
     res.status(201).json({
       success: true,
       message: "Adoption request submitted successfully",
       data: request,
     });
   } catch (error) {
+    console.error("❌ Adoption request error:", error.message, error);
     res.status(400).json({
       success: false,
       message: error.message || "Failed to submit request",

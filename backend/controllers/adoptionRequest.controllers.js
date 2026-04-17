@@ -11,8 +11,8 @@ const getAllAdoptionRequests = async (req, res) => {
     if (req.user.role === "admin") {
       // Admin sees all requests
       adoptionRequests = await AdoptionRequest.find()
-        .populate("animal", "name species owner")
-        .populate("requester", "name email");
+        .populate("pet", "name species owner")
+        .populate("user", "name email");
     } else {
       // Petshop — first find all animals they own, then filter requests
       const theirAnimals = await Animal.find({ owner: req.user.id }).select(
@@ -21,10 +21,10 @@ const getAllAdoptionRequests = async (req, res) => {
       const animalIds = theirAnimals.map((a) => a._id);
 
       adoptionRequests = await AdoptionRequest.find({
-        animal: { $in: animalIds },
+        pet: { $in: animalIds },
       })
-        .populate("animal", "name species owner")
-        .populate("requester", "name email");
+        .populate("pet", "name species owner")
+        .populate("user", "name email");
     }
 
     res.status(200).json({ success: true, data: adoptionRequests });
@@ -39,8 +39,8 @@ const getAllAdoptionRequests = async (req, res) => {
 const getAdoptionRequestById = async (req, res) => {
   try {
     const adoptionRequest = await AdoptionRequest.findById(req.params.id)
-      .populate("animal", "name species owner") // include owner for the check below
-      .populate("requester", "name email");
+      .populate("pet", "name species owner") // include owner for the check below
+      .populate("user", "name email");
 
     if (!adoptionRequest) {
       return res
@@ -52,7 +52,7 @@ const getAdoptionRequestById = async (req, res) => {
     // Admins bypass this check entirely
     if (
       req.user.role === "petshop" &&
-      adoptionRequest.animal.owner.toString() !== req.user.id
+      adoptionRequest.pet.owner.toString() !== req.user.id
     ) {
       return res.status(403).json({
         success: false,
@@ -69,8 +69,8 @@ const getAdoptionRequestById = async (req, res) => {
 //  function — lets a user see all their own requests and statuses
 const getMyAdoptionRequests = async (req, res) => {
   try {
-    const requests = await AdoptionRequest.find({ requester: req.user.id })
-      .populate("animal", "name species image adoptionStatus")
+    const requests = await AdoptionRequest.find({ user: req.user.id })
+      .populate("pet", "name species image adoptionStatus")
       .sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: requests });
   } catch (error) {
@@ -104,8 +104,8 @@ const createAdoptionRequest = async (req, res) => {
 
     // Prevent duplicate pending requests from the same user
     const existing = await AdoptionRequest.findOne({
-      animal: targetAnimalId,
-      requester: req.user.id,
+      pet: targetAnimalId,
+      user: req.user.id,
       status: "pending",
     });
     if (existing) {
@@ -116,8 +116,10 @@ const createAdoptionRequest = async (req, res) => {
     }
 
     const adoptionRequest = await AdoptionRequest.create({
-      animal: targetAnimalId,
-      requester: req.user.id,
+      pet: targetAnimalId,
+      user: req.user.id,
+      message: "",
+      contactPhone: "",
     });
 
     res.status(201).json({ success: true, data: adoptionRequest });
@@ -143,7 +145,7 @@ const approveAdoptionRequest = async (req, res) => {
     await adoptionRequest.save();
 
     // Mark the animal as adopted so it's no longer available
-    await Animal.findByIdAndUpdate(adoptionRequest.animal, {
+    await Animal.findByIdAndUpdate(adoptionRequest.pet, {
       adoptionStatus: "adopted",
     });
 
@@ -151,7 +153,7 @@ const approveAdoptionRequest = async (req, res) => {
     // $ne means "not equal" — skips the request we just approved
     await AdoptionRequest.updateMany(
       {
-        animal: adoptionRequest.animal,
+        pet: adoptionRequest.pet,
         _id: { $ne: adoptionRequest._id },
         status: "pending",
       },

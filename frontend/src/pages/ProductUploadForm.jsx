@@ -42,8 +42,11 @@ const SPECIES_OPTIONS = [
 
 const MAX_IMAGES = 5
 
+import { useUser } from '../components/UserContext'
+
 const ProductUploadForm = () => {
   const navigate = useNavigate()
+  const { user } = useUser()
   const fileInputRef = useRef(null)
   
   const [form, setForm] = useState({

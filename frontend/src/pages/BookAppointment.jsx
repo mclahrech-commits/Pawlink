@@ -22,6 +22,7 @@ const BookAppointment = () => {
   const [selectedDate, setSelectedDate] = useState(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState(null)
 
   const generateCalendar = () => {
     const year = currentMonth.getFullYear()
@@ -73,11 +74,15 @@ const BookAppointment = () => {
   }
 
   const handleSubmit = async () => {
-    if (!selectedDate || !form.species || !form.reason) return
-    
+    if (!selectedDate || !form.species || !form.reason) {
+      setError('Please select a date and describe your reason for booking.')
+      return
+    }
+
     setLoading(true)
+    setError(null)
     const token = localStorage.getItem('token')
-    
+
     try {
       const res = await fetch(`http://localhost:3000/api/veterinarians/${vetId}/appointments`, {
         method: 'POST',
@@ -91,13 +96,17 @@ const BookAppointment = () => {
           notes: `Species: ${form.species}, Age: ${form.age || 'Unknown'}. Reason: ${form.reason}`,
         })
       })
-      
+
+      const data = await res.json()
       if (res.ok) {
         setSuccess(true)
-        
+      } else {
+        setError(data.message || 'Failed to book appointment. Please try again.')
+        console.error('Booking failed:', data)
       }
     } catch (err) {
       console.error('Booking failed:', err)
+      setError('Booking failed. Please check your connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -106,6 +115,7 @@ const BookAppointment = () => {
   if (success) {
     return (
       <div style={{
+        marginTop: '-70px',
         minHeight: '100vh',
         backgroundImage: 'url(/background.png)',
         backgroundSize: 'cover',
@@ -226,7 +236,7 @@ const BookAppointment = () => {
   const weekDays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
   return (
-    <div className="booking-page">
+    <div className="booking-page" style={{marginTop:"-70px"}}>
       <style>{`
         .booking-page {
           margin-top: -70px;
@@ -957,10 +967,15 @@ const BookAppointment = () => {
               {loading ? 'Booking...' : 'Book Appointment'}
               {!loading && <ChevronRight size={18} />}
             </button>
-            
-            <p className="submit-note">
-              Confirmation will be sent to your registered email
-            </p>
+            {error ? (
+              <p className="submit-note" style={{ color: '#d23232' }}>
+                {error}
+              </p>
+            ) : (
+              <p className="submit-note">
+                Confirmation will be sent to your registered email
+              </p>
+            )}
           </div>
         </div>
       </div>

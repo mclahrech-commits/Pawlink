@@ -15,6 +15,8 @@ import { UserProvider } from "./components/UserContext";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminReports from "./pages/AdminRports";
 import AdminLogin from "./pages/AdminLogin";
+import UserManagement from "./pages/UserManagement";
+import ReportsManagement from "./pages/ReportsManagement";
 import AdminGuard from "./pages/AdminGuard";
 import PetsPage from "./pages/PetsPage";
 import AdoptPage from "./pages/AdoptPage";
@@ -27,6 +29,7 @@ import BookAppointment from "./pages/BookAppointment";
 import ProductUploadForm from "./pages/ProductUploadForm";
 import OrderDetails from "./pages/OrderDetails";
 import AnimalUploadForm from "./pages/AnimalUploadForm";
+
 
 const App = () => {
   return (
@@ -75,6 +78,9 @@ const App = () => {
           {/* Admin */}
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/verification" element={<ReportsManagement />} />
+          <Route path="/admin/users" element={<UserManagement />} />
+          <Route path="/admin/profile" element={<EditProfile />} />
           <Route path="/admin/reports" element={<AdminReports />} />
         </Routes>
       </UserProvider>

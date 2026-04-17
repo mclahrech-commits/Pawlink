@@ -90,6 +90,24 @@ const veterinarianSchema = new mongoose.Schema({
     default: {},
   },
 
+  // ── Verification Documents ──────────────────────────────────────────────────
+  licenseCertificate: {
+    type: String,
+    default: "",
+  },
+  identificationDocument: {
+    type: String,
+    default: "",
+  },
+  proofOfAddress: {
+    type: String,
+    default: "",
+  },
+  qualificationCertificate: {
+    type: String,
+    default: "",
+  },
+
   // ── Stats ──────────────────────────────────────────────────────────────────
   rating: {
     type: Number,

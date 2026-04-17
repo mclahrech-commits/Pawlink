@@ -1,15 +1,17 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Users, Store, Stethoscope, BarChart2, LogOut, ChevronRight, CheckCircle, XCircle, Flag, User, PawPrint, Search, Bell, Settings, ExternalLink } from 'lucide-react'
+import { LayoutDashboard, Users, Store, Stethoscope, BarChart2, LogOut, ChevronRight, CheckCircle, XCircle, Flag, User, PawPrint, Search, Bell, Settings, ExternalLink, ShieldCheck } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
 
 const NAV_ITEMS = [
   { icon: <LayoutDashboard size={17} />, label: 'Overview',        route: '/admin'         },
-  { icon: <Users size={17} />,           label: 'User Management', route: null             },
+  { icon: <Users size={17} />,           label: 'User Management', route: '/admin/users'   },
   { icon: <Store size={17} />,           label: 'Shops',           route: '/admin/shops'   },
   { icon: <Stethoscope size={17} />,     label: 'Vets',            route: '/admin/vets'    },
-  { icon: <BarChart2 size={17} />,       label: 'Reports',         route: '/admin/reports' },
+  { icon: <ShieldCheck size={17} />,     label: 'Verification',    route: '/admin/verification' },
+  { icon: <User size={17} />,            label: 'Profile',         route: '/admin/profile' },
+  { icon: <Flag size={17} />,            label: 'Flagged Reports', route: '/admin/reports' },
 ]
 
 const MOCK_REPORTS = [
@@ -31,11 +33,147 @@ const FILTERS = ['All', 'Users', 'Pets', 'PetShops', 'Pending', 'Reviewed']
 
 const AdminReports = () => {
   const navigate = useNavigate()
-  const [activeNav, setActiveNav] = useState('Reports')
-  const [reports, setReports] = useState(MOCK_REPORTS)
+  const [activeNav, setActiveNav] = useState('Flagged Reports')
+  const [reports, setReports] = useState([])
   const [filter, setFilter] = useState('All')
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [admin, setAdmin] = useState({ name: 'Admin', role: 'Super Admin', photo: '/vet-default.jpg' })
+
+  // Load admin data — identical to ReportsManagement
+  useEffect(() => {
+    const loadAdmin = () => {
+      try {
+        const cached = localStorage.getItem('user')
+        if (cached) {
+          const parsed = JSON.parse(cached)
+          const rawPhoto = parsed.photo || parsed.avatar || parsed.profilePicture || parsed.profileImage || parsed.image || parsed.picture || parsed.img || parsed.userPhoto || ''
+          const photoUrl = rawPhoto 
+            ? (rawPhoto.startsWith('http') ? rawPhoto : `http://localhost:3000/${rawPhoto.replace(/^\//, '')}`)
+            : '/vet-default.jpg'
+          setAdmin({
+            name: parsed.name || parsed.username || parsed.email || parsed.fullName || 'Admin',
+            role: parsed.role || parsed.type || parsed.userType || 'Super Admin',
+            photo: photoUrl
+          })
+          return
+        }
+        const token = localStorage.getItem('token')
+        if (token) {
+          try {
+            const base64Url = token.split('.')[1]
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+            const payload = JSON.parse(window.atob(base64))
+            const rawPhoto = payload.photo || payload.avatar || payload.profilePicture || payload.profileImage || payload.image || ''
+            const photoUrl = rawPhoto
+              ? (rawPhoto.startsWith('http') ? rawPhoto : `http://localhost:3000/${rawPhoto.replace(/^\//, '')}`)
+              : '/vet-default.jpg'
+            setAdmin({
+              name: payload.name || payload.username || payload.email || payload.fullName || 'Admin',
+              role: payload.role || payload.type || 'Super Admin',
+              photo: photoUrl
+            })
+          } catch (e) { console.log('Token decode failed', e) }
+        }
+      } catch (err) { console.error('Error loading admin:', err) }
+    }
+    loadAdmin()
+  }, [])
+
+  const handleLogout = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    navigate('/admin-login')
+  }
+
+  // Fetch reports on mount
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        setLoading(true)
+        console.log("🔍 Fetching admin reports...")
+        
+        const fetchWithErrorHandling = async (url) => {
+          const token = localStorage.getItem('token')
+          console.log(`🔑 Token exists: ${!!token}`)
+          const res = await fetch(url, {
+            headers: {
+              'Authorization': token ? `Bearer ${token}` : '',
+              'Content-Type': 'application/json'
+            }
+          })
+          console.log(`📍 ${url} - Status: ${res.status}`)
+          
+          const text = await res.text()
+          console.log(`📄 Response text (first 200 chars): ${text.substring(0, 200)}`)
+          
+          if (!res.ok) {
+            console.error(`Error from ${url}:`, res.statusText, text.substring(0, 200))
+            return { success: false, data: [] }
+          }
+          
+          try { return JSON.parse(text) } 
+          catch (e) { return { success: false, data: [] } }
+        }
+        
+        const [listingsRes, vetsRes, petsRes] = await Promise.all([
+          fetchWithErrorHandling('http://localhost:3000/api/admin/listings/pending'),
+          fetchWithErrorHandling('http://localhost:3000/api/admin/vets/pending'),
+          fetchWithErrorHandling('http://localhost:3000/api/admin/petshops/pending')
+        ])
+        
+        const transformedReports = []
+        if (listingsRes.success && listingsRes.data) {
+          transformedReports.push(...listingsRes.data.map(item => ({
+            id: item._id,
+            type: 'pet',
+            name: item.name,
+            reason: 'Pending listing approval',
+            reportedBy: 'System',
+            date: new Date(item.createdAt).toISOString().split('T')[0],
+            status: 'pending',
+            route: `/pets/${item._id}`
+          })))
+        }
+        if (vetsRes.success && vetsRes.data) {
+          transformedReports.push(...vetsRes.data.map(item => ({
+            id: item._id,
+            type: 'user',
+            name: item.name,
+            reason: 'Veterinarian verification pending',
+            reportedBy: 'System',
+            date: new Date(item.createdAt).toISOString().split('T')[0],
+            status: 'pending',
+            route: `/profile/${item._id}`
+          })))
+        }
+        if (petsRes.success && petsRes.data) {
+          transformedReports.push(...petsRes.data.map(item => ({
+            id: item._id,
+            type: 'petshop',
+            name: item.name,
+            reason: 'Pet shop verification pending',
+            reportedBy: 'System',
+            date: new Date(item.createdAt).toISOString().split('T')[0],
+            status: 'pending',
+            route: `/petshop/${item._id}`
+          })))
+        }
+        
+        setReports(transformedReports)
+        setError(null)
+      } catch (err) {
+        console.error('❌ Error fetching reports:', err)
+        setError(err.message)
+        setReports([])
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchReports()
+  }, [])
 
   const filtered = reports.filter(r => {
     const matchFilter =
@@ -49,8 +187,35 @@ const AdminReports = () => {
     return matchFilter && matchSearch
   })
 
-  const handleDismiss = (id) => setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'reviewed' } : r))
-  const handleRemove  = (id) => setReports(prev => prev.filter(r => r.id !== id))
+  const handleDismiss = async (id) => {
+    try {
+      const report = reports.find(r => r.id === id)
+      if (report.type === 'pet') {
+        await fetch(`/api/admin/listings/${id}/approve`, { method: 'PUT' })
+      }
+      setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'reviewed' } : r))
+    } catch (err) {
+      console.error('Error dismissing report:', err)
+      alert('Failed to dismiss report')
+    }
+  }
+
+  const handleRemove = async (id) => {
+    try {
+      const report = reports.find(r => r.id === id)
+      if (report.type === 'pet') {
+        await fetch(`/api/admin/listings/${id}`, { method: 'DELETE' })
+      } else if (report.type === 'user') {
+        await fetch(`/api/admin/vets/${id}/reject`, { method: 'PUT' })
+      } else if (report.type === 'petshop') {
+        await fetch(`/api/admin/petshops/${id}/reject`, { method: 'PUT' })
+      }
+      setReports(prev => prev.filter(r => r.id !== id))
+    } catch (err) {
+      console.error('Error removing report:', err)
+      alert('Failed to remove report')
+    }
+  }
 
   const counts = {
     pending:  reports.filter(r => r.status === 'pending').length,
@@ -60,7 +225,7 @@ const AdminReports = () => {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'Manrope, sans-serif', backgroundColor: '#F0EDE6', marginTop: '-70px' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'Manrope, sans-serif', backgroundColor: '#F0EDE6' }}>
       <style>{`
         @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
         .nav-btn:hover { background-color: rgba(88,129,87,0.12) !important; }
@@ -72,7 +237,7 @@ const AdminReports = () => {
       `}</style>
 
       {/* SIDEBAR */}
-      <aside style={{ width: '240px', flexShrink: 0, background: 'linear-gradient(160deg, #3A5A40 0%, #588157 60%, #A3B18A 100%)', display: 'flex', flexDirection: 'column', padding: '28px 16px', gap: '6px', position: 'sticky', top: 0, height: '100vh' }}>
+      <aside style={{ width: '240px', flexShrink: 0, background: 'linear-gradient(160deg, #3A5A40 0%, #588157 60%, #A3B18A 100%)', display: 'flex', flexDirection: 'column', padding: '28px 16px', gap: '6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 8px', marginBottom: '28px' }}>
           <div style={{ width: '38px', height: '38px', borderRadius: '50%', overflow: 'hidden', border: '2px solid rgba(255,255,255,0.4)', flexShrink: 0 }}>
             <img src='/logo.jpg' alt='logo' style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -87,20 +252,28 @@ const AdminReports = () => {
           </button>
         ))}
 
-        <div style={{ flex: 1 }} />
+        <div style={{ flex: 1, minHeight: '24px' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 10px', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
-          <img src='/vet-default.jpg' alt='admin' style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)' }} />
-          <div style={{ flex: 1 }}>
-            <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: 'white' }}>Mosfa</p>
-            <p style={{ margin: 0, fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>Super Admin</p>
+          <img 
+            src={admin.photo} 
+            alt='admin' 
+            onError={(e) => { e.target.src = '/vet-default.jpg' }}
+            style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)' }} 
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{admin.name}</p>
+            <p style={{ margin: 0, fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>{admin.role}</p>
           </div>
-          <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.6)', padding: '4px' }}><LogOut size={16} /></button>
+          <button onClick={handleLogout} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.6)', padding: '4px', transition: 'color 0.2s' }}
+            onMouseEnter={e => e.currentTarget.style.color = 'white'}
+            onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
+            <LogOut size={16} />
+          </button>
         </div>
       </aside>
 
       {/* MAIN */}
       <main style={{ flex: 1, padding: '32px 36px', overflowY: 'auto' }}>
-
         {/* Topbar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '32px' }}>
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: '100px', padding: '10px 18px', backdropFilter: 'blur(8px)' }}>
@@ -109,12 +282,12 @@ const AdminReports = () => {
               style={{ border: 'none', background: 'transparent', fontSize: '13px', color: '#2d3a2e', width: '100%', fontFamily: 'Manrope, sans-serif' }} />
           </div>
           <button style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.7)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bell size={18} color='#3A5A40' /></button>
-          <button style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.7)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Settings size={18} color='#3A5A40' /></button>
+          <button onClick={() => navigate('/admin/profile')} style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.7)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Settings size={18} color='#3A5A40' /></button>
         </div>
 
         {/* Heading */}
         <div style={{ marginBottom: '24px', animation: 'fadeUp 0.4s ease forwards', opacity: 0 }}>
-          <h2 style={{ margin: '0 0 4px', fontSize: '2rem', fontWeight: '400', color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic' }}>Reports</h2>
+          <h2 style={{ margin: '0 0 4px', fontSize: '2rem', fontWeight: '400', color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic' }}>Flagged Reports</h2>
           <p style={{ margin: 0, fontSize: '13px', color: '#8a9a8c' }}>Review flagged users, pets, and pet shops submitted by the community.</p>
         </div>
 
@@ -145,7 +318,22 @@ const AdminReports = () => {
 
         {/* Reports list */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', animation: 'fadeUp 0.4s ease forwards', animationDelay: '0.15s', opacity: 0 }}>
-          {filtered.length === 0 && (
+          {loading && (
+            <div style={{ textAlign: 'center', padding: '48px 0', color: '#aaa', fontSize: '14px' }}>
+              <p style={{ margin: 0 }}>Loading reports...</p>
+            </div>
+          )}
+          {error && (
+            <div style={{ textAlign: 'center', padding: '48px 0', color: '#e74c3c', fontSize: '14px' }}>
+              <p style={{ margin: 0 }}>{error}</p>
+              {error.includes('No token') && (
+                <p style={{ margin: '10px 0 0', fontSize: '12px' }}>
+                  <a href="/admin-login" style={{ color: '#3A5A40', fontWeight: 'bold' }}>Please log in as admin</a>
+                </p>
+              )}
+            </div>
+          )}
+          {!loading && filtered.length === 0 && (
             <div style={{ textAlign: 'center', padding: '48px 0', color: '#aaa', fontSize: '14px' }}>
               <Flag size={32} style={{ marginBottom: '12px', opacity: 0.3 }} />
               <p style={{ margin: 0 }}>No reports found.</p>

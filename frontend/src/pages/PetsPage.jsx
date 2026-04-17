@@ -239,7 +239,7 @@ const AgeInput = React.memo(({ label, value, unit, onValueChange, onUnitChange, 
 // Pet Card Component
 const PetCard = React.memo(({ pet, wishlisted, onWishlist, myRequest }) => {
   const navigate = useNavigate();
-  const isPending = pet.status === 'Pending';
+  const isPending = myRequest;
   const imageUrl = pet.image ? `http://localhost:3000/${pet.image.replace(/^\/+/, '')}` : '/placeholder-pet.jpg';
 
   const handleWishlist = useCallback((e) => {
@@ -255,8 +255,8 @@ const PetCard = React.memo(({ pet, wishlisted, onWishlist, myRequest }) => {
         <button onClick={handleWishlist} className="pet-card-wishlist-btn">
           <Heart size={16} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />
         </button>
-        {isPending && <span className="pet-card-badge pending">PENDING</span>}
-        {myRequest && !isPending && <span className="pet-card-badge my-request"><Clock size={10} /> Your Request</span>}
+        {isPending && !myRequest && <span className="pet-card-badge pending">PENDING</span>}
+        {myRequest && <span className="pet-card-badge pending">PENDING</span>}
         <div className="pet-card-info">
           <h3 className="pet-card-name">{pet.name}</h3>
           <p className="pet-card-meta">{formatAge(pet.ageWeeks)} • {pet.breed}</p>

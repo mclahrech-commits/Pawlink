@@ -18,30 +18,30 @@ const AdminLogin = () => {
   } = useForm({ defaultValues: { username: '', password: '' } })
 
   useEffect(() => {
-    if (localStorage.getItem('adminToken')) navigate('/admin')
+    if (localStorage.getItem('token')) navigate('/admin')
     setTimeout(() => setMounted(true), 50)
   }, [])
 
   const onSubmit = async (data) => {
     setServerError('')
-
-    // TODO: replace with real API call:
-    // const res = await fetch('/api/admin/login', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(data),
-    // })
-    // if (!res.ok) { setServerError('Invalid username or password.'); return }
-    // const { token } = await res.json()
-    // localStorage.setItem('adminToken', token)
-    // navigate('/admin')
-
-    await new Promise(r => setTimeout(r, 900))
-    if (data.username === 'admin' && data.password === 'admin123') {
-      localStorage.setItem('adminToken', 'mock_admin_token')
+    
+    try {
+      const res = await fetch('http://localhost:3000/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: data.username, password: data.password }),
+      })
+      const result = await res.json()
+      
+      if (!res.ok) { 
+        setServerError(result.message || 'Invalid email or password.')
+        return 
+      }
+      
+      localStorage.setItem('token', result.token)
       navigate('/admin')
-    } else {
-      setServerError('Invalid username or password.')
+    } catch (err) {
+      setServerError('Network error. Please try again.')
     }
   }
 

@@ -1,18 +1,10 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, ArrowLeft, Calendar, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
+import { useUser } from '../components/UserContext'
+import { Search, ArrowLeft, Calendar, Clock, CheckCircle, XCircle, AlertCircle, Loader2 } from 'lucide-react'
 import '@fontsource/manrope'
 
-const MOCK_PATIENTS = [
-  { id: 1, petName: 'Luna', petType: 'Domestic Short Hair', ownerName: 'Sara Meziane', ownerPhoto: null, date: '2026-03-10T10:00:00Z', duration: 20, status: 'confirmed' },
-  { id: 2, petName: 'Cooper', petType: 'Golden Retriever', ownerName: 'Yacine Bouri', ownerPhoto: null, date: '2026-03-10T14:00:00Z', duration: 30, status: 'confirmed' },
-  { id: 3, petName: 'Milo', petType: 'Siamese Cat', ownerName: 'Amira Khelif', ownerPhoto: null, date: '2026-03-09T09:30:00Z', duration: 25, status: 'completed' },
-  { id: 4, petName: 'Bella', petType: 'Golden Retriever', ownerName: 'Nasro Ben', ownerPhoto: null, date: '2026-03-09T11:00:00Z', duration: 20, status: 'completed' },
-  { id: 5, petName: 'Max', petType: 'German Shepherd', ownerName: 'Karim Ouali', ownerPhoto: null, date: '2026-03-08T15:00:00Z', duration: 40, status: 'completed' },
-  { id: 6, petName: 'Cleo', petType: 'Persian Cat', ownerName: 'Nadia Hamdi', ownerPhoto: null, date: '2026-03-11T10:30:00Z', duration: 20, status: 'confirmed' },
-  { id: 7, petName: 'Rocky', petType: 'Labrador', ownerName: 'Sofiane Merabet', ownerPhoto: null, date: '2026-03-07T13:00:00Z', duration: 30, status: 'canceled' },
-]
-
+const BASE_URL = "http://localhost:3000/api"
 const DEFAULT_AVATAR = "/default-avatar.jpg"
 
 const statusConfig = {
@@ -26,16 +18,59 @@ const formatDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday:
 const formatTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 
 const VetPatients = () => {
+  const { user } = useUser()
+  const [appointments, setAppointments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
 
-  const filtered = MOCK_PATIENTS.filter(p => {
-    const matchesSearch = p.petName.toLowerCase().includes(search.toLowerCase()) ||
-      p.ownerName.toLowerCase().includes(search.toLowerCase()) ||
-      p.petType.toLowerCase().includes(search.toLowerCase())
-    const matchesFilter = filter === 'all' || p.status === filter
+  useEffect(() => {
+    if (!user?._id) {
+      setLoading(false)
+      return
+    }
+
+    const fetchAppointments = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        const token = localStorage.getItem("token")
+
+        const res = await fetch(`${BASE_URL}/veterinarians/${user._id}/appointments`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+
+        const data = await res.json()
+
+        if (!res.ok) {
+          throw new Error(data.message || "Failed to load appointments")
+        }
+
+        setAppointments(data.data || [])
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAppointments()
+  }, [user?._id])
+
+  const filtered = appointments.filter(a => {
+    const petName = a.animal?.name || ''
+    const species = a.animal?.species || ''
+    const ownerName = a.bookedBy?.name || ''
+    const matchesSearch =
+      petName.toLowerCase().includes(search.toLowerCase()) ||
+      ownerName.toLowerCase().includes(search.toLowerCase()) ||
+      species.toLowerCase().includes(search.toLowerCase())
+    const matchesFilter = filter === 'all' || a.status === filter
     return matchesSearch && matchesFilter
   })
+
+  const activeCount = appointments.filter(a => a.status === 'pending' || a.status === 'accepted').length
 
   return (
     <div className="vet-patients-page">
@@ -315,7 +350,24 @@ const VetPatients = () => {
 
         .vet-empty {
           text-align: center;
-          color: #aaa;
+          color: #888;
+          padding: 32px 0;
+          font-size: 14px;
+        }
+
+        .vet-loading {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 40px 0;
+          color: #6a7a6c;
+          font-size: 14px;
+        }
+
+        .vet-error {
+          text-align: center;
+          color: #c0392b;
           padding: 32px 0;
           font-size: 14px;
         }
@@ -323,6 +375,14 @@ const VetPatients = () => {
         @keyframes fadeUp {
           from { opacity: 0; transform: translateY(20px); }
           to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .animate-spin {
+          animation: spin 1s linear infinite;
         }
 
         @media (max-width: 968px) {
@@ -444,15 +504,15 @@ const VetPatients = () => {
             </Link>
             <div className="vet-header-title">
               <h1>Patient List</h1>
-              <p>{MOCK_PATIENTS.filter(p => p.status !== 'canceled').length} active bookings</p>
+              <p>{activeCount} active bookings</p>
             </div>
           </div>
 
           <div className="vet-stats">
             {[
-              { label: 'Total', value: MOCK_PATIENTS.length, color: '#2d3a2e' },
-              { label: 'Confirmed', value: MOCK_PATIENTS.filter(p => p.status === 'confirmed').length, color: '#2563EB' },
-              { label: 'Completed', value: MOCK_PATIENTS.filter(p => p.status === 'completed').length, color: '#3A5A40' },
+              { label: 'Total', value: appointments.length, color: '#2d3a2e' },
+              { label: 'Accepted', value: appointments.filter(p => p.status === 'accepted').length, color: '#2563EB' },
+              { label: 'Pending', value: appointments.filter(p => p.status === 'pending').length, color: '#D4830A' },
             ].map((s, i) => (
               <div key={i} className="vet-stat-pill">
                 <p className="vet-stat-value" style={{ color: s.color }}>{s.value}</p>
@@ -481,42 +541,59 @@ const VetPatients = () => {
         </div>
 
         <div className="vet-table-container">
-          <div className="vet-table-header">
-            {['Patient', 'Owner', 'Date & Time', 'Duration', 'Status'].map(h => (
-              <span key={h}>{h}</span>
-            ))}
-          </div>
-
-          {filtered.length === 0 ? (
-            <p className="vet-empty">No patients found.</p>
+          {loading ? (
+            <div className="vet-loading">
+              <Loader2 size={18} className="animate-spin" />
+              <span>Loading appointments...</span>
+            </div>
+          ) : error ? (
+            <div className="vet-error">
+              <p>{error}</p>
+            </div>
           ) : (
-            filtered.map((p) => {
-              const status = statusConfig[p.status]
-              return (
-                <div key={p.id} className="vet-table-row">
-                  <div className="vet-patient-cell">
-                    <img src={DEFAULT_AVATAR} alt={p.petName} />
-                    <div className="vet-patient-info">
-                      <p>{p.petName}</p>
-                      <p>{p.petType}</p>
+            <>
+              <div className="vet-table-header">
+                {['Patient', 'Owner', 'Date & Time', 'Duration', 'Status'].map(h => (
+                  <span key={h}>{h}</span>
+                ))}
+              </div>
+
+              {filtered.length === 0 ? (
+                <p className="vet-empty">No patients found.</p>
+              ) : (
+                filtered.map((appt) => {
+                  const cfg = statusConfig[appt.status] || statusConfig.pending
+                  const petName = appt.animal?.name || 'Unknown Pet'
+                  const petType = appt.animal?.species || appt.type || 'Unknown'
+                  const ownerName = appt.bookedBy?.name || 'Unknown Owner'
+
+                  return (
+                    <div key={appt._id} className="vet-table-row">
+                      <div className="vet-patient-cell">
+                        <img src={DEFAULT_AVATAR} alt={petName} />
+                        <div className="vet-patient-info">
+                          <p>{petName}</p>
+                          <p>{petType}</p>
+                        </div>
+                      </div>
+
+                      <div className="vet-owner-cell">{ownerName}</div>
+
+                      <div className="vet-date-cell">
+                        <p><Calendar size={11} color='#588157' /> {formatDate(appt.date)}</p>
+                        <p><Clock size={11} color='#8a9a8c' /> {formatTime(appt.date)}</p>
+                      </div>
+
+                      <div className="vet-duration-cell">{appt.duration || 30} min</div>
+
+                      <span className="vet-status-badge" style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+                        {cfg.icon} {cfg.label}
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="vet-owner-cell">{p.ownerName}</div>
-
-                  <div className="vet-date-cell">
-                    <p><Calendar size={11} color='#588157' /> {formatDate(p.date)}</p>
-                    <p><Clock size={11} color='#8a9a8c' /> {formatTime(p.date)}</p>
-                  </div>
-
-                  <div className="vet-duration-cell">{p.duration} min</div>
-
-                  <span className="vet-status-badge" style={{ backgroundColor: status.bg, color: status.color }}>
-                    {status.icon} {status.label}
-                  </span>
-                </div>
-              )
-            })
+                  )
+                })
+              )}
+            </>
           )}
         </div>
       </div>

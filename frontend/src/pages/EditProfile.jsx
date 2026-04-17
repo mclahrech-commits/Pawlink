@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Save } from 'lucide-react'
+import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Save, Phone, MessageCircle } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from "../components/UserContext";
@@ -65,15 +65,20 @@ const EditProfile = () => {
     cardExpiry: "",
     cardCvv: "",
     cardHolderName: "",
+    phone: "",
+    telegram: "",
+    licenseNumber: "",
   });
 
   const [photo, setPhoto] = useState(null);
   const [activeNav, setActiveNav] = useState("Personal Info");
-  const [idFile, setIdFile] = useState(null);
+  const [licenseCertFile, setLicenseCertFile] = useState(null);
+  const [idDocFile, setIdDocFile] = useState(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const photoRef = useRef();
-  const idRef = useRef();
+  const licenseCertRef = useRef();
+  const idDocRef = useRef();
 
   const userId = user?._id || user?.id
 
@@ -93,6 +98,9 @@ const EditProfile = () => {
         cardExpiry: user.cardExpiry || "",
         cardCvv: user.cardCvv || "",
         cardHolderName: user.cardHolderName || "",
+        phone: user.phone || "",
+        telegram: user.telegram || "",
+        licenseNumber: user.licenseNumber || "",
       });
       setPhoto(user.image || null);
     }
@@ -130,6 +138,7 @@ const EditProfile = () => {
     if (user.role === "veterinarian") {
       payload.specialty = form.jobTitle;
       payload.address = form.location;
+      payload.licenseNumber = form.licenseNumber;
     } else if (user.role === "petshop") {
       payload.shopName = form.jobTitle;
       payload.address = form.location;
@@ -141,6 +150,10 @@ const EditProfile = () => {
       payload.location = form.location;
     }
 
+    // Phone & telegram for EVERYONE
+    payload.phone = form.phone;
+    payload.telegram = form.telegram;
+
     const endpoints = {
       veterinarian: `http://localhost:3000/api/veterinarians/${userId}`,
       petshop: `http://localhost:3000/api/petshops/${userId}`,
@@ -150,9 +163,13 @@ const EditProfile = () => {
 
     try {
       const formData = new FormData();
-      Object.keys(payload).forEach(key => formData.append(key, payload[key]));
+      Object.keys(payload).forEach(key => {
+        if (payload[key] != null) formData.append(key, payload[key]);
+      });
+      
       if (photoRef.current?.files[0]) formData.append("image", photoRef.current.files[0]);
-      if (idRef.current?.files[0]) formData.append("idFile", idRef.current.files[0]);
+      if (licenseCertRef.current?.files[0]) formData.append("licenseCertificate", licenseCertRef.current.files[0]);
+      if (idDocRef.current?.files[0]) formData.append("identificationDocument", idDocRef.current.files[0]);
 
       const res = await fetch(endpoint, {
         method: "PUT",
@@ -187,6 +204,9 @@ const EditProfile = () => {
           cardExpiry: updated.cardExpiry || form.cardExpiry,
           cardCvv: updated.cardCvv || form.cardCvv,
           cardHolderName: updated.cardHolderName || form.cardHolderName,
+          phone: updated.phone ?? form.phone,
+          telegram: updated.telegram ?? form.telegram,
+          licenseNumber: updated.licenseNumber ?? form.licenseNumber,
         });
         setPhoto(updated.image || user.image); 
         setSaved(true);
@@ -232,7 +252,7 @@ const EditProfile = () => {
   const avatarSrc = getImageUrl(photo);
 
   return (
-    <div className="edit-profile-page">
+    <div className="edit-profile-page" style={{marginTop:"-70px"}}>
       <style>{`
         .edit-profile-page {
           min-height: 100vh;
@@ -619,7 +639,7 @@ const EditProfile = () => {
         /* Form Actions */
         .form-actions {
           display: flex;
-          align-items: center;
+          align-items: flex-end;
           justify-content: space-between;
           padding-top: 8px;
           gap: 16px;
@@ -628,6 +648,9 @@ const EditProfile = () => {
         .id-upload {
           flex: 1;
           min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
         }
         
         .id-btn {
@@ -915,6 +938,35 @@ const EditProfile = () => {
               </div>
             </div>
 
+            {/* Phone & Telegram — EVERYONE */}
+            <div className="form-row">
+              <div className="form-group">
+                <label className="form-label">Phone Number</label>
+                <div className="input-wrapper">
+                  <input 
+                    value={form.phone} 
+                    onChange={handleChange('phone')} 
+                    className="form-input" 
+                    placeholder='+1 234 567 890' 
+                  />
+                  <Phone size={14} className="input-icon" />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Telegram</label>
+                <div className="input-wrapper">
+                  <input 
+                    value={form.telegram} 
+                    onChange={handleChange('telegram')} 
+                    className="form-input" 
+                    placeholder='@username' 
+                  />
+                  <MessageCircle size={14} className="input-icon" />
+                </div>
+              </div>
+            </div>
+
+            {/* Vet / PetShop specific */}
             {(user.role === "veterinarian" || user.role === "petshop") && (
               <div className="form-group">
                 <label className="form-label">
@@ -928,6 +980,22 @@ const EditProfile = () => {
                     placeholder={user.role === "veterinarian" ? "e.g. Small Animal Medicine" : "Your shop name"}
                   />
                   <Briefcase size={14} className="input-icon" />
+                </div>
+              </div>
+            )}
+
+            {/* Vet License Number */}
+            {user.role === "veterinarian" && (
+              <div className="form-group">
+                <label className="form-label">License Number</label>
+                <div className="input-wrapper">
+                  <input
+                    value={form.licenseNumber}
+                    onChange={handleChange("licenseNumber")}
+                    className="form-input"
+                    placeholder="Veterinary License Number"
+                  />
+                  <FileText size={14} className="input-icon" />
                 </div>
               </div>
             )}
@@ -1005,23 +1073,45 @@ const EditProfile = () => {
             <div className="form-actions">
               {(user.role === "veterinarian" || user.role === "petshop") ? (
                 <div className="id-upload">
+                  {user.role === "veterinarian" && (
+                    <>
+                      <input
+                        ref={licenseCertRef}
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(e) => setLicenseCertFile(e.target.files[0])}
+                        style={{ display: "none" }}
+                      />
+                      <button
+                        className="id-btn"
+                        onClick={() => licenseCertRef.current.click()}
+                      >
+                        <FileText size={14} />
+                        {licenseCertFile ? licenseCertFile.name : "Upload License Certificate"}
+                      </button>
+                    </>
+                  )}
+
                   <input
-                    ref={idRef}
+                    ref={idDocRef}
                     type="file"
                     accept="image/*,.pdf"
-                    onChange={(e) => setIdFile(e.target.files[0])}
+                    onChange={(e) => setIdDocFile(e.target.files[0])}
                     style={{ display: "none" }}
                   />
                   <button
                     className="id-btn"
-                    onClick={() => idRef.current.click()}
+                    onClick={() => idDocRef.current.click()}
                   >
                     <FileText size={14} />
-                    {idFile ? idFile.name : "Choose File"}
+                    {idDocFile ? idDocFile.name : (user.role === "veterinarian" ? "Upload National ID" : "Upload National Identity Card")}
                   </button>
+
                   <p className="id-hint">
-                    <CreditCard size={11} />
-                    {user.role === "veterinarian" ? "Upload National ID + Vet License" : "Upload National Identity Card"}
+                    <CreditCard size={21} />
+                    {user.role === "veterinarian" 
+                      ? "License Certificate + National ID required for verification must be jpeg, jpg, png, gif, webp (photos)  " 
+                      : "National Identity Card required for verification must be jpeg, jpg, png, gif, webp (photos)"}
                   </p>
                 </div>
               ) : (

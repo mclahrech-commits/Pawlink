@@ -53,7 +53,7 @@ const getVeterinarianById = async (req, res) => {
 
 const updateVeterinarian = async (req, res) => {
   try {
-    // Ownership check — vet can only update their own profile
+    // Ownership check
     if (req.params.id !== req.user.id.toString() && req.user.role !== "admin") {
       return res.status(403).json({
         success: false,
@@ -61,7 +61,7 @@ const updateVeterinarian = async (req, res) => {
       });
     }
 
-    // Whitelist allowed fields only
+    // Whitelist allowed fields
     const {
       address,
       licenseNumber,
@@ -73,35 +73,47 @@ const updateVeterinarian = async (req, res) => {
       contact,
       bio,
     } = req.body;
+
     const updates = {};
-    if (address) updates.address = address;
-    if (licenseNumber) updates.licenseNumber = licenseNumber;
-    if (specialty) updates.specialty = specialty;
-    if (telegram) updates.telegram = telegram;
-    if (phone) updates.phone = phone;
-    if (availability) updates.availability = availability;
-    if (name) updates.name = name;
-    if (contact) updates.contact = contact;
-    if (bio) updates.bio = bio;
+    if (address != null) updates.address = address;
+    if (licenseNumber != null) updates.licenseNumber = licenseNumber;
+    if (specialty != null) updates.specialty = specialty;
+    if (telegram != null) updates.telegram = telegram;
+    if (phone != null) updates.phone = phone;
+    if (availability != null) updates.availability = availability;
+    if (name != null) updates.name = name;
+    if (contact != null) updates.contact = contact;
+    if (bio != null) updates.bio = bio;
+
+    // Helper to safely save an uploaded file and return its relative path
+    const saveFile = (fieldName) => {
+      if (req.files?.[fieldName]) {
+        const filePath = req.files[fieldName][0].path;
+        const path = require("path");
+        const uploadDir = path.join(__dirname, "../uploads");
+        const resolvedPath = path.resolve(filePath);
+
+        if (!resolvedPath.startsWith(uploadDir)) {
+          throw new Error("Invalid file path detected");
+        }
+
+        const relativePath = path
+          .relative(path.join(__dirname, ".."), filePath)
+          .replace(/\\/g, "/");
+
+        return relativePath;
+      }
+      return undefined;
+    };
 
     if (req.files?.image) {
-      const imagePath = req.files.image[0].path;
-
-      const path = require("path");
-      const uploadDir = path.join(__dirname, "../uploads");
-      const resolvedPath = path.resolve(imagePath);
-
-      if (!resolvedPath.startsWith(uploadDir)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid file path detected",
-        });
-      }
-      const relativePath = path
-        .relative(path.join(__dirname, ".."), imagePath)
-        .replace(/\\/g, "/");
-
-      updates.image = relativePath;
+      updates.image = saveFile("image");
+    }
+    if (req.files?.licenseCertificate) {
+      updates.licenseCertificate = saveFile("licenseCertificate");
+    }
+    if (req.files?.identificationDocument) {
+      updates.identificationDocument = saveFile("identificationDocument");
     }
 
     const veterinarian = await Veterinarian.findByIdAndUpdate(
@@ -115,6 +127,7 @@ const updateVeterinarian = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Veterinarian not found" });
     }
+
     res.status(200).json({ success: true, data: veterinarian });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -164,13 +177,12 @@ const bookAppointment = async (req, res) => {
         .json({ success: false, message: "Date and type are required" });
     }
 
-    // Prevent booking in the past
-    // Prevent booking in the past (with 1 minute buffer)
+    // Prevent booking in the past by comparing calendar dates only.
     const appointmentDate = new Date(date);
     const now = new Date();
-    const oneMinuteAgo = new Date(now.getTime() - 60000);
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    if (appointmentDate < oneMinuteAgo) {
+    if (appointmentDate < todayStart) {
       return res.status(400).json({
         success: false,
         message: "Cannot book an appointment in the past",
