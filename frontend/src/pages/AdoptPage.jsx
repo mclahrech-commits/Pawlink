@@ -31,6 +31,41 @@ const STEPS = [
   { id: 4, icon: <MessageSquare size={16} />, label: "Your Message" },
 ];
 
+const HOUSING_OPTIONS = [
+  { label: "House", value: "house" },
+  { label: "Apartment", value: "apartment" },
+  { label: "Farm", value: "farm" },
+  { label: "Other", value: "other" },
+];
+
+const EXPERIENCE_OPTIONS = [
+  { label: "None", value: "none" },
+  { label: "Some experience", value: "intermediate" },
+  { label: "Very experienced", value: "experienced" },
+];
+
+const normalizeHomeType = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (["house", "apartment", "farm", "other"].includes(normalized)) {
+    return normalized;
+  }
+  if (normalized.includes("house")) return "house";
+  if (normalized.includes("apart")) return "apartment";
+  if (normalized.includes("farm")) return "farm";
+  return "other";
+};
+
+const normalizeExperience = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (["none", "beginner", "intermediate", "experienced"].includes(normalized)) {
+    return normalized;
+  }
+  if (normalized.includes("very")) return "experienced";
+  if (normalized.includes("some")) return "intermediate";
+  if (normalized.includes("beginner")) return "beginner";
+  return "none";
+};
+
 const formatAge = (weeks) => {
   if (!weeks || isNaN(weeks) || weeks <= 0) return "Unknown";
   if (weeks < 4) return `${Math.round(weeks * 7)}d`;
@@ -65,6 +100,8 @@ const AdoptPage = () => {
   });
 
   const set = (key, val) => setForm((prev) => ({ ...prev, [key]: val }));
+
+  const shopName = pet?.owner?.name || "the shop";
 
   useEffect(() => {
     const fetchPet = async () => {
@@ -105,7 +142,11 @@ const AdoptPage = () => {
             (req) => req.pet._id === id && req.status === "pending",
           );
           if (pending) {
-            setExistingReq(pending);
+            setExistingReq({
+              ...pending,
+              submittedAt: pending.submittedAt || pending.createdAt,
+              shopName: pending.shopName || shopName,
+            });
           }
         }
       } catch (err) {
@@ -116,7 +157,7 @@ const AdoptPage = () => {
     if (user && id) {
       fetchExistingRequest();
     }
-  }, [user, id]);
+  }, [user, id, shopName]);
 
   const canNext = () => {
     if (step === 1) return !!form.housing && !!form.hasGarden;
@@ -130,22 +171,18 @@ const AdoptPage = () => {
   const saveRequest = async (petId) => {
     try {
       const token = localStorage.getItem("token");
-      console.log("📤 Submitting adoption request");
-      console.log("Token:", token ? "✅ Present" : "❌ Missing");
-      console.log("petId:", petId);
-      console.log("URL:", `${API_URL}/animals/${petId}/adopt`);
-      
       const requestBody = {
-        homeType: form.housing,
+        homeType: normalizeHomeType(form.housing),
         contactPhone: form.phone,
         address: form.housing,
         message: form.message,
         reason: form.petDetails,
-        experience: form.experience,
-        hasOtherPets: form.hasPets === "yes",
+        experience: normalizeExperience(form.experience),
+        hasOtherPets: String(form.hasPets).toLowerCase() === "yes",
       };
-      console.log("Request body:", requestBody);
-      
+
+      console.log("Adoption request payload:", requestBody);
+
       const response = await fetch(`${API_URL}/animals/${petId}/adopt`, {
         method: "POST",
         headers: {
@@ -154,26 +191,33 @@ const AdoptPage = () => {
         },
         body: JSON.stringify(requestBody),
       });
-      
-      console.log("Response status:", response.status);
       const data = await response.json();
       console.log("Response data:", data);
       
       if (!response.ok) {
         throw new Error(data.message || "Failed to submit request");
       }
-      setExistingReq(data.data);
-      return data.data;
+
+      const normalizedRequest = {
+        ...data.data,
+        submittedAt: data.data.submittedAt || data.data.createdAt,
+        shopName: data.data.shopName || shopName,
+      };
+
+      setExistingReq(normalizedRequest);
+      return normalizedRequest;
     } catch (err) {
       console.error("❌ Adoption request failed:", err);
       return null;
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!pet?._id) return;
-    saveRequest(pet._id);
-    setSubmitted(true);
+    const result = await saveRequest(pet._id);
+    if (result) {
+      setSubmitted(true);
+    }
   };
 
   const handleCancel = () => {
@@ -1849,9 +1893,7 @@ const AdoptPage = () => {
                 </div>
                 <div className="shop-info">
                   <p className="shop-label">Listed by</p>
-                  <p className="shop-name">
-                    {pet.shop?.name || "Unknown shop"}
-                  </p>
+                  <p className="shop-name">{shopName}</p>
                 </div>
               </div>
             </div>
@@ -1903,10 +1945,15 @@ const AdoptPage = () => {
                       <h3 className="pending-title">Request Pending Review</h3>
                       <p className="pending-date">
                         Submitted{" "}
-                        {new Date(existingReq.submittedAt).toLocaleDateString(
-                          "en-GB",
-                          { day: "numeric", month: "short", year: "numeric" },
-                        )}
+                        {new Date(
+                          existingReq.submittedAt ||
+                            existingReq.createdAt ||
+                            existingReq.updatedAt,
+                        ).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
                       </p>
                     </div>
                   </div>
@@ -1914,8 +1961,10 @@ const AdoptPage = () => {
                   <p className="pending-text">
                     You've already submitted an adoption request for{" "}
                     <strong>{pet.name}</strong>. The shop{" "}
-                    <strong className="shop">{existingReq.shopName}</strong> is
-                    reviewing your application — you'll hear back soon.
+                    <strong className="shop">
+                      {existingReq.shopName || shopName}
+                    </strong>{" "}
+                    is reviewing your application — you'll hear back soon.
                   </p>
 
                   <div className="pending-info">
@@ -1984,13 +2033,13 @@ const AdoptPage = () => {
                       <div className="form-group">
                         <label className="field-label">Type of housing</label>
                         <div className="options-row">
-                          {["House", "Apartment", "Villa", "Other"].map((h) => (
+                          {HOUSING_OPTIONS.map((option) => (
                             <button
-                              key={h}
-                              className={`option-btn ${form.housing === h ? "selected" : ""}`}
-                              onClick={() => set("housing", h)}
+                              key={option.value}
+                              className={`option-btn ${form.housing === option.value ? "selected" : ""}`}
+                              onClick={() => set("housing", option.value)}
                             >
-                              {h}
+                              {option.label}
                             </button>
                           ))}
                         </div>
@@ -2101,17 +2150,15 @@ const AdoptPage = () => {
                           Experience with pets
                         </label>
                         <div className="options-row">
-                          {["None", "Some experience", "Very experienced"].map(
-                            (h) => (
-                              <button
-                                key={h}
-                                className={`option-btn ${form.experience === h ? "selected" : ""}`}
-                                onClick={() => set("experience", h)}
-                              >
-                                {h}
-                              </button>
-                            ),
-                          )}
+                          {EXPERIENCE_OPTIONS.map((option) => (
+                            <button
+                              key={option.value}
+                              className={`option-btn ${form.experience === option.value ? "selected" : ""}`}
+                              onClick={() => set("experience", option.value)}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -2121,8 +2168,7 @@ const AdoptPage = () => {
                     <div>
                       <h3 className="form-title">Your Message</h3>
                       <p className="form-subtitle">
-                        Tell {pet.shop?.name || "the shop"} why {pet.name} would
-                        be a great fit.
+                        Tell {shopName} why {pet.name} would be a great fit.
                       </p>
 
                       <div className="form-group">

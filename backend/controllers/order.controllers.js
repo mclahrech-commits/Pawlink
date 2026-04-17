@@ -7,7 +7,8 @@ const getAllOrders = async (req, res) => {
   try {
     const orders = await Order.find()
       .populate("user", "name email")
-      .populate("products.product", "name price image");
+      .populate("products.product", "name price images image")
+      .sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: orders });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -17,10 +18,9 @@ const getAllOrders = async (req, res) => {
 // GET my orders — regular user
 const getMyOrders = async (req, res) => {
   try {
-    const orders = await Order.find({ user: req.user.id }).populate(
-      "products.product",
-      "name price image",
-    );
+    const orders = await Order.find({ user: req.user.id })
+      .populate("products.product", "name price images image")
+      .sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: orders });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -32,7 +32,7 @@ const getOrderById = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
       .populate("user", "name email")
-      .populate("products.product", "name price image");
+      .populate("products.product", "name price images image");
     if (!order)
       return res
         .status(404)
