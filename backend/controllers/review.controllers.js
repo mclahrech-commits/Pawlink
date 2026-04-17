@@ -1,6 +1,7 @@
 const Review = require("../models/Review.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
+const { createNotification } = require("../utils/notifications");
 
 const getTargetType = (req) => {
   if (req.baseUrl.includes("/petshops")) return "PetShop";
@@ -80,6 +81,12 @@ const createReview = async (req, res) => {
     await target.save();
 
     const populated = await review.populate("reviewer", "name image");
+    await createNotification(
+      target._id,
+      " review",
+      "new review",
+      `${allReviews[allReviews.length - 1].reviewer.name} has rated you.`,
+    );
     res.status(201).json({ success: true, data: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -139,6 +146,12 @@ const createProductReview = async (req, res) => {
     });
 
     const populated = await review.populate("reviewer", "name image");
+    await createNotification(
+      review.target,
+      "review",
+      "new review",
+      `${allReviews[allReviews.length - 1].reviewer.name} has rated your product.`,
+    );
     res.status(201).json({ success: true, data: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

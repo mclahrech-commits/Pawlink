@@ -16,6 +16,8 @@ const {
   getPendingApproval,
   createAdoptionRequest,
   getMyRequests,
+  updateRequestStatus,  // <-- ADD THIS
+  getPetRequests,       // <-- ADD THIS
 } = require("../controllers/animal.controllers");
 
 // ==================== PUBLIC ROUTES ====================
@@ -24,7 +26,9 @@ router.get("/stats", getAnimalStats);
 
 // Must come before /:id to avoid route matching conflict
 router.get("/my-requests", auth, getMyRequests);
+router.get("/pet-requests", auth, getPetRequests);
 router.post("/:petId/adopt", auth, createAdoptionRequest);
+router.patch("/requests/:requestId/status", auth, updateRequestStatus);
 router.get("/:id", getAnimalById);
 // ==================== PROTECTED ROUTES ====================
 router.get(
@@ -43,7 +47,7 @@ router.post(
 router.put(
   "/:id",
   auth,
-  checkRole("user", "veterinarian", "pershop", "admin"),
+  checkRole("user", "veterinarian", "petshop", "admin"),
   updateAnimal,
 );
 router.delete(

@@ -111,6 +111,7 @@ const AdoptPage = () => {
         const data = await response.json();
 
         if (data.success) {
+          console.log(data.data)
           setPet(data.data);
         } else {
           setError(data.message || "Pet not found");
@@ -127,37 +128,34 @@ const AdoptPage = () => {
   }, [id]);
 
   // Check for existing adoption request
-  useEffect(() => {
-    const fetchExistingRequest = async () => {
-      if (!user) return;
-      try {
-        const response = await fetch(`${API_URL}/animals/my-requests`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        const data = await response.json();
-        if (data.success) {
-          const pending = data.data.find(
-            (req) => req.pet._id === id && req.status === "pending",
-          );
-          if (pending) {
-            setExistingReq({
-              ...pending,
-              submittedAt: pending.submittedAt || pending.createdAt,
-              shopName: pending.shopName || shopName,
-            });
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching requests:", err);
-      }
-    };
+  // Check for existing adoption request
+useEffect(() => {
+  const fetchExistingRequest = async () => {
+    if (!user || !id) return;
+    try {
+      const response = await fetch(`${API_URL}/animals/my-requests`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      });
+      const data = await response.json();
 
-    if (user && id) {
-      fetchExistingRequest();
+      if (data.success) {
+        const pending = data.data.find((req) => {
+          const petId = req.pet?._id || req.pet;
+          return petId === id && req.status === "pending";
+        });
+        if (pending) {
+          setExistingReq({
+            ...pending,
+            submittedAt: pending.submittedAt || pending.createdAt,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching requests:", err);
     }
-  }, [user, id, shopName]);
+  };
+  fetchExistingRequest();
+}, [user, id]);
 
   const canNext = () => {
     if (step === 1) return !!form.housing && !!form.hasGarden;
@@ -220,10 +218,40 @@ const AdoptPage = () => {
     }
   };
 
-  const handleCancel = () => {
+   const handleCancel = async () => {
+  if (!existingReq?._id) return;
+
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`${API_URL}/animals/requests/${existingReq._id}/status`, {
+      method: "PATCH",
+      headers: { 
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ status: "cancelled" })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to cancel");
+    }
+
     setExistingReq(null);
     setShowCancelConfirm(false);
-  };
+
+  } catch (err) {
+    console.error("Cancel request failed:", err);
+    alert(err.message || "Failed to cancel request. Please try again.");
+  }
+};
+  if (loading) return (
+  <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
+  </div>
+)
 
   if (loading)
     return (
@@ -248,7 +276,132 @@ const AdoptPage = () => {
 
   if (submitted)
     return (
-      <div className="adopt-page success-page">
+      <div style={{
+        marginTop:"-70px",
+        minHeight: '100vh',
+        backgroundColor: '#F5F2EC',
+        fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+        padding: '40px 20px',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: '110px'
+      }}>
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '56px 48px',
+          border: '1px solid #E0DDD6',
+          boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
+          textAlign: 'center',
+          maxWidth: '520px',
+          width: '100%',
+          position: 'relative',
+          overflow: 'hidden',
+          animation: 'fadeUp 0.6s ease'
+        }}>
+          {/* Top gradient line */}
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '4px',
+            background: 'linear-gradient(90deg, #3A5A40, #588157, #3A5A40)',
+            backgroundSize: '200% 100%',
+            animation: 'shimmer 2s infinite'
+          }} />
+          
+          {/* Icon */}
+          <div style={{
+            fontSize: '72px',
+            marginBottom: '24px',
+            display: 'block',
+            animation: 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+            filter: 'drop-shadow(0 4px 12px rgba(58,90,64,0.2))'
+          }}>
+            🐾
+          </div>
+          
+          {/* Title */}
+          <h2 style={{
+            margin: '0 0 16px',
+            fontSize: '2rem',
+            fontWeight: 800,
+            color: '#2d3a2e',
+            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+            animation: 'slideUp 0.5s ease 0.2s both'
+          }}>
+            Request Sent!
+          </h2>
+          
+          {/* Description */}
+          <p style={{
+            margin: '0 0 32px',
+            fontSize: '16px',
+            color: '#5a6a5c',
+            lineHeight: 1.7,
+            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+            animation: 'slideUp 0.5s ease 0.3s both'
+          }}>
+            Your adoption request for <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.name}</strong> has been submitted to <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.shop?.name || "the shop"}</strong>. They'll review your application and get back to you soon.
+          </p>
+          
+          {/* Buttons */}
+          <div style={{
+  display: 'flex',
+  gap: '16px',
+  justifyContent: 'center',
+  flexWrap: 'wrap',
+  animation: 'slideUp 0.5s ease 0.4s both'
+}}>
+  <button 
+    onClick={() => navigate("/pets")}
+    style={{
+      padding: '14px 32px',
+      borderRadius: '14px',
+      border: '2px solid #E0DDD6',
+      fontSize: '14px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '8px',
+      backgroundColor: '#F5F2EC',
+      color: '#3A5A40',
+      textDecoration: 'none',
+      position: 'relative',
+      overflow: 'hidden',
+      transform: 'translateY(0)',
+      boxShadow: 'none'
+    }}
+    onMouseEnter={(e) => {
+      e.target.style.backgroundColor = '#E8E5DF';
+      e.target.style.borderColor = '#3A5A40';
+      e.target.style.transform = 'translateY(-3px)';
+      e.target.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+    }}
+    onMouseLeave={(e) => {
+      e.target.style.backgroundColor = '#F5F2EC';
+      e.target.style.borderColor = '#E0DDD6';
+      e.target.style.transform = 'translateY(0)';
+      e.target.style.boxShadow = 'none';
+    }}
+    onMouseDown={(e) => {
+      e.target.style.transform = 'translateY(-1px)';
+    }}
+    onMouseUp={(e) => {
+      e.target.style.transform = 'translateY(-3px)';
+    }}
+  >
+    Browse More Pets
+  </button>
+</div>
+        </div>
+        {/* Inject keyframes */}
         <style>{`
           .adopt-page.success-page {
             margin-top: -70px;

@@ -1,35 +1,74 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Search, Heart, MapPin, ChevronRight, ChevronDown, X, SlidersHorizontal, Clock } from 'lucide-react';
-import '@fontsource/manrope';
-import { useUser } from '../components/UserContext';
-import { getImageUrl } from '../utils/getImageUrl';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
+import { useNavigate, Link } from "react-router-dom";
+import {
+  Search,
+  Heart,
+  MapPin,
+  ChevronRight,
+  ChevronDown,
+  X,
+  SlidersHorizontal,
+  Clock,
+} from "lucide-react";
+import "@fontsource/manrope";
+import { useUser } from "../components/UserContext";
+import { getImageUrl } from "../utils/getImageUrl";
 
-const API_URL = 'http://localhost:3000/api';
+const API_URL = "http://localhost:3000/api";
 
 const ALL_TRAITS = [
-  'Friendly','Playful','Calm','Energetic','Gentle','Loyal','Affectionate',
-  'Curious','Introverted','Protective','Vocal','Independent','Kid-friendly',
-  'Good with cats','Vaccinated','House-trained','Indoor','Low-maintenance',
-  'Nocturnal','Smart','Quiet','Clean','Small',
+  "Friendly",
+  "Playful",
+  "Calm",
+  "Energetic",
+  "Gentle",
+  "Loyal",
+  "Affectionate",
+  "Curious",
+  "Introverted",
+  "Protective",
+  "Vocal",
+  "Independent",
+  "Kid-friendly",
+  "Good with cats",
+  "Vaccinated",
+  "House-trained",
+  "Indoor",
+  "Low-maintenance",
+  "Nocturnal",
+  "Smart",
+  "Quiet",
+  "Clean",
+  "Small",
 ];
 
-const UNITS = ['days', 'weeks', 'months', 'years'];
+const UNITS = ["days", "weeks", "months", "years"];
 
 const toWeeks = (val, unit) => {
   if (!val || isNaN(val) || val <= 0) return null;
   const n = parseFloat(val);
-  switch(unit) {
-    case 'days': return n / 7;
-    case 'weeks': return n;
-    case 'months': return n * 4.33;
-    case 'years': return n * 52;
-    default: return n;
+  switch (unit) {
+    case "days":
+      return n / 7;
+    case "weeks":
+      return n;
+    case "months":
+      return n * 4.33;
+    case "years":
+      return n * 52;
+    default:
+      return n;
   }
 };
 
 const formatAge = (weeks) => {
-  if (!weeks || weeks < 0) return 'Unknown';
+  if (!weeks || weeks < 0) return "Unknown";
   if (weeks < 4) return `${Math.round(weeks * 7)}d`;
   if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
   const yrs = weeks / 52;
@@ -47,25 +86,25 @@ const useAuthFetch = () => {
     }
     abortControllerRef.current = new AbortController();
 
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem("token");
     const headers = {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...options.headers,
     };
-    
+
     if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+      headers["Authorization"] = `Bearer ${token}`;
     }
-    
+
     try {
       const response = await fetch(url, {
         ...options,
         headers,
         signal: abortControllerRef.current.signal,
       });
-      
+
       if (!response.ok) {
-        let errorMessage = 'Something went wrong';
+        let errorMessage = "Something went wrong";
         try {
           const data = await response.json();
           errorMessage = data.message || errorMessage;
@@ -74,11 +113,11 @@ const useAuthFetch = () => {
         }
         throw new Error(errorMessage);
       }
-      
+
       const data = await response.json();
       return data;
     } catch (error) {
-      if (error.name === 'AbortError') {
+      if (error.name === "AbortError") {
         return { aborted: true };
       }
       throw error;
@@ -101,9 +140,19 @@ const FilterSection = React.memo(({ label, children, defaultOpen = true }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="filter-section">
-      <button onClick={() => setOpen(o => !o)} className="filter-section-toggle">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="filter-section-toggle"
+      >
         <span className="filter-section-label">{label}</span>
-        <ChevronDown size={14} color='#aaa' style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
+        <ChevronDown
+          size={14}
+          color="#aaa"
+          style={{
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 0.2s",
+          }}
+        />
       </button>
       {open && <div className="filter-section-content">{children}</div>}
     </div>
@@ -111,75 +160,103 @@ const FilterSection = React.memo(({ label, children, defaultOpen = true }) => {
 });
 
 // Tag Search Bar Component
-const TagSearchBar = React.memo(({ tags, onAdd, onRemove, inputValue, onInputChange, allTraits }) => {
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const inputRef = useRef(null);
-  const containerRef = useRef(null);
+const TagSearchBar = React.memo(
+  ({ tags, onAdd, onRemove, inputValue, onInputChange, allTraits }) => {
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const inputRef = useRef(null);
+    const containerRef = useRef(null);
 
-  const suggestions = useMemo(() => {
-    if (!inputValue.trim()) return [];
-    return (allTraits || []).filter(t =>
-      !tags.includes(t) && t.toLowerCase().includes(inputValue.toLowerCase())
-    ).slice(0, 6);
-  }, [allTraits, tags, inputValue]);
+    const suggestions = useMemo(() => {
+      if (!inputValue.trim()) return [];
+      return (allTraits || [])
+        .filter(
+          (t) =>
+            !tags.includes(t) &&
+            t.toLowerCase().includes(inputValue.toLowerCase()),
+        )
+        .slice(0, 6);
+    }, [allTraits, tags, inputValue]);
 
-  useEffect(() => {
-    const handler = (e) => { 
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setShowSuggestions(false); 
+    useEffect(() => {
+      const handler = (e) => {
+        if (containerRef.current && !containerRef.current.contains(e.target)) {
+          setShowSuggestions(false);
+        }
+      };
+      document.addEventListener("mousedown", handler);
+      return () => document.removeEventListener("mousedown", handler);
+    }, []);
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Enter" && inputValue.trim()) {
+        e.preventDefault();
+        onAdd(inputValue.trim());
+        onInputChange("");
+        setShowSuggestions(false);
+      }
+      if (e.key === "Backspace" && !inputValue && tags.length > 0) {
+        onRemove(tags[tags.length - 1]);
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && inputValue.trim()) {
-      e.preventDefault();
-      onAdd(inputValue.trim()); 
-      onInputChange(''); 
-      setShowSuggestions(false);
-    }
-    if (e.key === 'Backspace' && !inputValue && tags.length > 0) {
-      onRemove(tags[tags.length - 1]);
-    }
-  };
-
-  return (
-    <div className="tag-search-container" ref={containerRef}>
-      <div onClick={() => inputRef.current?.focus()} className="tag-search-input-wrapper">
-        <Search size={14} color='#aaa' className="tag-search-icon" />
-        {tags.map(tag => (
-          <span key={tag} className="tag-chip">
-            {tag}
-            <button onClick={e => { e.stopPropagation(); onRemove(tag) }} className="tag-chip-remove">
-              <X size={11} />
-            </button>
-          </span>
-        ))}
-        <input
-          ref={inputRef}
-          value={inputValue}
-          onChange={e => { onInputChange(e.target.value); setShowSuggestions(true) }}
-          onFocus={() => setShowSuggestions(true)}
-          onKeyDown={handleKeyDown}
-          placeholder={tags.length === 0 ? 'Search name, breed, or trait…' : ''}
-          className="tag-search-input"
-        />
-      </div>
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div className="suggestions-dropdown">
-          {suggestions.map(s => (
-            <button key={s} onClick={() => { onAdd(s); onInputChange(''); setShowSuggestions(false); }} className="suggestion-item">
-              {s}
-            </button>
+    return (
+      <div className="tag-search-container" ref={containerRef}>
+        <div
+          onClick={() => inputRef.current?.focus()}
+          className="tag-search-input-wrapper"
+        >
+          <Search size={14} color="#aaa" className="tag-search-icon" />
+          {tags.map((tag) => (
+            <span key={tag} className="tag-chip">
+              {tag}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove(tag);
+                }}
+                className="tag-chip-remove"
+              >
+                <X size={11} />
+              </button>
+            </span>
           ))}
+          <input
+            ref={inputRef}
+            value={inputValue}
+            onChange={(e) => {
+              onInputChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => setShowSuggestions(true)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              tags.length === 0 ? "Search name, breed, or trait…" : ""
+            }
+            className="tag-search-input"
+          />
         </div>
-      )}
-    </div>
-  );
-});
+
+        {showSuggestions && suggestions.length > 0 && (
+          <div className="suggestions-dropdown">
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                onClick={() => {
+                  onAdd(s);
+                  onInputChange("");
+                  setShowSuggestions(false);
+                }}
+                className="suggestion-item"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  },
+);
 
 // Unit Dropdown Component
 const UnitDropdown = React.memo(({ value, onChange, options }) => {
@@ -187,33 +264,48 @@ const UnitDropdown = React.memo(({ value, onChange, options }) => {
   const ref = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
   }, []);
 
   return (
     <div ref={ref} className="unit-dropdown">
       <button
-        type='button'
-        onClick={() => setOpen(o => !o)}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
         className="unit-dropdown-toggle"
         style={{
-          borderColor: open ? '#3A5A40' : '#E0DDD6',
-          backgroundColor: open ? 'rgba(58,90,64,0.05)' : 'white',
-        }}>
+          borderColor: open ? "#3A5A40" : "#E0DDD6",
+          backgroundColor: open ? "rgba(58,90,64,0.05)" : "white",
+        }}
+      >
         {value}
-        <ChevronDown size={12} color='#3A5A40' style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
+        <ChevronDown
+          size={12}
+          color="#3A5A40"
+          style={{
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 0.2s",
+          }}
+        />
       </button>
       {open && (
         <div className="unit-dropdown-menu">
-          {options.map(opt => (
+          {options.map((opt) => (
             <button
               key={opt}
-              type='button'
-              onClick={() => { onChange(opt); setOpen(false); }}
-              className={`unit-dropdown-item ${opt === value ? 'active' : ''}`}>
-              {opt} {opt === value && <span className="unit-dropdown-check">✓</span>}
+              type="button"
+              onClick={() => {
+                onChange(opt);
+                setOpen(false);
+              }}
+              className={`unit-dropdown-item ${opt === value ? "active" : ""}`}
+            >
+              {opt}{" "}
+              {opt === value && <span className="unit-dropdown-check">✓</span>}
             </button>
           ))}
         </div>
@@ -223,58 +315,100 @@ const UnitDropdown = React.memo(({ value, onChange, options }) => {
 });
 
 // Age Input Component
-const AgeInput = React.memo(({ label, value, unit, onValueChange, onUnitChange, placeholder }) => (
-  <div className="age-input-group">
-    <label className="age-input-label">{label}</label>
-    <div className="age-input-wrapper">
-      <input
-        type='number' min='0' value={value} onChange={e => onValueChange(e.target.value)} placeholder={placeholder}
-        className="age-input-field"
-      />
-      <UnitDropdown value={unit} onChange={onUnitChange} options={UNITS} />
+const AgeInput = React.memo(
+  ({ label, value, unit, onValueChange, onUnitChange, placeholder }) => (
+    <div className="age-input-group">
+      <label className="age-input-label">{label}</label>
+      <div className="age-input-wrapper">
+        <input
+          type="number"
+          min="0"
+          value={value}
+          onChange={(e) => onValueChange(e.target.value)}
+          placeholder={placeholder}
+          className="age-input-field"
+        />
+        <UnitDropdown value={unit} onChange={onUnitChange} options={UNITS} />
+      </div>
     </div>
-  </div>
-));
+  ),
+);
 
 // Pet Card Component
 const PetCard = React.memo(({ pet, wishlisted, onWishlist, myRequest }) => {
   const navigate = useNavigate();
-  const isPending = myRequest;
-  const imageUrl = pet.image ? `http://localhost:3000/${pet.image.replace(/^\/+/, '')}` : '/placeholder-pet.jpg';
+  const isPending = pet.status === "Pending";
+  const imageUrl = pet.image
+    ? `http://localhost:3000/${pet.image.replace(/^\/+/, "")}`
+    : "/placeholder-pet.jpg";
 
-  const handleWishlist = useCallback((e) => {
-    e.stopPropagation();
-    onWishlist(pet._id);
-  }, [onWishlist, pet._id]);
+  const handleWishlist = useCallback(
+    (e) => {
+      e.stopPropagation();
+      onWishlist(pet._id);
+    },
+    [onWishlist, pet._id],
+  );
 
   return (
     <div onClick={() => navigate(`/adopt/${pet._id}`)} className="pet-card">
       <div className="pet-card-image-container">
-        <img src={getImageUrl(pet.image) || '/default-avatar.jpg'} alt={pet.name} className="pet-card-image" />
+        <img
+          src={getImageUrl(pet.image) || "/default-avatar.jpg"}
+          alt={pet.name}
+          className="pet-card-image"
+        />
         <div className="pet-card-gradient" />
         <button onClick={handleWishlist} className="pet-card-wishlist-btn">
-          <Heart size={16} fill={wishlisted ? '#e74c3c' : 'none'} color={wishlisted ? '#e74c3c' : '#888'} />
+          <Heart
+            size={16}
+            fill={wishlisted ? "#e74c3c" : "none"}
+            color={wishlisted ? "#e74c3c" : "#888"}
+          />
         </button>
-        {isPending && !myRequest && <span className="pet-card-badge pending">PENDING</span>}
-        {myRequest && <span className="pet-card-badge pending">PENDING</span>}
+        {isPending && <span className="pet-card-badge pending">PENDING</span>}
+        {myRequest && !isPending && (
+          <span className="pet-card-badge my-request">
+            <Clock size={10} /> Your Request
+          </span>
+        )}
         <div className="pet-card-info">
           <h3 className="pet-card-name">{pet.name}</h3>
-          <p className="pet-card-meta">{formatAge(pet.ageWeeks)} • {pet.breed}</p>
+          <p className="pet-card-meta">
+            {formatAge(pet.ageWeeks)} • {pet.breed}
+          </p>
         </div>
       </div>
       <div className="pet-card-content">
         <div className="pet-card-header-row">
-          <span className="pet-card-location"><MapPin size={12} /> {pet.location}</span>
-          <span className={`pet-card-gender ${pet.gender?.toLowerCase()}`}>{pet.gender}</span>
+          <span className="pet-card-location">
+            <MapPin size={12} /> {pet.location}
+          </span>
+          <span className={`pet-card-gender ${pet.gender?.toLowerCase()}`}>
+            {pet.gender}
+          </span>
         </div>
         <div className="pet-card-traits">
-          {pet.traits?.slice(0, 3).map(t => (
-            <span key={t} className="pet-card-trait">{t}</span>
+          {pet.traits?.slice(0, 3).map((t) => (
+            <span key={t} className="pet-card-trait">
+              {t}
+            </span>
           ))}
-          {pet.traits?.length > 3 && <span className="pet-card-trait-more">+{pet.traits.length - 3}</span>}
+          {pet.traits?.length > 3 && (
+            <span className="pet-card-trait-more">
+              +{pet.traits.length - 3}
+            </span>
+          )}
         </div>
-        <button className={`pet-card-action-btn ${myRequest ? 'my-request' : ''} ${isPending ? 'pending' : ''}`}>
-          {myRequest ? 'View Your Request' : isPending ? 'Adoption Pending' : 'Adopt Me'} {!isPending && !myRequest && <ChevronRight size={14} />}
+        <button
+          className={`pet-card-action-btn ${myRequest ? "my-request" : ""} ${isPending ? "pending" : ""}`}
+        >
+          {myRequest
+            ? "View Your Request"
+            : isPending
+              ? "Adoption Pending"
+              : "Adopt Me"}{" "}
+          {!isPending && !myRequest && <ChevronRight size={14} />}
         </button>
       </div>
     </div>
@@ -286,30 +420,37 @@ const PetsPage = () => {
   const { user, updateUser } = useUser();
   const navigate = useNavigate();
   const fetchWithAuth = useAuthFetch();
-  
+
   // Data states
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [meta, setMeta] = useState({ allTraits: ALL_TRAITS, speciesList: ['All'] });
-  const [pagination, setPagination] = useState({ total: 0, pages: 0, currentPage: 1 });
-  
+  const [meta, setMeta] = useState({
+    allTraits: ALL_TRAITS,
+    speciesList: ["All"],
+  });
+  const [pagination, setPagination] = useState({
+    total: 0,
+    pages: 0,
+    currentPage: 1,
+  });
+
   // Filter states
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [searchTags, setSearchTags] = useState([]);
-  const [species, setSpecies] = useState('All');
-  const [statusF, setStatusF] = useState('All');
-  const [gender, setGender] = useState('All');
+  const [species, setSpecies] = useState("All");
+  const [statusF, setStatusF] = useState("All");
+  const [gender, setGender] = useState("All");
   const [traitTags, setTraitTags] = useState([]);
-  const [minAgeVal, setMinAgeVal] = useState('');
-  const [minAgeUnit, setMinAgeUnit] = useState('weeks');
-  const [maxAgeVal, setMaxAgeVal] = useState('');
-  const [maxAgeUnit, setMaxAgeUnit] = useState('years');
+  const [minAgeVal, setMinAgeVal] = useState("");
+  const [minAgeUnit, setMinAgeUnit] = useState("weeks");
+  const [maxAgeVal, setMaxAgeVal] = useState("");
+  const [maxAgeUnit, setMaxAgeUnit] = useState("years");
   const [page, setPage] = useState(1);
   const limit = 12;
-  
+
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  
+
   // Refs to prevent infinite loops
   const initialFetchDone = useRef(false);
   const userDataFetched = useRef(false);
@@ -320,37 +461,37 @@ const PetsPage = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const params = new URLSearchParams();
-      
-      if (species && species !== "All") params.append('species', species);
-      if (statusF && statusF !== "All") params.append('status', statusF);
-      if (gender && gender !== "All") params.append('gender', gender);
-      
+
+      if (species && species !== "All") params.append("species", species);
+      if (statusF && statusF !== "All") params.append("status", statusF);
+      if (gender && gender !== "All") params.append("gender", gender);
+
       // Combine search tags and trait tags for API
       const allSearchTraits = [...new Set([...traitTags, ...searchTags])];
       if (allSearchTraits.length > 0) {
-        params.append('traits', allSearchTraits.join(','));
+        params.append("traits", allSearchTraits.join(","));
       }
-      
+
       if (inputValue?.trim()) {
-        params.append('search', inputValue.trim());
+        params.append("search", inputValue.trim());
       }
-      
+
       const minWeeks = toWeeks(minAgeVal, minAgeUnit);
       const maxWeeks = toWeeks(maxAgeVal, maxAgeUnit);
-      
-      if (minWeeks) params.append('minAgeWeeks', minWeeks);
-      if (maxWeeks) params.append('maxAgeWeeks', maxWeeks);
-      
-      params.append('page', page);
-      params.append('limit', limit);
-      
+
+      if (minWeeks) params.append("minAgeWeeks", minWeeks);
+      if (maxWeeks) params.append("maxAgeWeeks", maxWeeks);
+
+      params.append("page", page);
+      params.append("limit", limit);
+
       const url = `${API_URL}/animals?${params.toString()}`;
-      
+
       const response = await fetch(url);
       const data = await response.json();
-      
+
       if (data.success) {
         setPets(data.data || []);
         setPagination({
@@ -358,32 +499,46 @@ const PetsPage = () => {
           pages: data.pages || 1,
           currentPage: data.currentPage || 1,
         });
-        setMeta(prev => ({
+        setMeta((prev) => ({
           ...prev,
           allTraits: data.meta?.allTraits || ALL_TRAITS,
-          speciesList: data.meta?.speciesList ? ['All', ...data.meta.speciesList] : prev.speciesList,
+          speciesList: data.meta?.speciesList
+            ? ["All", ...data.meta.speciesList]
+            : prev.speciesList,
         }));
       } else {
-        setError(data.message || 'Failed to fetch pets');
+        setError(data.message || "Failed to fetch pets");
       }
     } catch (err) {
-      console.error('Fetch pets error:', err);
+      console.error("Fetch pets error:", err);
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [species, statusF, gender, traitTags, searchTags, inputValue, minAgeVal, minAgeUnit, maxAgeVal, maxAgeUnit, page]);
+  }, [
+    species,
+    statusF,
+    gender,
+    traitTags,
+    searchTags,
+    inputValue,
+    minAgeVal,
+    minAgeUnit,
+    maxAgeVal,
+    maxAgeUnit,
+    page,
+  ]);
 
   // Debounced fetch effect
   useEffect(() => {
     if (debounceTimer.current) {
       clearTimeout(debounceTimer.current);
     }
-    
+
     debounceTimer.current = setTimeout(() => {
       fetchPets();
     }, 300);
-    
+
     return () => {
       if (debounceTimer.current) {
         clearTimeout(debounceTimer.current);
@@ -394,57 +549,47 @@ const PetsPage = () => {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [species, statusF, gender, traitTags, searchTags, inputValue, minAgeVal, minAgeUnit, maxAgeVal, maxAgeUnit]);
+  }, [
+    species,
+    statusF,
+    gender,
+    traitTags,
+    searchTags,
+    inputValue,
+    minAgeVal,
+    minAgeUnit,
+    maxAgeVal,
+    maxAgeUnit,
+  ]);
 
   // Fetch user-specific data (wishlist and requests) - FIXED VERSION
+  // REMOVE the entire wishlist part from fetchUserData, keep only adoption requests:
   useEffect(() => {
     if (!user || userDataFetched.current) return;
-    
+
     const fetchUserData = async () => {
       try {
-        // Use Promise.all for parallel fetching
-        const [requestsRes, wishlistRes] = await Promise.all([
-          fetchWithAuth(`${API_URL}/animals/my-requests`),
-          fetchWithAuth(`${API_URL}/wishlist`)
-        ]);
+        const requestsRes = await fetchWithAuth(
+          `${API_URL}/animals/my-requests`,
+        );
+        if (requestsRes.aborted) return;
 
-        if (requestsRes.aborted || wishlistRes.aborted) return;
-
-        const updates = {};
-        
         if (requestsRes.success) {
-          const pendingPetIds = requestsRes.data
-            ?.filter(r => r.status === 'pending' && r.pet)
-            .map(r => r.pet._id) || [];
-          updates.adoptionRequests = pendingPetIds;
+          const pendingPetIds =
+            requestsRes.data
+              ?.filter((r) => r.status === "pending" && r.pet)
+              .map((r) => r.pet._id) || [];
+          updateUser({ adoptionRequests: pendingPetIds });
         }
-        
-        if (wishlistRes.success) {
-          const animalWishlistIds = wishlistRes.data
-            ?.filter(item => item.type === 'animal')
-            .map(item => item._id) || [];
-          updates.wishlist = animalWishlistIds;
-        }
-        
-        // Only update if we have changes
-        if (Object.keys(updates).length > 0) {
-          updateUser(updates);
-        }
-        
+
         userDataFetched.current = true;
       } catch (err) {
-        console.error('Error fetching user data:', err);
+        console.error("Error fetching user data:", err);
       }
     };
 
     fetchUserData();
-    
-    // Cleanup function to reset flag if component unmounts
-    return () => {
-      // We don't reset userDataFetched here to prevent re-fetching on remount
-      // Reset only on hard refresh or login/logout
-    };
-  }, [user?._id]); // Only depend on user ID, not the whole user object
+  }, [user?._id]);
 
   // Reset fetch flags when user logs out/logs in
   useEffect(() => {
@@ -452,87 +597,127 @@ const PetsPage = () => {
       userDataFetched.current = false;
       initialFetchDone.current = false;
     }
-  }, [user]);
+  }, [user?._id]);
 
   // Memoized values
-  const wishlistSet = useMemo(() => new Set(user?.wishlist || []), [user?.wishlist]);
-  const myRequestedPetIds = useMemo(() => new Set(user?.adoptionRequests || []), [user?.adoptionRequests]);
+  const wishlistSet = useMemo(
+    () => new Set((user?.wishlist || []).map((id) => String(id))),
+    [user?.wishlist],
+  );
+  const myRequestedPetIds = useMemo(
+    () => new Set((user?.adoptionRequests || []).map((id) => String(id))),
+    [user?.adoptionRequests],
+  );
 
   // Handlers with useCallback
-  const toggleWishlist = useCallback(async (petId) => {
-    if (!user) {
-      navigate('/login');
-      return;
-    }
-    
-    const current = user?.wishlist || [];
-    const isWishlisted = current.includes(petId);
-    
-    try {
-      if (isWishlisted) {
-        await fetchWithAuth(`${API_URL}/wishlist/animal/${petId}`, { method: 'DELETE' });
-        updateUser({ wishlist: current.filter(id => id !== petId) });
-      } else {
-        await fetchWithAuth(`${API_URL}/wishlist/animal`, {
-          method: 'POST',
-          body: JSON.stringify({ animalId: petId }),
-        });
-        updateUser({ wishlist: [...current, petId] });
+  // Fix toggleWishlist — optimistic update first, rollback on error:
+  const toggleWishlist = useCallback(
+    async (petId) => {
+      if (!user) {
+        navigate("/login");
+        return;
       }
-    } catch (err) {
-      console.error('Toggle wishlist error:', err);
-      alert('Failed to update wishlist');
-    }
-  }, [user, updateUser, fetchWithAuth, navigate]);
 
-  const addSearchTag = useCallback((tag) => {
-    const clean = tag.trim();
-    if (clean && !searchTags.includes(clean)) {
-      setSearchTags(prev => [...prev, clean]);
-    }
-  }, [searchTags]);
+      const current = user?.wishlist || [];
+      const isWishlisted = current.some((id) => String(id) === String(petId));
+
+      // Optimistic update immediately so UI feels instant
+      const next = isWishlisted
+        ? current.filter((id) => String(id) !== String(petId))
+        : [...current, petId];
+      updateUser({ wishlist: next });
+
+      try {
+        if (isWishlisted) {
+          await fetchWithAuth(`${API_URL}/wishlist/animal/${petId}`, {
+            method: "DELETE",
+          });
+        } else {
+          await fetchWithAuth(`${API_URL}/wishlist/animal`, {
+            method: "POST",
+            body: JSON.stringify({ animalId: petId }),
+          });
+        }
+      } catch (err) {
+        // Rollback to original state on failure
+        updateUser({ wishlist: current });
+        console.error("Toggle wishlist error:", err);
+        alert("Failed to update wishlist");
+      }
+    },
+    [user, updateUser, fetchWithAuth, navigate],
+  );
+
+  const addSearchTag = useCallback(
+    (tag) => {
+      const clean = tag.trim();
+      if (clean && !searchTags.includes(clean)) {
+        setSearchTags((prev) => [...prev, clean]);
+      }
+    },
+    [searchTags],
+  );
 
   const removeSearchTag = useCallback((tag) => {
-    setSearchTags(prev => prev.filter(t => t !== tag));
+    setSearchTags((prev) => prev.filter((t) => t !== tag));
   }, []);
 
   const toggleTraitTag = useCallback((tag) => {
-    setTraitTags(prev => 
-      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    setTraitTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
   }, []);
 
   const clearAll = useCallback(() => {
     setSearchTags([]);
-    setInputValue('');
-    setSpecies('All');
-    setStatusF('All');
-    setGender('All');
+    setInputValue("");
+    setSpecies("All");
+    setStatusF("All");
+    setGender("All");
     setTraitTags([]);
-    setMinAgeVal('');
-    setMaxAgeVal('');
+    setMinAgeVal("");
+    setMaxAgeVal("");
     setPage(1);
   }, []);
 
-  const hasActiveFilters = useMemo(() => 
-    searchTags.length > 0 || 
-    species !== 'All' || 
-    statusF !== 'All' || 
-    gender !== 'All' || 
-    traitTags.length > 0 || 
-    minAgeVal || 
-    maxAgeVal || 
-    inputValue,
-    [searchTags.length, species, statusF, gender, traitTags.length, minAgeVal, maxAgeVal, inputValue]
+  const hasActiveFilters = useMemo(
+    () =>
+      searchTags.length > 0 ||
+      species !== "All" ||
+      statusF !== "All" ||
+      gender !== "All" ||
+      traitTags.length > 0 ||
+      minAgeVal ||
+      maxAgeVal ||
+      inputValue,
+    [
+      searchTags.length,
+      species,
+      statusF,
+      gender,
+      traitTags.length,
+      minAgeVal,
+      maxAgeVal,
+      inputValue,
+    ],
   );
 
   // Render loading state
   if (loading && pets.length === 0) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '40px', marginBottom: '16px' }}>🐾</div>
-          <p style={{ color: '#888' }}>Loading pets...</p>
+      <div
+        style={{
+          minHeight: "100vh",
+          backgroundColor: "#F5F2EC",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "Manrope, sans-serif",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "40px", marginBottom: "16px" }}>🐾</div>
+          <p style={{ color: "#888" }}>Loading pets...</p>
         </div>
       </div>
     );
@@ -1451,7 +1636,10 @@ const PetsPage = () => {
         <div className="pets-header">
           <p className="pets-header-subtitle">Find Your Companion</p>
           <h1 className="pets-header-title">Pets for Adoption</h1>
-          <p className="pets-header-count">{pagination.total} pet{pagination.total !== 1 ? 's' : ''} looking for a forever home</p>
+          <p className="pets-header-count">
+            {pagination.total} pet{pagination.total !== 1 ? "s" : ""} looking
+            for a forever home
+          </p>
         </div>
 
         <TagSearchBar
@@ -1463,28 +1651,46 @@ const PetsPage = () => {
           allTraits={ALL_TRAITS}
         />
 
-        <button className="mobile-filter-toggle" onClick={() => setMobileFiltersOpen(true)}>
+        <button
+          className="mobile-filter-toggle"
+          onClick={() => setMobileFiltersOpen(true)}
+        >
           <SlidersHorizontal size={16} />
-          Filters {hasActiveFilters && <span style={{ color: '#D4830A' }}>•</span>}
+          Filters{" "}
+          {hasActiveFilters && <span style={{ color: "#D4830A" }}>•</span>}
         </button>
 
-        <div className={`filters-overlay ${mobileFiltersOpen ? 'open' : ''}`} onClick={() => setMobileFiltersOpen(false)} />
+        <div
+          className={`filters-overlay ${mobileFiltersOpen ? "open" : ""}`}
+          onClick={() => setMobileFiltersOpen(false)}
+        />
 
         <div className="pets-layout">
-          <div className={`filters-sidebar ${mobileFiltersOpen ? 'open' : ''}`}>
+          <div className={`filters-sidebar ${mobileFiltersOpen ? "open" : ""}`}>
             <div className="filters-header">
               <div className="filters-header-row">
                 <h3 className="filters-title">
-                  <SlidersHorizontal size={14} color='#3A5A40' />
+                  <SlidersHorizontal size={14} color="#3A5A40" />
                   Filters
                 </h3>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div
+                  style={{ display: "flex", gap: "8px", alignItems: "center" }}
+                >
                   {hasActiveFilters && (
-                    <button onClick={() => { clearAll(); setMobileFiltersOpen(false); }} className="filters-clear-btn">
+                    <button
+                      onClick={() => {
+                        clearAll();
+                        setMobileFiltersOpen(false);
+                      }}
+                      className="filters-clear-btn"
+                    >
                       Clear all
                     </button>
                   )}
-                  <button className="filters-close-btn" onClick={() => setMobileFiltersOpen(false)}>
+                  <button
+                    className="filters-close-btn"
+                    onClick={() => setMobileFiltersOpen(false)}
+                  >
                     <X size={20} />
                   </button>
                 </div>
@@ -1492,43 +1698,79 @@ const PetsPage = () => {
             </div>
 
             <div className="filters-content">
-              <FilterSection label='Species'>
-                {meta.speciesList.map(s => (
-                  <button key={s} onClick={() => setSpecies(s)} className={`filter-option ${species === s ? 'active' : ''}`}>
+              <FilterSection label="Species">
+                {meta.speciesList.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSpecies(s)}
+                    className={`filter-option ${species === s ? "active" : ""}`}
+                  >
                     {s}
                   </button>
                 ))}
               </FilterSection>
 
-              <FilterSection label='Status'>
-                {['All', 'Available', 'Pending'].map(s => (
-                  <button key={s} onClick={() => setStatusF(s)} className={`filter-option ${statusF === s ? 'active' : ''}`}>
+              <FilterSection label="Status">
+                {["All", "Available", "Pending"].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setStatusF(s)}
+                    className={`filter-option ${statusF === s ? "active" : ""}`}
+                  >
                     {s}
                   </button>
                 ))}
               </FilterSection>
 
-              <FilterSection label='Gender'>
-                {['All', 'Male', 'Female'].map(g => (
-                  <button key={g} onClick={() => setGender(g)} className={`filter-option ${gender === g ? 'active' : ''}`}>
+              <FilterSection label="Gender">
+                {["All", "Male", "Female"].map((g) => (
+                  <button
+                    key={g}
+                    onClick={() => setGender(g)}
+                    className={`filter-option ${gender === g ? "active" : ""}`}
+                  >
                     {g}
                   </button>
                 ))}
               </FilterSection>
 
-              <FilterSection label='Age Range'>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <AgeInput label='Minimum' value={minAgeVal} unit={minAgeUnit} onValueChange={setMinAgeVal} onUnitChange={setMinAgeUnit} placeholder='e.g. 2' />
-                  <AgeInput label='Maximum' value={maxAgeVal} unit={maxAgeUnit} onValueChange={setMaxAgeVal} onUnitChange={setMaxAgeUnit} placeholder='e.g. 5' />
+              <FilterSection label="Age Range">
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  <AgeInput
+                    label="Minimum"
+                    value={minAgeVal}
+                    unit={minAgeUnit}
+                    onValueChange={setMinAgeVal}
+                    onUnitChange={setMinAgeUnit}
+                    placeholder="e.g. 2"
+                  />
+                  <AgeInput
+                    label="Maximum"
+                    value={maxAgeVal}
+                    unit={maxAgeUnit}
+                    onValueChange={setMaxAgeVal}
+                    onUnitChange={setMaxAgeUnit}
+                    placeholder="e.g. 5"
+                  />
                 </div>
               </FilterSection>
 
-              <FilterSection label='Temperament & Traits'>
+              <FilterSection label="Temperament & Traits">
                 <div className="trait-tags-container">
-                  {ALL_TRAITS.map(t => {
-                    const active = traitTags.includes(t)
+                  {ALL_TRAITS.map((t) => {
+                    const active = traitTags.includes(t);
                     return (
-                      <button key={t} onClick={() => toggleTraitTag(t)} className={`trait-tag ${active ? 'active' : ''}`}>
+                      <button
+                        key={t}
+                        onClick={() => toggleTraitTag(t)}
+                        className={`trait-tag ${active ? "active" : ""}`}
+                      >
                         {t}
                       </button>
                     );
@@ -1543,42 +1785,50 @@ const PetsPage = () => {
               <div className="empty-state">
                 <p className="empty-state-icon">⚠️</p>
                 <p className="empty-state-text">Error loading pets</p>
-                <p style={{ fontSize: '13px', color: '#888' }}>{error}</p>
-                <button onClick={fetchPets} className="empty-state-btn">Try Again</button>
+                <p style={{ fontSize: "13px", color: "#888" }}>{error}</p>
+                <button onClick={fetchPets} className="empty-state-btn">
+                  Try Again
+                </button>
               </div>
             ) : pets.length === 0 ? (
               <div className="empty-state">
                 <p className="empty-state-icon">🐾</p>
                 <p className="empty-state-text">No pets match your filters.</p>
-                <button onClick={clearAll} className="empty-state-btn">Clear filters</button>
+                <button onClick={clearAll} className="empty-state-btn">
+                  Clear filters
+                </button>
               </div>
             ) : (
               <>
-                {pets.map(pet => (
-                  <PetCard 
-                    key={pet._id} 
-                    pet={pet} 
-                    wishlisted={wishlistSet.has(pet._id)} 
-                    onWishlist={toggleWishlist} 
-                    myRequest={myRequestedPetIds.has(pet._id)} 
+                {pets.map((pet) => (
+                  <PetCard
+                    key={pet._id}
+                    pet={pet}
+                    wishlisted={wishlistSet.has(String(pet._id))}
+                    onWishlist={toggleWishlist}
+                    myRequest={myRequestedPetIds.has(String(pet._id))}
                   />
                 ))}
-                
+
                 {pagination.pages > 1 && (
                   <div className="pagination">
                     <button
-                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
                       disabled={page === 1}
-                      className="pagination-btn">
+                      className="pagination-btn"
+                    >
                       Previous
                     </button>
                     <span className="pagination-info">
                       Page {page} of {pagination.pages}
                     </span>
                     <button
-                      onClick={() => setPage(p => Math.min(pagination.pages, p + 1))}
+                      onClick={() =>
+                        setPage((p) => Math.min(pagination.pages, p + 1))
+                      }
                       disabled={page === pagination.pages}
-                      className="pagination-btn">
+                      className="pagination-btn"
+                    >
                       Next
                     </button>
                   </div>

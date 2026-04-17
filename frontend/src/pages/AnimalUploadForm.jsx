@@ -46,7 +46,6 @@ const HEALTH_STATUS_OPTIONS = [
 
 const MAX_IMAGES = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-
 const VerificationModal = ({ onClose }) => {
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -279,17 +278,54 @@ const AnimalUploadForm = () => {
     }
   };
 
-  if (success) {
+    if (success) {
     return (
-      <div className="upload-page success">
-        <div className="success-content">
-          <div className="success-icon">🐾</div>
-          <h2>Listing Created!</h2>
-          <p>
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: '#F5F2EC',
+        fontFamily: 'Manrope, sans-serif',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '40px 20px'
+      }}>
+        <div style={{
+          textAlign: 'center',
+          maxWidth: '440px',
+          padding: '20px'
+        }}>
+          <div style={{ fontSize: '60px', marginBottom: '16px' }}>🐾</div>
+          <h2 style={{
+            margin: '0 0 10px',
+            fontSize: '1.8rem',
+            fontWeight: 800,
+            color: '#2d3a2e',
+            fontFamily: 'Sail, serif',
+            fontStyle: 'italic'
+          }}>Listing Created!</h2>
+          <p style={{
+            margin: '0 0 20px',
+            fontSize: '14px',
+            color: '#5a6a5c',
+            lineHeight: 1.7
+          }}>
             Your pet has been listed for adoption and is pending approval.
             You'll be notified once it's reviewed.
           </p>
-          <button onClick={() => navigate("/pets")} className="btn-primary">
+          <button 
+            onClick={() => navigate("/pets")}
+            style={{
+              padding: '12px 32px',
+              borderRadius: '100px',
+              border: 'none',
+              backgroundColor: '#3A5A40',
+              color: 'white',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit'
+            }}
+          >
             View Listings
           </button>
         </div>
@@ -301,6 +337,73 @@ const AnimalUploadForm = () => {
     <div className="upload-page">
       {/* ... keep all your existing styles ... */}
       <style>{`
+      .remove-main-image {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background-color: rgba(255,255,255,0.9);
+  border: none;
+  border-radius: 8px;
+  padding: 8px;
+  cursor: pointer;
+  color: #e74c3c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: all 0.2s;
+  z-index: 10;  /* ✅ ADD THIS */
+}
+
+.image-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: rgba(255,255,255,0.9);
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #2d3a2e;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  transition: all 0.2s;
+  z-index: 10;  /* ✅ ADD THIS */
+}
+
+.image-nav:hover {
+  background-color: white;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.image-nav.prev {
+  left: 12px;
+}
+
+.image-nav.next {
+  right: 12px;
+}
+
+.image-nav:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.image-counter {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background-color: rgba(0,0,0,0.6);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 10;  /* ✅ ADD THIS */
+}
         .upload-page {
           min-height: 100vh;
           background-color: #F5F2EC;
@@ -472,20 +575,79 @@ const AnimalUploadForm = () => {
         }
         
         .main-image-container {
-          position: relative;
-          width: 100%;
-          height: 300px;
-          border-radius: 16px;
-          overflow: hidden;
-          border: 1.5px solid #E0DDD6;
-          background-color: #faf9f7;
-        }
-        
-        .image-upload-container img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
+  position: relative;
+  width: 100%;
+  height: 320px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid #E0DDD6;
+  background-color: #faf9f7;
+}
+
+.main-image-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+  /* THUMBNAILS ROW - THIS WAS MISSING */
+.thumbnails-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px;
+  margin-top: 12px;
+}
+
+.thumbnail {
+  width: 70px;
+  height: 70px;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnail.active {
+  border-color: #3A5A40;
+}
+
+.thumbnail:hover {
+  transform: scale(1.05);
+}
+
+.add-image-btn {
+  width: 70px;
+  height: 70px;
+  border-radius: 10px;
+  border: 2px dashed #E0DDD6;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #888;
+  font-size: 12px;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.add-image-btn:hover {
+  border-color: #3A5A40;
+  color: #3A5A40;
+  background: rgba(58,90,64,0.04);
+}
         
         .remove-image {
           position: absolute;
@@ -1128,6 +1290,7 @@ const AnimalUploadForm = () => {
             grid-template-columns: 1fr;
           }
         }
+          
       `}</style>
 
       <input
@@ -1188,47 +1351,53 @@ const AnimalUploadForm = () => {
           ) : (
             <div className="images-section">
               <div className="main-image-container">
-                <img
-                  src={getDisplayUrl(images[currentImageIndex])}
-                  alt={`Preview ${currentImageIndex + 1}`}
-                />
+  <img
+    src={getDisplayUrl(images[currentImageIndex])}
+    alt={`Preview ${currentImageIndex + 1}`}
+  />
 
                 <button
-                  className="remove-main-image"
-                  onClick={() => removeImage(currentImageIndex)}
-                  title="Remove photo"
-                >
-                  <X size={18} />
-                </button>
+  className="remove-main-image"
+  onClick={(e) => {
+    e.stopPropagation();  // ✅ ADD THIS
+    removeImage(currentImageIndex);
+  }}
+  title="Remove photo"
+>
+  <X size={18} />
+</button>
 
                 {images.length > 1 && (
                   <>
                     <button
-                      className="image-nav prev"
-                      onClick={() =>
-                        setCurrentImageIndex((i) => Math.max(0, i - 1))
-                      }
-                      disabled={currentImageIndex === 0}
-                    >
-                      <ChevronLeft size={20} />
-                    </button>
-                    <button
-                      className="image-nav next"
-                      onClick={() =>
-                        setCurrentImageIndex((i) =>
-                          Math.min(images.length - 1, i + 1),
-                        )
-                      }
-                      disabled={currentImageIndex === images.length - 1}
-                    >
-                      <ChevronRight size={20} />
-                    </button>
+  className="image-nav prev"
+  onClick={(e) => {
+    e.stopPropagation();  // ✅ ADD THIS
+    setCurrentImageIndex((i) => Math.max(0, i - 1));
+  }}
+  disabled={currentImageIndex === 0}
+>
+  <ChevronLeft size={20} />
+</button>
+<button
+  className="image-nav next"
+  onClick={(e) => {
+    e.stopPropagation();  // ✅ ADD THIS
+    setCurrentImageIndex((i) => Math.min(images.length - 1, i + 1));
+  }}
+  disabled={currentImageIndex === images.length - 1}
+>
+  <ChevronRight size={20} />
+</button>
                   </>
                 )}
 
-                <div className="image-counter">
-                  {currentImageIndex + 1} / {images.length}
-                </div>
+                <div 
+  className="image-counter"
+  onClick={(e) => e.stopPropagation()}  // ✅ ADD THIS
+>
+  {currentImageIndex + 1} / {images.length}
+</div>
               </div>
 
               <div className="thumbnails-row">
@@ -1562,9 +1731,12 @@ const AnimalUploadForm = () => {
             )}
           </button>
         </div>
-      </div>
+            </div>
     </div>
   );
 };
+
+
+
 
 export default AnimalUploadForm;

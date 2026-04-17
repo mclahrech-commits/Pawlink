@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -83,6 +82,7 @@ const MOCK_ACTIVITY = [
 ];
 
 const DEFAULT_AVATAR = "/vet-default.jpg";
+const USER_DEFAULT_AVATAR = "/default-avatar.jpg";
 
 const cardStyle = {
   backgroundColor: "rgba(255,255,255,0.82)",
@@ -175,7 +175,7 @@ const TestimonialCard = ({ review: r }) => (
       }}
     >
       <img
-        src={getImageUrl(r.reviewer?.image || DEFAULT_AVATAR)}
+        src={getImageUrl(r.reviewer?.image || r.reviewer?.profilePhoto || r.photo) || USER_DEFAULT_AVATAR}
         alt={r.reviewer?.name || "Reviewer"}
         style={{
           width: "42px",
@@ -845,9 +845,7 @@ const VetProfile = () => {
               }}
             >
               <img
-                src={getImageUrl(
-                  vet.image || vet.profilePhoto || DEFAULT_AVATAR,
-                )}
+                src={getImageUrl(vet.image || vet.profilePhoto) || DEFAULT_AVATAR}
                 alt={vet.name}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />

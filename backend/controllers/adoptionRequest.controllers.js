@@ -1,5 +1,7 @@
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Animal = require("../models/Animal.model");
+const { createNotification } = require("../utils/notifications");
+
 
 // GET ALL ADOPTION REQUESTS
 // Admins see everything
@@ -69,8 +71,9 @@ const getAdoptionRequestById = async (req, res) => {
 //  function — lets a user see all their own requests and statuses
 const getMyAdoptionRequests = async (req, res) => {
   try {
-    const requests = await AdoptionRequest.find({ user: req.user.id })
-      .populate("pet", "name species image adoptionStatus")
+    const requests = await AdoptionRequest.find({ requester: req.user.id })
+      .populate("animal", "name species image adoptionStatus")
+      .populate("requester", "_id name email") // ADD THIS LINE
       .sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: requests });
   } catch (error) {
@@ -121,7 +124,12 @@ const createAdoptionRequest = async (req, res) => {
       message: "",
       contactPhone: "",
     });
-
+    await createNotification(
+      user._id,
+      "adoption request",
+      "adoption request created",
+      `Your adoption request for ${adoptionRequest.animal.name} has been created.`,
+    );
     res.status(201).json({ success: true, data: adoptionRequest });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -129,7 +137,33 @@ const createAdoptionRequest = async (req, res) => {
 };
 
 // APPROVE ADOPTION REQUEST
+// DELETE ADOPTION REQUEST (User cancels their own request)
+const deleteAdoptionRequest = async (req, res) => {
+  try {
+    // Convert string user ID to ObjectId for proper comparison
+    const userObjectId = new mongoose.Types.ObjectId(req.user.id);
+    
+    const adoptionRequest = await AdoptionRequest.findOneAndDelete({
+      _id: req.params.id,
+      requester: userObjectId  // Now both are ObjectIds
+    });
+    
+    if (!adoptionRequest) {
+      return res.status(404).json({
+        success: false,
+        message: "Adoption request not found or you don't have permission"
+      });
+    }
 
+    res.status(200).json({
+      success: true,
+      message: "Adoption request deleted successfully"
+    });
+  } catch (error) {
+    console.error("Delete error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};  
 const approveAdoptionRequest = async (req, res) => {
   try {
     const adoptionRequest = await AdoptionRequest.findById(req.params.id);
@@ -148,6 +182,12 @@ const approveAdoptionRequest = async (req, res) => {
     await Animal.findByIdAndUpdate(adoptionRequest.pet, {
       adoptionStatus: "adopted",
     });
+    await createNotification(
+          user._id,
+          "adoption request",
+          "adoption request submitted",
+          `Your adoption request for ${adoptionRequest.animal.name} has been submitted.`,
+      );
 
     //  Auto-reject all other pending requests for this same animal
     // $ne means "not equal" — skips the request we just approved
@@ -184,6 +224,12 @@ const rejectAdoptionRequest = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Adoption request not found" });
     }
+    await createNotification(
+      user._id,
+      "adoption request",
+      "adoption request rejected",
+      `Your adoption request for ${adoptionRequest.animal.name} has been rejected.`,
+    );
     res.status(200).json({ success: true, data: adoptionRequest });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -197,4 +243,5 @@ module.exports = {
   createAdoptionRequest,
   approveAdoptionRequest,
   rejectAdoptionRequest,
+  deleteAdoptionRequest,
 };

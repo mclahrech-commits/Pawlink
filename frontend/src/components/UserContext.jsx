@@ -17,7 +17,9 @@ export const UserProvider = ({ children }) => {
       if (stored) {
         try {
           setUser(JSON.parse(stored));
-        } catch {}
+        } catch (err) {
+          console.error("Failed to parse stored user:", err);
+        }
       }
       try {
         const res = await fetch("http://localhost:3000/api/auth/me", {
@@ -45,7 +47,7 @@ export const UserProvider = ({ children }) => {
 
   const updateUser = (fields) => {
     setUser((prev) => {
-      const updated = { ...prev, ...fields };
+      const updated = { ...(prev || {}), ...fields };
       localStorage.setItem("user", JSON.stringify(updated));
       return updated;
     });
@@ -53,6 +55,69 @@ export const UserProvider = ({ children }) => {
 
   const BASE_URL = "http://localhost:3000/api";
   const getToken = () => localStorage.getItem("token");
+
+  useEffect(() => {
+    const token = getToken();
+    const userId = user?._id;
+    const userRole = user?.role;
+    if (!userId || !token || userRole !== "user") return;
+
+    const loadWishlist = async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/wishlist`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.data)) return;
+
+        const productWishlist = [];
+        const wishlist = [];
+
+        data.data.forEach((item) => {
+          if (item.type === "product") {
+            // item._id is the animal/product _id because backend spreads it
+            if (item._id) productWishlist.push(String(item._id));
+          }
+          if (item.type === "animal") {
+            if (item._id) wishlist.push(String(item._id));
+          }
+        });
+
+        updateUser({ productWishlist, wishlist });
+      } catch (err) {
+        console.error("Failed to load wishlist:", err);
+      }
+    };
+
+    const loadCart = async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/cart`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.data)) return;
+
+        const cartItems = data.data.map((item) => ({
+          id: item.product?._id || item.product || "",
+          name: item.product?.name || "",
+          price: item.product?.price || 0,
+          discount: item.product?.discount || 0,
+          image: item.product?.image || item.product?.images?.[0] || "",
+          tag: item.product?.category || "",
+          qty: item.quantity || 1,
+        }));
+
+        setCart(cartItems);
+      } catch (err) {
+        console.error("Failed to load cart:", err);
+      }
+    };
+
+    loadWishlist();
+    loadCart();
+  }, [user?._id, user?.role]);
 
   const syncCart = async (action, productId, quantity) => {
     const token = getToken();
@@ -100,30 +165,29 @@ export const UserProvider = ({ children }) => {
   };
 
   const syncWishlist = async (action, productId) => {
-  const token = getToken();
-  const storedUser = JSON.parse(localStorage.getItem("user"));
-  if (!token || !storedUser) return;
+    const token = getToken();
+    if (!token) return;
 
-  try {
-    if (action === "add") {
-      await fetch(`${BASE_URL}/wishlist/product`, {  // ← add /product
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ productId }),
-      });
-    } else if (action === "remove") {
-      await fetch(`${BASE_URL}/wishlist/product/${productId}`, {  // ← add /product/
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+    try {
+      if (action === "add") {
+        await fetch(`${BASE_URL}/wishlist/product`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ productId }),
+        });
+      } else if (action === "remove") {
+        await fetch(`${BASE_URL}/wishlist/product/${productId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    } catch (err) {
+      console.error("Wishlist sync error:", err);
     }
-  } catch (err) {
-    console.error("Wishlist sync error:", err);
-  }
-};
+  };
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -169,25 +233,47 @@ export const UserProvider = ({ children }) => {
     }
   };
 
-  const removeFromCart = (productId) => {
-    syncCart("remove", productId);
-    setCart((prev) => prev.filter((i) => i.id !== productId));
+  const removeFromCart = async (productId) => {
+    const previousCart = [...cart];
+    try {
+      await syncCart("remove", productId);
+      setCart((prev) => prev.filter((i) => i.id !== productId));
+    } catch (err) {
+      console.error("Failed to remove from cart:", err);
+      setCart(previousCart);
+      alert("Failed to remove item from cart. Please try again.");
+    }
   };
 
-  const updateCartQty = (productId, qty) => {
+  const updateCartQty = async (productId, qty) => {
     if (qty < 1) {
-      removeFromCart(productId);
+      await removeFromCart(productId);
       return;
     }
-    syncCart("update", productId, qty);
-    setCart((prev) =>
-      prev.map((i) => (i.id === productId ? { ...i, qty } : i)),
-    );
+
+    const previousCart = [...cart];
+    try {
+      await syncCart("update", productId, qty);
+      setCart((prev) =>
+        prev.map((i) => (i.id === productId ? { ...i, qty } : i)),
+      );
+    } catch (err) {
+      console.error("Failed to update cart quantity:", err);
+      setCart(previousCart);
+      alert("Failed to update cart quantity. Please try again.");
+    }
   };
 
-  const clearCart = () => {
-    syncCart("clear");
-    setCart([]);
+  const clearCart = async () => {
+    const previousCart = [...cart];
+    try {
+      await syncCart("clear");
+      setCart([]);
+    } catch (err) {
+      console.error("Failed to clear cart:", err);
+      setCart(previousCart);
+      alert("Failed to clear cart. Please try again.");
+    }
   };
 
   const logout = () => {
