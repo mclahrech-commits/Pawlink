@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import { useUser } from "../components/UserContext";
 import { getImageUrl } from "../utils/getImageUrl";
+import {
+  getNotifications,
+  markAllNotificationsAsRead,
+  deleteNotification,
+  markAllNotificationsAsRead as markAllReadAPI,
+} from "../utils/notificationAPI";
 
 const timeAgo = (dateString) => {
   const now = new Date();
@@ -27,37 +33,6 @@ const timeAgo = (dateString) => {
   if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
   return date.toLocaleDateString();
 };
-
-const MOCK_NOTIFICATIONS = [
-  {
-    id: 1,
-    type: "accepted",
-    message: "Your adoption request for Luna has been accepted!",
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    read: false,
-  },
-  {
-    id: 2,
-    type: "denied",
-    message: "Your adoption request for Max was denied.",
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    read: false,
-  },
-  {
-    id: 3,
-    type: "pending",
-    message: "Your adoption request for Bella is pending review.",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    read: true,
-  },
-  {
-    id: 4,
-    type: "order",
-    message: 'Your order "Premium Kibble 10kg" has been delivered.',
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    read: true,
-  },
-];
 
 const notifIcon = (type) => {
   if (type === "accepted") return <CheckCircle size={16} color="#3A5A40" />;
@@ -111,11 +86,19 @@ const Navbar = () => {
   const [showAvatarMenu, setShowAvatarMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
+  const token = localStorage.getItem("token");
   const bellRef = useRef(null);
   const avatarRef = useRef(null);
   const mobileRef = useRef(null);
 
+  useEffect(() => {
+  if (!user || !token) return;
+
+  getNotifications(token).then((res) => {
+    setNotifications(res.data || []);
+  });
+}, [user, token]);
   useEffect(() => {
     const handler = (e) => {
       if (bellRef.current && !bellRef.current.contains(e.target))
@@ -152,10 +135,16 @@ const Navbar = () => {
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const markAllRead = () =>
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  const removeNotif = (id) =>
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  const markAllRead = async () => {
+  await markAllReadAPI(token);
+  setNotifications((prev) =>
+    prev.map((n) => ({ ...n, isRead: true }))
+  );
+};
+  const removeNotif = async (id) => {
+  await deleteNotification(token, id);
+  setNotifications((prev) => prev.filter((n) => n._id !== id));
+};
 
   const handleLogout = () => {
     setShowAvatarMenu(false);
@@ -567,7 +556,7 @@ const Navbar = () => {
                         ) : (
                           notifications.map((notif) => (
                             <div
-                              key={notif.id}
+                              key={notif._id}
                               style={{
                                 display: "flex",
                                 alignItems: "flex-start",
@@ -605,7 +594,7 @@ const Navbar = () => {
                                 </p>
                               </div>
                               <button
-                                onClick={() => removeNotif(notif.id)}
+                                onClick={() => removeNotif(notif._id)}
                                 style={{
                                   background: "none",
                                   border: "none",
