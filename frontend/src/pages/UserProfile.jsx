@@ -1,345 +1,497 @@
-import React, { useState, useEffect } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
-import '@fontsource/inter'
-import { 
-  Pencil, MapPin, Calendar, Heart, ShieldCheck, ShoppingBag, 
-  Bookmark, PawPrint, ChevronRight, Plus, Clock, Scissors, 
-  Stethoscope, X, UserX, Send, Flag, ShieldAlert, AlertTriangle, 
-  Trash2, Ban 
-} from 'lucide-react'
-import { useUser } from '../components/UserContext'
-import { getImageUrl } from '../utils/getImageUrl'
-import { responsiveGlobalStyles } from '../Styles/ResponsiveStyles'
+import React, { useState, useEffect } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import "@fontsource/inter";
+import {
+  Pencil,
+  MapPin,
+  Calendar,
+  Heart,
+  ShieldCheck,
+  ShoppingBag,
+  Bookmark,
+  PawPrint,
+  ChevronRight,
+  Plus,
+  Clock,
+  Scissors,
+  Stethoscope,
+  X,
+  UserX,
+  Send,
+  Flag,
+  ShieldAlert,
+  AlertTriangle,
+  Trash2,
+  Ban,
+} from "lucide-react";
+import { useUser } from "../components/UserContext";
+import { getImageUrl } from "../utils/getImageUrl";
+import { responsiveGlobalStyles } from "../Styles/ResponsiveStyles";
 
 const yearJoined = (dateString) => {
-  if (!dateString) return 'N/A'
-  return new Date(dateString).getFullYear()
-}
+  if (!dateString) return "N/A";
+  return new Date(dateString).getFullYear();
+};
 
 // ── Helper: Format age from weeks ───────────────────────────────────────────
 const formatAge = (weeks) => {
-  if (!weeks || weeks < 0) return 'Unknown'
-  if (weeks < 4)  return `${Math.round(weeks * 7)}d`
-  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`
-  const yrs = (weeks / 52)
-  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`
-}
+  if (!weeks || weeks < 0) return "Unknown";
+  if (weeks < 4) return `${Math.round(weeks * 7)}d`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
+  const yrs = weeks / 52;
+  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+};
 
 const statusStyle = (s) => {
-  if (s === 'Delivered')  return { color: '#3A5A40', fontWeight: 'bold' }
-  if (s === 'In Transit') return { color: '#D4830A', fontWeight: 'bold' }
-  if (s === 'Processing') return { color: '#888',    fontWeight: 'bold' }
-  return {}
-}
+  if (s === "Delivered") return { color: "#3A5A40", fontWeight: "bold" };
+  if (s === "In Transit") return { color: "#D4830A", fontWeight: "bold" };
+  if (s === "Processing") return { color: "#888", fontWeight: "bold" };
+  return {};
+};
 
 const petBadgeStyle = (s) => {
-  if (s === 'Healthy')          return { backgroundColor: '#D4EDDA', color: '#3A5A40' }
-  if (s === 'Vaccination Due')  return { backgroundColor: '#FFF3CD', color: '#D4830A' }
-  return { backgroundColor: '#EAE7E0', color: '#888' }
-}
+  if (s === "Healthy") return { backgroundColor: "#D4EDDA", color: "#3A5A40" };
+  if (s === "Vaccination Due")
+    return { backgroundColor: "#FFF3CD", color: "#D4830A" };
+  return { backgroundColor: "#EAE7E0", color: "#888" };
+};
 
-const formatAppointmentDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-const formatAppointmentTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-const isUpcoming = (iso) => new Date(iso) > new Date()
+const formatAppointmentDate = (iso) =>
+  new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+const formatAppointmentTime = (iso) =>
+  new Date(iso).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+const isUpcoming = (iso) => new Date(iso) > new Date();
 
 const AppointmentIcon = ({ type }) => (
-  <div style={{ 
-    width: '36px', 
-    height: '36px', 
-    borderRadius: '10px', 
-    flexShrink: 0, 
-    display: 'flex', 
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    backgroundColor: type === 'Grooming' ? '#FFF3CD' : '#D4EDDA' 
-  }}>
-    {type === 'Grooming' ? <Scissors size={16} color='#D4830A' /> : <Stethoscope size={16} color='#3A5A40' />}
+  <div
+    style={{
+      width: "36px",
+      height: "36px",
+      borderRadius: "10px",
+      flexShrink: 0,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: type === "Grooming" ? "#FFF3CD" : "#D4EDDA",
+    }}
+  >
+    {type === "Grooming" ? (
+      <Scissors size={16} color="#D4830A" />
+    ) : (
+      <Stethoscope size={16} color="#3A5A40" />
+    )}
   </div>
-)
+);
 
 // ── PetCard Component ───────────────────────────────────────────────────────
 const PetCard = ({ pet, wishlisted, onWishlist }) => {
-  const navigate = useNavigate()
-  const isPending = pet.status === 'Pending'
-  const ageWeeks = pet.ageWeeks || (pet.age ? parseInt(pet.age) * 52 : 0)
-  const traits = pet.traits || pet.tags || []
-  const petId = pet._id || pet.id
+  const navigate = useNavigate();
+  const isPending = pet.status === "Pending";
+  const ageWeeks = pet.ageWeeks || (pet.age ? parseInt(pet.age) * 52 : 0);
+  const traits = pet.traits || pet.tags || [];
+  const petId = pet._id || pet.id;
 
   return (
     <div
       className="pet-card-hover"
       onClick={() => navigate(`/adopt/${petId}`)}
-      style={{ 
-        backgroundColor: 'white', 
-        borderRadius: '20px', 
-        overflow: 'hidden', 
-        boxShadow: '0 2px 16px rgba(58,90,64,0.09)', 
-        cursor: 'pointer', 
-        transition: 'transform 0.2s, box-shadow 0.2s', 
-        border: '1px solid #E0DDD6', 
-        fontFamily: 'Inter, sans-serif' 
+      style={{
+        backgroundColor: "white",
+        borderRadius: "20px",
+        overflow: "hidden",
+        boxShadow: "0 2px 16px rgba(58,90,64,0.09)",
+        cursor: "pointer",
+        transition: "transform 0.2s, box-shadow 0.2s",
+        border: "1px solid #E0DDD6",
+        fontFamily: "Inter, sans-serif",
       }}
     >
-      <div style={{ position: 'relative', height: '220px', overflow: 'hidden' }}>
-        <img 
-          src={getImageUrl(pet) || '/default-avatar.jpg'} 
-          alt={pet.name} 
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+      <div
+        style={{ position: "relative", height: "220px", overflow: "hidden" }}
+      >
+        <img
+          src={getImageUrl(pet) || "/default-avatar.jpg"}
+          alt={pet.name}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
-        <div style={{ 
-          position: 'absolute', 
-          inset: 0, 
-          background: 'linear-gradient(to top, rgba(30,45,30,0.75) 0%, transparent 55%)' 
-        }} />
-        
-        <button 
-          onClick={e => { 
-            e.stopPropagation(); 
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(to top, rgba(30,45,30,0.75) 0%, transparent 55%)",
+          }}
+        />
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
             if (onWishlist) onWishlist(petId);
           }}
-          style={{ 
-            position: 'absolute', 
-            top: '12px', 
-            right: '12px', 
-            width: '34px', 
-            height: '34px', 
-            borderRadius: '50%', 
-            backgroundColor: 'rgba(255,255,255,0.9)', 
-            border: 'none', 
-            cursor: 'pointer', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-            zIndex: 2
+          style={{
+            position: "absolute",
+            top: "12px",
+            right: "12px",
+            width: "34px",
+            height: "34px",
+            borderRadius: "50%",
+            backgroundColor: "rgba(255,255,255,0.9)",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+            zIndex: 2,
           }}
         >
-          <Heart 
-            size={16} 
-            fill={wishlisted ? '#e74c3c' : 'none'} 
-            color={wishlisted ? '#e74c3c' : '#888'} 
+          <Heart
+            size={16}
+            fill={wishlisted ? "#e74c3c" : "none"}
+            color={wishlisted ? "#e74c3c" : "#888"}
           />
         </button>
 
         {isPending && (
-          <span style={{ 
-            position: 'absolute', 
-            top: '12px', 
-            left: '12px', 
-            backgroundColor: '#D4830A', 
-            color: 'white', 
-            fontSize: '10px', 
-            fontWeight: '700', 
-            padding: '3px 10px', 
-            borderRadius: '100px' 
-          }}>
+          <span
+            style={{
+              position: "absolute",
+              top: "12px",
+              left: "12px",
+              backgroundColor: "#D4830A",
+              color: "white",
+              fontSize: "10px",
+              fontWeight: "700",
+              padding: "3px 10px",
+              borderRadius: "100px",
+            }}
+          >
             PENDING
           </span>
         )}
-        
-        <div style={{ position: 'absolute', bottom: '14px', left: '16px', right: '16px' }}>
-          <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: '800', color: 'white' }}>
+
+        <div
+          style={{
+            position: "absolute",
+            bottom: "14px",
+            left: "16px",
+            right: "16px",
+          }}
+        >
+          <h3
+            style={{
+              margin: 0,
+              fontSize: "1.3rem",
+              fontWeight: "800",
+              color: "white",
+            }}
+          >
             {pet.name}
           </h3>
-          <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'rgba(255,255,255,0.85)' }}>
+          <p
+            style={{
+              margin: "4px 0 0",
+              fontSize: "12px",
+              color: "rgba(255,255,255,0.85)",
+            }}
+          >
             {formatAge(ageWeeks)} • {pet.breed}
           </p>
         </div>
       </div>
 
-      <div style={{ padding: '14px 16px 16px' }}>
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          marginBottom: '10px' 
-        }}>
-          <span style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '4px', 
-            fontSize: '12px', 
-            color: '#888' 
-          }}>
-            <MapPin size={12} /> {pet.location || 'Unknown'}
+      <div style={{ padding: "14px 16px 16px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "10px",
+          }}
+        >
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              fontSize: "12px",
+              color: "#888",
+            }}
+          >
+            <MapPin size={12} /> {pet.location || "Unknown"}
           </span>
-          <span style={{ 
-            fontSize: '11px', 
-            fontWeight: '700', 
-            padding: '2px 10px', 
-            borderRadius: '100px', 
-            backgroundColor: pet.gender === 'Male' ? 'rgba(37,99,235,0.08)' : 'rgba(219,39,119,0.08)', 
-            color: pet.gender === 'Male' ? '#2563EB' : '#db2777' 
-          }}>
-            {pet.gender || 'Unknown'}
+          <span
+            style={{
+              fontSize: "11px",
+              fontWeight: "700",
+              padding: "2px 10px",
+              borderRadius: "100px",
+              backgroundColor:
+                pet.gender === "Male"
+                  ? "rgba(37,99,235,0.08)"
+                  : "rgba(219,39,119,0.08)",
+              color: pet.gender === "Male" ? "#2563EB" : "#db2777",
+            }}
+          >
+            {pet.gender || "Unknown"}
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '14px' }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "5px",
+            marginBottom: "14px",
+          }}
+        >
           {traits.slice(0, 3).map((t, idx) => (
-            <span 
-              key={`${t}-${idx}`} 
-              style={{ 
-                padding: '4px 10px', 
-                borderRadius: '100px', 
-                backgroundColor: 'rgba(88,129,87,0.1)', 
-                color: '#3A5A40', 
-                fontSize: '10px', 
-                fontWeight: '600', 
-                border: '1px solid rgba(88,129,87,0.2)' 
+            <span
+              key={`${t}-${idx}`}
+              style={{
+                padding: "4px 10px",
+                borderRadius: "100px",
+                backgroundColor: "rgba(88,129,87,0.1)",
+                color: "#3A5A40",
+                fontSize: "10px",
+                fontWeight: "600",
+                border: "1px solid rgba(88,129,87,0.2)",
               }}
             >
               {t}
             </span>
           ))}
           {traits.length > 3 && (
-            <span style={{ 
-              padding: '4px 10px', 
-              borderRadius: '100px', 
-              backgroundColor: '#F5F2EC', 
-              color: '#888', 
-              fontSize: '10px', 
-              fontWeight: '600' 
-            }}>
+            <span
+              style={{
+                padding: "4px 10px",
+                borderRadius: "100px",
+                backgroundColor: "#F5F2EC",
+                color: "#888",
+                fontSize: "10px",
+                fontWeight: "600",
+              }}
+            >
               +{traits.length - 3}
             </span>
           )}
         </div>
 
-        <button 
+        <button
           disabled={isPending}
-          style={{ 
-            width: '100%', 
-            backgroundColor: isPending ? '#EAE7E0' : '#3A5A40', 
-            color: isPending ? '#888' : 'white', 
-            border: 'none', 
-            borderRadius: '12px', 
-            padding: '11px', 
-            fontSize: '13px', 
-            fontWeight: '700', 
-            cursor: isPending ? 'not-allowed' : 'pointer', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            gap: '6px', 
-            fontFamily: 'Inter, sans-serif',
-            opacity: isPending ? 0.7 : 1
+          style={{
+            width: "100%",
+            backgroundColor: isPending ? "#EAE7E0" : "#3A5A40",
+            color: isPending ? "#888" : "white",
+            border: "none",
+            borderRadius: "12px",
+            padding: "11px",
+            fontSize: "13px",
+            fontWeight: "700",
+            cursor: isPending ? "not-allowed" : "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "6px",
+            fontFamily: "Inter, sans-serif",
+            opacity: isPending ? 0.7 : 1,
           }}
         >
-          {isPending ? 'Adoption Pending' : 'Adopt Me'} 
+          {isPending ? "Adoption Pending" : "Adopt Me"}
           {!isPending && <ChevronRight size={14} />}
         </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
 // ── Admin / Report Modal ────────────────────────────────────────────────────
-const AdminModal = ({ modal, targetName, adminReason, setAdminReason, adminDone, onConfirm, onClose }) => {
-  if (!modal) return null
-  const colors = { ban: '#c0392b', delete: '#c0392b', warn: '#D4830A', report: '#3A5A40' }
-  const labels = { ban: '🚫 Ban User', warn: '⚠️ Send Warning', delete: '🗑️ Delete Account', report: '🚩 Report User' }
+const AdminModal = ({
+  modal,
+  targetName,
+  adminReason,
+  setAdminReason,
+  adminDone,
+  onConfirm,
+  onClose,
+}) => {
+  if (!modal) return null;
+  const colors = {
+    ban: "#c0392b",
+    delete: "#c0392b",
+    warn: "#D4830A",
+    report: "#3A5A40",
+  };
+  const labels = {
+    ban: "🚫 Ban User",
+    warn: "⚠️ Send Warning",
+    delete: "🗑️ Delete Account",
+    report: "🚩 Report User",
+  };
   const descs = {
     ban: `This will prevent ${targetName} from accessing the platform.`,
     warn: `A warning message will be sent to ${targetName}.`,
     delete: `This permanently deletes ${targetName}'s account. Cannot be undone.`,
-    report: 'Your report will be reviewed by the admin team.',
-  }
-  const doneLabels = { ban: 'Account banned', warn: 'Warning sent', delete: 'Account deleted', report: 'Report submitted' }
-  const doneIcons = { ban: '🚫', warn: '⚠️', delete: '🗑️', report: '🚩' }
+    report: "Your report will be reviewed by the admin team.",
+  };
+  const doneLabels = {
+    ban: "Account banned",
+    warn: "Warning sent",
+    delete: "Account deleted",
+    report: "Report submitted",
+  };
+  const doneIcons = { ban: "🚫", warn: "⚠️", delete: "🗑️", report: "🚩" };
 
   return (
-    <div 
+    <div
       className="modal-overlay"
-      style={{ 
-        position: 'fixed', 
-        inset: 0, 
-        backgroundColor: 'rgba(0,0,0,0.5)', 
-        zIndex: 1000, 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        padding: '20px' 
+      style={{
+        position: "fixed",
+        inset: 0,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        zIndex: 1000,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "20px",
       }}
     >
-      <div 
+      <div
         className="modal-content"
-        style={{ 
-          backgroundColor: 'white', 
-          borderRadius: '20px', 
-          padding: '28px', 
-          width: '100%', 
-          maxWidth: '420px', 
-          boxShadow: '0 20px 60px rgba(0,0,0,0.3)', 
-          fontFamily: 'Inter, sans-serif',
-          boxSizing: 'border-box'
+        style={{
+          backgroundColor: "white",
+          borderRadius: "20px",
+          padding: "28px",
+          width: "100%",
+          maxWidth: "420px",
+          boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
+          fontFamily: "Inter, sans-serif",
+          boxSizing: "border-box",
         }}
       >
         {adminDone ? (
-          <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '40px', marginBottom: '12px' }}>{doneIcons[adminDone]}</div>
-            <p style={{ margin: 0, fontWeight: '700', fontSize: '15px', color: '#2d3a2e' }}>{doneLabels[adminDone]}</p>
+          <div style={{ textAlign: "center", padding: "16px 0" }}>
+            <div style={{ fontSize: "40px", marginBottom: "12px" }}>
+              {doneIcons[adminDone]}
+            </div>
+            <p
+              style={{
+                margin: 0,
+                fontWeight: "700",
+                fontSize: "15px",
+                color: "#2d3a2e",
+              }}
+            >
+              {doneLabels[adminDone]}
+            </p>
           </div>
         ) : (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: colors[modal] }}>{labels[modal]}</h3>
-              <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}>
-                <X size={18} color='#aaa' />
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "16px",
+              }}
+            >
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: "16px",
+                  fontWeight: "800",
+                  color: colors[modal],
+                }}
+              >
+                {labels[modal]}
+              </h3>
+              <button
+                onClick={onClose}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: "4px",
+                }}
+              >
+                <X size={18} color="#aaa" />
               </button>
             </div>
-            <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#6a7a6c' }}>{descs[modal]}</p>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#5a6a5c', marginBottom: '8px' }}>
-              {modal === 'warn' ? 'Warning message' : 'Reason'}
+            <p
+              style={{ margin: "0 0 14px", fontSize: "13px", color: "#6a7a6c" }}
+            >
+              {descs[modal]}
+            </p>
+            <label
+              style={{
+                display: "block",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#5a6a5c",
+                marginBottom: "8px",
+              }}
+            >
+              {modal === "warn" ? "Warning message" : "Reason"}
             </label>
             <textarea
-              value={adminReason} 
-              onChange={e => setAdminReason(e.target.value)}
-              placeholder={modal === 'warn' ? 'Write the warning message...' : 'Describe the reason...'}
+              value={adminReason}
+              onChange={(e) => setAdminReason(e.target.value)}
+              placeholder={
+                modal === "warn"
+                  ? "Write the warning message..."
+                  : "Describe the reason..."
+              }
               rows={3}
-              style={{ 
-                width: '100%', 
-                padding: '11px 14px', 
-                borderRadius: '12px', 
-                border: '1.5px solid #DAD7CD', 
-                fontSize: '13px', 
-                fontFamily: 'Inter, sans-serif', 
-                resize: 'none', 
-                outline: 'none', 
-                boxSizing: 'border-box' 
+              style={{
+                width: "100%",
+                padding: "11px 14px",
+                borderRadius: "12px",
+                border: "1.5px solid #DAD7CD",
+                fontSize: "13px",
+                fontFamily: "Inter, sans-serif",
+                resize: "none",
+                outline: "none",
+                boxSizing: "border-box",
               }}
             />
-            <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-              <button 
-                onClick={onClose} 
-                style={{ 
-                  flex: 1, 
-                  padding: '11px', 
-                  borderRadius: '100px', 
-                  border: '1.5px solid #DAD7CD', 
-                  backgroundColor: 'transparent', 
-                  cursor: 'pointer', 
-                  fontSize: '13px', 
-                  fontWeight: '700', 
-                  color: '#888' 
+            <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
+              <button
+                onClick={onClose}
+                style={{
+                  flex: 1,
+                  padding: "11px",
+                  borderRadius: "100px",
+                  border: "1.5px solid #DAD7CD",
+                  backgroundColor: "transparent",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: "700",
+                  color: "#888",
                 }}
               >
                 Cancel
               </button>
-              <button 
-                onClick={() => onConfirm(modal)} 
+              <button
+                onClick={() => onConfirm(modal)}
                 disabled={!adminReason.trim()}
-                style={{ 
-                  flex: 1, 
-                  padding: '11px', 
-                  borderRadius: '100px', 
-                  border: 'none', 
-                  cursor: adminReason.trim() ? 'pointer' : 'not-allowed', 
-                  fontSize: '13px', 
-                  fontWeight: '700', 
-                  color: 'white', 
-                  backgroundColor: colors[modal], 
-                  opacity: adminReason.trim() ? 1 : 0.5 
+                style={{
+                  flex: 1,
+                  padding: "11px",
+                  borderRadius: "100px",
+                  border: "none",
+                  cursor: adminReason.trim() ? "pointer" : "not-allowed",
+                  fontSize: "13px",
+                  fontWeight: "700",
+                  color: "white",
+                  backgroundColor: colors[modal],
+                  opacity: adminReason.trim() ? 1 : 0.5,
                 }}
               >
                 Confirm
@@ -349,340 +501,389 @@ const AdminModal = ({ modal, targetName, adminReason, setAdminReason, adminDone,
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
 // ── Main Component ───────────────────────────────────────────────────────────
 const UserProfile = () => {
-  const { user: contextUser, updateUser } = useUser()
-  const [profileUser, setProfileUser] = useState(null)
-  const [orders, setOrders] = useState([])
-  const [pets, setPets] = useState([])
-  const [appointments, setAppointments] = useState([])
-  const [wishlist, setWishlist] = useState([])
-  const [showAllOrders, setShowAllOrders] = useState(false)
-  const [showAllAppointments, setShowAllAppointments] = useState(false)
-  const [showAllWishlist, setShowAllWishlist] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [adminModal, setAdminModal] = useState(null)
-  const [adminReason, setAdminReason] = useState('')
-  const [adminDone, setAdminDone] = useState(null)
+  const { user: contextUser, updateUser } = useUser();
+  const [profileUser, setProfileUser] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [pets, setPets] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [showAllOrders, setShowAllOrders] = useState(false);
+  const [showAllAppointments, setShowAllAppointments] = useState(false);
+  const [showAllWishlist, setShowAllWishlist] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [adminModal, setAdminModal] = useState(null);
+  const [adminReason, setAdminReason] = useState("");
+  const [adminDone, setAdminDone] = useState(null);
 
-  const { id } = useParams()
-  const isOwnProfile = !id
-  const navigate = useNavigate()
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-  const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
-  const isAdmin = savedUser?.role === 'admin' || contextUser?.role === 'admin'
+  const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isOwnProfile = !id || id === savedUser?._id || id === savedUser?.id;
+  const isAdmin = savedUser?.role === "admin" || contextUser?.role === "admin";
 
-  const getWishlistItem = (item) => item.product || item.animal || item
-  const getWishlistId = (item) => item.product?._id || item.animal?._id || item._id || item.id
-  const getWishlistLink = (item) => item.type === 'animal' ? `/adopt/${getWishlistId(item)}` : `/product/${getWishlistId(item)}`
-  const wishlistSet = new Set((wishlist || []).map(item => item.product?._id || item.animal?._id || item._id || item.id))
+  const getWishlistItem = (item) => item.product || item.animal || item;
+  const getWishlistId = (item) =>
+    item.product?._id || item.animal?._id || item._id || item.id;
+  const getWishlistLink = (item) =>
+    item.type === "animal"
+      ? `/adopt/${getWishlistId(item)}`
+      : `/product/${getWishlistId(item)}`;
+  const wishlistSet = new Set(
+    (wishlist || []).map(
+      (item) => item.product?._id || item.animal?._id || item._id || item.id,
+    ),
+  );
 
   const refreshWishlist = async () => {
-    const token = localStorage.getItem('token')
-    if (!token) return
+    const token = localStorage.getItem("token");
+    if (!token) return;
     try {
       const res = await fetch(`http://localhost:3000/api/wishlist`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (res.ok) {
-        const data = await res.json()
-        if (data.success) setWishlist(data.data)
+        const data = await res.json();
+        if (data.success) setWishlist(data.data);
       }
     } catch (err) {
-      console.error('Failed to refresh wishlist:', err)
+      console.error("Failed to refresh wishlist:", err);
     }
-  }
+  };
 
   useEffect(() => {
     const loadProfile = async () => {
-      setLoading(true)
+      setLoading(true);
       try {
-        const token = localStorage.getItem('token')
+        const token = localStorage.getItem("token");
 
         if (!token && !id) {
-          navigate('/login')
-          return
+          navigate("/login");
+          return;
         }
 
         if (id) {
           // ── PUBLIC PROFILE VIEW ──
           const res = await fetch(`http://localhost:3000/api/users/${id}`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+            headers: { Authorization: `Bearer ${token}` },
+          });
 
           if (res.status === 401) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-            navigate('/login')
-            return
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            navigate("/login");
+            return;
           }
 
-          const data = await res.json()
-          if (data.success) setProfileUser(data.data)
+          const data = await res.json();
+          if (data.success) setProfileUser(data.data);
 
-          const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${id}`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
-          
+          const petsRes = await fetch(
+            `http://localhost:3000/api/animals?owner=${id}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+
           if (petsRes.status === 401) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-            navigate('/login')
-            return
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            navigate("/login");
+            return;
           }
-          
-          const petsData = await petsRes.json()
-          if (petsData.success) setPets(petsData.data)
 
-          const wishlistRes = await fetch(`http://localhost:3000/api/wishlist`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
-          const wishlistData = await wishlistRes.json()
-          if (wishlistData.success) setWishlist(wishlistData.data)
+          const petsData = await petsRes.json();
+          if (petsData.success) setPets(petsData.data);
 
+          const wishlistRes = await fetch(
+            `http://localhost:3000/api/wishlist`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const wishlistData = await wishlistRes.json();
+          if (wishlistData.success) setWishlist(wishlistData.data);
         } else {
           // ── OWN PROFILE VIEW ──
-          const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
-          const userId = savedUser?._id || savedUser?.id
-          
+          const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+          const userId = savedUser?._id || savedUser?.id;
+
           if (!userId) {
-            navigate('/login')
-            return
+            navigate("/login");
+            return;
           }
 
-          setProfileUser(savedUser)
+          setProfileUser(savedUser);
 
-          const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          const ordersRes = await fetch(
+            "http://localhost:3000/api/orders/my-orders",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
 
           if (ordersRes.status === 401) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-            navigate('/login')
-            return
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            navigate("/login");
+            return;
           }
 
-          const ordersData = await ordersRes.json()
-          if (ordersData.success) setOrders(ordersData.data)
+          const ordersData = await ordersRes.json();
+          if (ordersData.success) setOrders(ordersData.data);
 
-          const wishlistRes = await fetch(`http://localhost:3000/api/wishlist`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
-          const wishlistData = await wishlistRes.json()
-          if (wishlistData.success) setWishlist(wishlistData.data)
+          const wishlistRes = await fetch(
+            `http://localhost:3000/api/wishlist`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const wishlistData = await wishlistRes.json();
+          if (wishlistData.success) setWishlist(wishlistData.data);
 
-          const apptRes = await fetch('http://localhost:3000/api/veterinarians/appointments/mine', {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          const apptRes = await fetch(
+            "http://localhost:3000/api/veterinarians/appointments/mine",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
           if (apptRes.status === 401) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-            navigate('/login')
-            return
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            navigate("/login");
+            return;
           }
-          const apptData = await apptRes.json()
+          const apptData = await apptRes.json();
           if (apptData.success) {
-            setAppointments(apptData.data.filter(a => isUpcoming(a.date)))
+            setAppointments(apptData.data.filter((a) => isUpcoming(a.date)));
           }
 
-          const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${userId}`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
-          const petsData = await petsRes.json()
-          if (petsData.success) setPets(petsData.data)
+          const petsRes = await fetch(
+            `http://localhost:3000/api/animals?owner=${userId}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const petsData = await petsRes.json();
+          if (petsData.success) setPets(petsData.data);
         }
       } catch (err) {
-        console.error('Failed to load profile:', err)
+        console.error("Failed to load profile:", err);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    loadProfile()
-  }, [navigate, id])
+    loadProfile();
+  }, [navigate, id]);
 
   const toggleWishlist = async (petId) => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem("token");
     if (!token) {
-      navigate('/login')
-      return
+      navigate("/login");
+      return;
     }
 
-    const isWishlisted = wishlistSet.has(petId)
+    const isWishlisted = wishlistSet.has(petId);
 
     try {
       if (isWishlisted) {
-        const res = await fetch(`http://localhost:3000/api/wishlist/animal/${petId}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        
+        const res = await fetch(
+          `http://localhost:3000/api/wishlist/animal/${petId}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+
         if (res.status === 401) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login')
-          return
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
         }
 
         if (res.ok) {
-          await refreshWishlist()
+          await refreshWishlist();
         }
       } else {
         const res = await fetch(`http://localhost:3000/api/wishlist/animal`, {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}` 
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ animalId: petId })
-        })
-        
+          body: JSON.stringify({ animalId: petId }),
+        });
+
         if (res.status === 401) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login')
-          return
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
         }
 
         if (res.ok) {
-          await refreshWishlist()
+          await refreshWishlist();
         }
       }
     } catch (err) {
-      console.error('Failed to toggle wishlist:', err)
+      console.error("Failed to toggle wishlist:", err);
     }
-  }
+  };
 
-  const removeFromWishlist = async (itemId, type = 'product') => {
-  const token = localStorage.getItem('token')
-  if (!token) { navigate('/login'); return }
-
-  try {
-    const url = type === 'animal' 
-      ? `http://localhost:3000/api/wishlist/animal/${itemId}`
-      : `http://localhost:3000/api/wishlist/product/${itemId}`
-
-    const res = await fetch(url, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` }
-    })
-
-    if (res.status === 401) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-      navigate('/login')
-      return
-    }
-
-    if (res.ok) {
-      setWishlist(prev => prev.filter(item => {
-        const id = getWishlistId(item)
-        return id !== itemId
-      }))
-      if (type === 'product') {
-        const current = contextUser?.productWishlist || []
-        updateUser({ productWishlist: current.filter(id => id !== itemId) })
-      }
-    }
-  } catch (err) {
-    console.error('Failed to remove from wishlist:', err)
-  }
-}
-
-  const visibleOrders = showAllOrders ? orders : orders.slice(0, 2)
-  const visibleAppointments = showAllAppointments ? appointments : appointments.slice(0, 2)
-  const visibleWishlist = showAllWishlist ? wishlist : wishlist.slice(0, 4)
-
-  const handleAdminConfirm = async (action) => {
-    if (!adminReason.trim()) return
-
-    const token = localStorage.getItem('token')
-    const targetId = id
-
+  const removeFromWishlist = async (itemId, type = "product") => {
+    const token = localStorage.getItem("token");
     if (!token) {
-      navigate('/login')
-      return
+      navigate("/login");
+      return;
     }
 
     try {
-      if (action === 'ban') {
-        const res = await fetch(`http://localhost:3000/api/admin/users/${targetId}/ban`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ reason: adminReason })
-        })
-        if (res.status === 401 || res.status === 403) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login')
-          return
-        }
-      } else if (action === 'delete') {
-        const res = await fetch(`http://localhost:3000/api/admin/users/${targetId}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        if (res.status === 401 || res.status === 403) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login')
-          return
-        }
-      } else if (action === 'warn') {
-        console.log('warn not implemented yet')
-      } else if (action === 'report') {
-        console.log('report not implemented yet')
+      const url =
+        type === "animal"
+          ? `http://localhost:3000/api/wishlist/animal/${itemId}`
+          : `http://localhost:3000/api/wishlist/product/${itemId}`;
+
+      const res = await fetch(url, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
+        return;
       }
 
-      setAdminDone(action)
-      setTimeout(() => {
-        setAdminModal(null)
-        setAdminReason('')
-        setAdminDone(null)
-      }, 1800)
+      if (res.ok) {
+        setWishlist((prev) =>
+          prev.filter((item) => {
+            const id = getWishlistId(item);
+            return id !== itemId;
+          }),
+        );
+        if (type === "product") {
+          const current = contextUser?.productWishlist || [];
+          updateUser({
+            productWishlist: current.filter((id) => id !== itemId),
+          });
+        }
+      }
     } catch (err) {
-      console.error('Admin action failed:', err)
+      console.error("Failed to remove from wishlist:", err);
     }
-  }
+  };
 
-  const closeModal = () => { 
-    setAdminModal(null); 
-    setAdminReason('') 
-  }
+  const visibleOrders = showAllOrders ? orders : orders.slice(0, 2);
+  const visibleAppointments = showAllAppointments
+    ? appointments
+    : appointments.slice(0, 2);
+  const visibleWishlist = showAllWishlist ? wishlist : wishlist.slice(0, 4);
 
-  const user = profileUser
+  const handleAdminConfirm = async (action) => {
+    if (!adminReason.trim()) return;
 
-  if (!user) return (
-    <div style={{ 
-      minHeight: '100vh', 
-      backgroundColor: '#DAD7CD', 
-      display: 'flex', 
-      alignItems: 'center', 
-      justifyContent: 'center',
-      fontFamily: 'Inter, sans-serif'
-    }}>
-      <p style={{ color: '#3A5A40' }}>Loading...</p>
-    </div>
-  )
+    const token = localStorage.getItem("token");
+    const targetId = id;
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      if (action === "ban") {
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${targetId}/ban`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ reason: adminReason }),
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+      } else if (action === "delete") {
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${targetId}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+      } else if (action === "warn") {
+        console.log("warn not implemented yet");
+      } else if (action === "report") {
+        console.log("report not implemented yet");
+      }
+
+      setAdminDone(action);
+      setTimeout(() => {
+        setAdminModal(null);
+        setAdminReason("");
+        setAdminDone(null);
+      }, 1800);
+    } catch (err) {
+      console.error("Admin action failed:", err);
+    }
+  };
+
+  const closeModal = () => {
+    setAdminModal(null);
+    setAdminReason("");
+  };
+
+  const user = profileUser;
+
+  if (!user)
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          backgroundColor: "#DAD7CD",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "Inter, sans-serif",
+        }}
+      >
+        <p style={{ color: "#3A5A40" }}>Loading...</p>
+      </div>
+    );
 
   const displayName = user.firstName
-    ? `${user.firstName} ${user.lastName || ''}`.trim()
-    : user.name || 'Unknown'
+    ? `${user.firstName} ${user.lastName || ""}`.trim()
+    : user.name || "Unknown";
 
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      backgroundColor: '#DAD7CD', 
-      fontFamily: 'Inter, sans-serif',
-      paddingBottom: '40px'
-    }}>
+    <div
+      style={{
+        minHeight: "100vh",
+        backgroundColor: "#DAD7CD",
+        fontFamily: "Inter, sans-serif",
+        paddingBottom: "40px",
+      }}
+    >
       {/* ── STYLES ── */}
       <style>{`
         @keyframes shimmer { 
@@ -831,89 +1032,91 @@ const UserProfile = () => {
       `}</style>
 
       {/* ── MODAL ── */}
-      <AdminModal 
-        modal={adminModal} 
-        targetName={displayName} 
-        adminReason={adminReason} 
-        setAdminReason={setAdminReason} 
-        adminDone={adminDone} 
-        onConfirm={handleAdminConfirm} 
-        onClose={closeModal} 
+      <AdminModal
+        modal={adminModal}
+        targetName={displayName}
+        adminReason={adminReason}
+        setAdminReason={setAdminReason}
+        adminDone={adminDone}
+        onConfirm={handleAdminConfirm}
+        onClose={closeModal}
       />
 
       <div className="profile-container">
         {/* ── ADMIN TOOLBAR ── */}
         {isAdmin && !isOwnProfile && (
           <div className="admin-toolbar fade-in">
-            <ShieldAlert size={15} color='#e74c3c' />
-            <span style={{ 
-              fontSize: '12px', 
-              fontWeight: '700', 
-              color: '#e74c3c', 
-              flex: 1, 
-              letterSpacing: '0.5px' 
-            }}>
+            <ShieldAlert size={15} color="#e74c3c" />
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#e74c3c",
+                flex: 1,
+                letterSpacing: "0.5px",
+              }}
+            >
               ADMIN VIEW — {displayName}
             </span>
-            <button 
-              className='admin-action-user' 
-              onClick={() => setAdminModal('warn')}
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px', 
-                padding: '7px 14px', 
-                borderRadius: '100px', 
-                border: 'none', 
-                cursor: 'pointer', 
-                fontSize: '12px', 
-                fontWeight: '700', 
-                fontFamily: 'Inter, sans-serif', 
-                backgroundColor: 'rgba(212,131,10,0.2)', 
-                color: '#D4830A', 
-                transition: 'opacity 0.15s' 
+            <button
+              className="admin-action-user"
+              onClick={() => setAdminModal("warn")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 14px",
+                borderRadius: "100px",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "Inter, sans-serif",
+                backgroundColor: "rgba(212,131,10,0.2)",
+                color: "#D4830A",
+                transition: "opacity 0.15s",
               }}
             >
               <AlertTriangle size={12} /> Warn
             </button>
-            <button 
-              className='admin-action-user' 
-              onClick={() => setAdminModal('ban')}
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px', 
-                padding: '7px 14px', 
-                borderRadius: '100px', 
-                border: 'none', 
-                cursor: 'pointer', 
-                fontSize: '12px', 
-                fontWeight: '700', 
-                fontFamily: 'Inter, sans-serif', 
-                backgroundColor: 'rgba(192,57,43,0.2)', 
-                color: '#e74c3c', 
-                transition: 'opacity 0.15s' 
+            <button
+              className="admin-action-user"
+              onClick={() => setAdminModal("ban")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 14px",
+                borderRadius: "100px",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "Inter, sans-serif",
+                backgroundColor: "rgba(192,57,43,0.2)",
+                color: "#e74c3c",
+                transition: "opacity 0.15s",
               }}
             >
               <Ban size={12} /> Ban
             </button>
-            <button 
-              className='admin-action-user' 
-              onClick={() => setAdminModal('delete')}
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px', 
-                padding: '7px 14px', 
-                borderRadius: '100px', 
-                border: 'none', 
-                cursor: 'pointer', 
-                fontSize: '12px', 
-                fontWeight: '700', 
-                fontFamily: 'Inter, sans-serif', 
-                backgroundColor: 'rgba(120,0,0,0.25)', 
-                color: '#c0392b', 
-                transition: 'opacity 0.15s' 
+            <button
+              className="admin-action-user"
+              onClick={() => setAdminModal("delete")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 14px",
+                borderRadius: "100px",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "Inter, sans-serif",
+                backgroundColor: "rgba(120,0,0,0.25)",
+                color: "#c0392b",
+                transition: "opacity 0.15s",
               }}
             >
               <Trash2 size={12} /> Delete Account
@@ -923,160 +1126,218 @@ const UserProfile = () => {
 
         {/* ── PROFILE CARD ── */}
         <div className="profile-header-card">
-          <div className="profile-avatar-container" style={{ position: 'relative', width: '90px', height: '90px', flexShrink: 0 }}>
-            <div style={{ 
-              width: '90px', 
-              height: '90px', 
-              borderRadius: '50%', 
-              backgroundColor: '#DAD7CD', 
-              border: '3px solid white', 
-              overflow: 'hidden' 
-            }}>
-              <img 
-                src={getImageUrl(user.image || user.profilePhoto) || '/default-avatar.jpg'} 
-                alt='profile'
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+          <div
+            className="profile-avatar-container"
+            style={{
+              position: "relative",
+              width: "90px",
+              height: "90px",
+              flexShrink: 0,
+            }}
+          >
+            <div
+              style={{
+                width: "90px",
+                height: "90px",
+                borderRadius: "50%",
+                backgroundColor: "#DAD7CD",
+                border: "3px solid white",
+                overflow: "hidden",
+              }}
+            >
+              <img
+                src={
+                  getImageUrl(user.image || user.profilePhoto) ||
+                  "/default-avatar.jpg"
+                }
+                alt="profile"
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
             </div>
-            <div style={{ 
-              position: 'absolute', 
-              bottom: '2px', 
-              right: '2px', 
-              width: '22px', 
-              height: '22px', 
-              backgroundColor: '#3A5A40', 
-              borderRadius: '50%', 
-              border: '2px solid white', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center' 
-            }}>
-              <ShieldCheck size={12} color='white' />
+            <div
+              style={{
+                position: "absolute",
+                bottom: "2px",
+                right: "2px",
+                width: "22px",
+                height: "22px",
+                backgroundColor: "#3A5A40",
+                borderRadius: "50%",
+                border: "2px solid white",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ShieldCheck size={12} color="white" />
             </div>
           </div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '10px', 
-              marginBottom: '8px',
-              flexWrap: 'wrap'
-            }}>
-              <h2 style={{ margin: 0, color: '#3A5A40', fontSize: 'clamp(1.3rem, 4vw, 1.6rem)' }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                marginBottom: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <h2
+                style={{
+                  margin: 0,
+                  color: "#3A5A40",
+                  fontSize: "clamp(1.3rem, 4vw, 1.6rem)",
+                }}
+              >
                 {displayName}
               </h2>
-              <span style={{ 
-                backgroundColor: '#588157', 
-                color: '#E8F0E9', 
-                fontSize: '11px', 
-                fontWeight: 'bold', 
-                padding: '3px 10px', 
-                borderRadius: '20px' 
-              }}>
-                {user.role?.toUpperCase() || 'USER'}
+              <span
+                style={{
+                  backgroundColor: "#588157",
+                  color: "#E8F0E9",
+                  fontSize: "11px",
+                  fontWeight: "bold",
+                  padding: "3px 10px",
+                  borderRadius: "20px",
+                }}
+              >
+                {user.role?.toUpperCase() || "USER"}
               </span>
             </div>
-            
-            <p style={{ 
-              margin: '0 0 12px', 
-              color: '#666', 
-              fontSize: '14px', 
-              lineHeight: '1.6',
-              wordBreak: 'break-word'
-            }}>
-              {user.bio || 'No bio yet.'}
+
+            <p
+              style={{
+                margin: "0 0 12px",
+                color: "#666",
+                fontSize: "14px",
+                lineHeight: "1.6",
+                wordBreak: "break-word",
+              }}
+            >
+              {user.bio || "No bio yet."}
             </p>
-            
-            <div style={{ 
-              display: 'flex', 
-              gap: '20px', 
-              color: '#888', 
-              fontSize: '13px', 
-              marginBottom: '16px',
-              flexWrap: 'wrap'
-            }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
-                <Calendar size={14} /> Member since {yearJoined(user.createdAt || user.memberSince)}
+
+            <div
+              style={{
+                display: "flex",
+                gap: "20px",
+                color: "#888",
+                fontSize: "13px",
+                marginBottom: "16px",
+                flexWrap: "wrap",
+              }}
+            >
+              <span
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Calendar size={14} /> Member since{" "}
+                {yearJoined(user.createdAt || user.memberSince)}
               </span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
-                <MapPin size={14} /> {user.location || 'Location'}
+              <span
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <MapPin size={14} /> {user.location || "Location"}
               </span>
               {isOwnProfile && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
+                <span
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   <Heart size={14} /> {wishlist.length} Saved Items
                 </span>
               )}
             </div>
 
             {isOwnProfile ? (
-              <button 
-                onClick={() => navigate('/edit')} 
-                style={{ 
-                  backgroundColor: '#588157', 
-                  color: 'white', 
-                  border: 'none', 
-                  borderRadius: '20px', 
-                  padding: '10px 20px', 
-                  cursor: 'pointer', 
-                  fontSize: '14px', 
-                  fontWeight: 'bold', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '6px' 
+              <button
+                onClick={() => navigate("/edit")}
+                style={{
+                  backgroundColor: "#588157",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "20px",
+                  padding: "10px 20px",
+                  cursor: "pointer",
+                  fontSize: "14px",
+                  fontWeight: "bold",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
                 }}
               >
                 <Pencil size={14} /> Edit Profile
               </button>
             ) : (
-              <div className="action-buttons" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button 
-                  onClick={() => window.open(`https://t.me/${user.telegram}`, '_blank')}
-                  style={{ 
-                    backgroundColor: '#598158', 
-                    color: 'white', 
-                    border: 'none', 
-                    borderRadius: '12px', 
-                    padding: '10px 20px', 
-                    cursor: 'pointer', 
-                    fontSize: '13px', 
-                    fontWeight: 'bold', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '6px' 
+              <div
+                className="action-buttons"
+                style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}
+              >
+                <button
+                  onClick={() =>
+                    window.open(`https://t.me/${user.telegram}`, "_blank")
+                  }
+                  style={{
+                    backgroundColor: "#598158",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "12px",
+                    padding: "10px 20px",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    fontWeight: "bold",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
                   }}
                 >
                   <Send size={13} /> Telegram
                 </button>
-                <button style={{ 
-                  backgroundColor: 'transparent', 
-                  color: '#888', 
-                  border: '1px solid #ddd', 
-                  borderRadius: '20px', 
-                  padding: '10px 20px', 
-                  cursor: 'pointer', 
-                  fontSize: '14px', 
-                  fontWeight: 'bold', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '6px' 
-                }}>
+                <button
+                  style={{
+                    backgroundColor: "transparent",
+                    color: "#888",
+                    border: "1px solid #ddd",
+                    borderRadius: "20px",
+                    padding: "10px 20px",
+                    cursor: "pointer",
+                    fontSize: "14px",
+                    fontWeight: "bold",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
                   <UserX size={14} /> Block
                 </button>
-                <button 
-                  onClick={() => setAdminModal('report')}
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '7px', 
-                    padding: '10px 20px', 
-                    borderRadius: '20px', 
-                    border: '1.5px solid rgba(192,57,43,0.25)', 
-                    backgroundColor: 'rgba(192,57,43,0.05)', 
-                    cursor: 'pointer', 
-                    fontSize: '13px', 
-                    fontWeight: '700', 
-                    color: '#c0392b' 
+                <button
+                  onClick={() => setAdminModal("report")}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    padding: "10px 20px",
+                    borderRadius: "20px",
+                    border: "1.5px solid rgba(192,57,43,0.25)",
+                    backgroundColor: "rgba(192,57,43,0.05)",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    fontWeight: "700",
+                    color: "#c0392b",
                   }}
                 >
                   <Flag size={13} /> Report
@@ -1088,74 +1349,111 @@ const UserProfile = () => {
 
         {/* ── PUBLIC VIEW: AVAILABLE PETS ── */}
         {!isOwnProfile && (
-          <div style={{ marginTop: '24px' }}>
-            <div style={{ 
-              backgroundColor: '#F5F2EC', 
-              borderRadius: '16px', 
-              border: '1px solid #E0DDD6', 
-              padding: '24px',
-              animation: 'fadeUp 0.5s ease forwards',
-              animationDelay: '0.1s',
-              opacity: 0
-            }}>
-              <div style={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
-                alignItems: 'center', 
-                marginBottom: '20px',
-                flexWrap: 'wrap',
-                gap: '10px'
-              }}>
-                <h3 style={{ 
-                  margin: 0, 
-                  color: '#3A5A40', 
-                  fontSize: '1.2rem', 
-                  fontWeight: '700', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '8px' 
-                }}>
-                  <PawPrint size={20} /> 
+          <div style={{ marginTop: "24px" }}>
+            <div
+              style={{
+                backgroundColor: "#F5F2EC",
+                borderRadius: "16px",
+                border: "1px solid #E0DDD6",
+                padding: "24px",
+                animation: "fadeUp 0.5s ease forwards",
+                animationDelay: "0.1s",
+                opacity: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "20px",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                }}
+              >
+                <h3
+                  style={{
+                    margin: 0,
+                    color: "#3A5A40",
+                    fontSize: "1.2rem",
+                    fontWeight: "700",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <PawPrint size={20} />
                   Available Pets
                   {pets.length > 0 && (
-                    <span style={{ fontSize: '14px', color: '#888', fontWeight: '500' }}>
+                    <span
+                      style={{
+                        fontSize: "14px",
+                        color: "#888",
+                        fontWeight: "500",
+                      }}
+                    >
                       ({pets.length})
                     </span>
                   )}
                 </h3>
               </div>
-              
+
               {loading ? (
                 <div className="cards-grid">
-                  {[1, 2, 3].map(i => (
-                    <div key={i} style={{ 
-                      backgroundColor: 'white', 
-                      borderRadius: '20px', 
-                      overflow: 'hidden', 
-                      height: '300px' 
-                    }}>
-                      <div className="skeleton" style={{ height: '220px', borderRadius: 0 }} />
-                      <div style={{ padding: '16px' }}>
-                        <div className="skeleton" style={{ width: '60%', height: '16px', marginBottom: '8px' }} />
-                        <div className="skeleton" style={{ width: '40%', height: '12px' }} />
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      style={{
+                        backgroundColor: "white",
+                        borderRadius: "20px",
+                        overflow: "hidden",
+                        height: "300px",
+                      }}
+                    >
+                      <div
+                        className="skeleton"
+                        style={{ height: "220px", borderRadius: 0 }}
+                      />
+                      <div style={{ padding: "16px" }}>
+                        <div
+                          className="skeleton"
+                          style={{
+                            width: "60%",
+                            height: "16px",
+                            marginBottom: "8px",
+                          }}
+                        />
+                        <div
+                          className="skeleton"
+                          style={{ width: "40%", height: "12px" }}
+                        />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : pets.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '40px 0', color: '#888' }}>
-                  <PawPrint size={48} style={{ marginBottom: '12px', opacity: 0.3 }} />
-                  <p style={{ margin: 0, fontSize: '15px', fontWeight: '600' }}>
+                <div
+                  style={{
+                    textAlign: "center",
+                    padding: "40px 0",
+                    color: "#888",
+                  }}
+                >
+                  <PawPrint
+                    size={48}
+                    style={{ marginBottom: "12px", opacity: 0.3 }}
+                  />
+                  <p style={{ margin: 0, fontSize: "15px", fontWeight: "600" }}>
                     No pets available from this user yet.
                   </p>
                 </div>
               ) : (
                 <div className="cards-grid">
-                  {pets.map(pet => (
-                    <PetCard 
-                      key={pet._id || pet.id} 
-                      pet={pet} 
-                      wishlisted={wishlistSet.has(pet._id || pet.id)} 
+                  {pets.map((pet) => (
+                    <PetCard
+                      key={pet._id || pet.id}
+                      pet={pet}
+                      wishlisted={wishlistSet.has(pet._id || pet.id)}
                       onWishlist={toggleWishlist}
                     />
                   ))}
@@ -1169,128 +1467,195 @@ const UserProfile = () => {
         {isOwnProfile && (
           <div className="main-grid">
             {/* LEFT COLUMN */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: "24px" }}
+            >
               {/* Pets Section */}
-              <div style={{ 
-                backgroundColor: '#F5F2EC', 
-                borderRadius: '16px', 
-                border: '1px solid #E0DDD6', 
-                padding: '20px' 
-              }}>
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  marginBottom: '16px',
-                  flexWrap: 'wrap',
-                  gap: '10px'
-                }}>
-                  <h3 style={{ 
-                    margin: 0, 
-                    color: '#3A5A40', 
-                    fontSize: '1rem', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '5px' 
-                  }}>
+              <div
+                style={{
+                  backgroundColor: "#F5F2EC",
+                  borderRadius: "16px",
+                  border: "1px solid #E0DDD6",
+                  padding: "20px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "16px",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                  }}
+                >
+                  <h3
+                    style={{
+                      margin: 0,
+                      color: "#3A5A40",
+                      fontSize: "1rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
                     <PawPrint size={16} /> My Furry Friends
                   </h3>
-                  <Link to='/CreateAdoption'>
-                  <button style={{ 
-                    backgroundColor: 'transparent', 
-                    border: '1px solid #3A5A40', 
-                    color: '#3A5A40', 
-                    borderRadius: '20px', 
-                    padding: '4px 12px', 
-                    cursor: 'pointer', 
-                    fontSize: '12px', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '4px',
-                    whiteSpace: 'nowrap'
-                  }}>
-                    <Plus size={12} /> Add Pet
-                  </button>
+                  <Link to="/CreateAdoption">
+                    <button
+                      style={{
+                        backgroundColor: "transparent",
+                        border: "1px solid #3A5A40",
+                        color: "#3A5A40",
+                        borderRadius: "20px",
+                        padding: "4px 12px",
+                        cursor: "pointer",
+                        fontSize: "12px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <Plus size={12} /> Add Pet
+                    </button>
                   </Link>
                 </div>
-                
+
                 {loading ? (
                   [...Array(3)].map((_, i) => (
-                    <div key={i} style={{ 
-                      display: 'flex', 
-                      gap: '12px', 
-                      padding: '10px 14px', 
-                      backgroundColor: '#EAE7E0', 
-                      borderRadius: '12px', 
-                      alignItems: 'center', 
-                      marginBottom: '10px' 
-                    }}>
-                      <div className="skeleton" style={{ width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0 }} />
-                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <div className="skeleton" style={{ width: '120px', height: '13px' }} />
-                        <div className="skeleton" style={{ width: '80px', height: '11px' }} />
+                    <div
+                      key={i}
+                      style={{
+                        display: "flex",
+                        gap: "12px",
+                        padding: "10px 14px",
+                        backgroundColor: "#EAE7E0",
+                        borderRadius: "12px",
+                        alignItems: "center",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      <div
+                        className="skeleton"
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          borderRadius: "50%",
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div
+                        style={{
+                          flex: 1,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "6px",
+                        }}
+                      >
+                        <div
+                          className="skeleton"
+                          style={{ width: "120px", height: "13px" }}
+                        />
+                        <div
+                          className="skeleton"
+                          style={{ width: "80px", height: "11px" }}
+                        />
                       </div>
-                      <div className="skeleton" style={{ width: '60px', height: '20px', borderRadius: '20px' }} />
+                      <div
+                        className="skeleton"
+                        style={{
+                          width: "60px",
+                          height: "20px",
+                          borderRadius: "20px",
+                        }}
+                      />
                     </div>
                   ))
                 ) : pets.length === 0 ? (
-                  <p style={{ color: '#888', fontSize: '13px', textAlign: 'center', margin: '20px 0' }}>
+                  <p
+                    style={{
+                      color: "#888",
+                      fontSize: "13px",
+                      textAlign: "center",
+                      margin: "20px 0",
+                    }}
+                  >
                     No pets added yet.
                   </p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {pets.map(pet => (
-                      <div 
-                        key={pet.id || pet._id} 
-                        style={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          gap: '12px', 
-                          backgroundColor: '#EAE7E0', 
-                          borderRadius: '12px', 
-                          padding: '10px 14px' 
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    {pets.map((pet) => (
+                      <div
+                        key={pet.id || pet._id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "12px",
+                          backgroundColor: "#EAE7E0",
+                          borderRadius: "12px",
+                          padding: "10px 14px",
                         }}
                       >
-                        <img 
-                          src={getImageUrl(pet) || '/default-avatar.jpg'} 
-                          alt={pet.name} 
-                          style={{ 
-                            width: '44px', 
-                            height: '44px', 
-                            borderRadius: '50%', 
-                            objectFit: 'cover', 
-                            flexShrink: 0, 
-                            border: '2px solid white' 
-                          }} 
+                        <img
+                          src={getImageUrl(pet) || "/default-avatar.jpg"}
+                          alt={pet.name}
+                          style={{
+                            width: "44px",
+                            height: "44px",
+                            borderRadius: "50%",
+                            objectFit: "cover",
+                            flexShrink: 0,
+                            border: "2px solid white",
+                          }}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ 
-                            margin: 0, 
-                            fontWeight: '600', 
-                            fontSize: '13px', 
-                            color: '#3A5A40',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
-                          }}>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontWeight: "600",
+                              fontSize: "13px",
+                              color: "#3A5A40",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
                             {pet.name}
                           </p>
-                          <p style={{ margin: 0, fontSize: '11px', color: '#888' }}>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "11px",
+                              color: "#888",
+                            }}
+                          >
                             {pet.breed} • {pet.age}
                           </p>
                         </div>
-                        <span style={{ 
-                          fontSize: '10px', 
-                          fontWeight: 'bold', 
-                          padding: '3px 8px', 
-                          borderRadius: '20px', 
-                          flexShrink: 0,
-                          ...petBadgeStyle(pet.status) 
-                        }}>
-                          {pet.status?.toUpperCase() || 'UNKNOWN'}
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: "bold",
+                            padding: "3px 8px",
+                            borderRadius: "20px",
+                            flexShrink: 0,
+                            ...petBadgeStyle(pet.status),
+                          }}
+                        >
+                          {pet.status?.toUpperCase() || "UNKNOWN"}
                         </span>
-                        <ChevronRight size={14} color='#888' style={{ flexShrink: 0 }} />
+                        <ChevronRight
+                          size={14}
+                          color="#888"
+                          style={{ flexShrink: 0 }}
+                        />
                       </div>
                     ))}
                   </div>
@@ -1298,349 +1663,482 @@ const UserProfile = () => {
               </div>
 
               {/* Appointments Section */}
-              <div style={{ 
-                backgroundColor: '#F5F2EC', 
-                borderRadius: '16px', 
-                border: '1px solid #E0DDD6', 
-                padding: '20px' 
-              }}>
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  marginBottom: '16px',
-                  flexWrap: 'wrap',
-                  gap: '10px'
-                }}>
-                  <h3 style={{ 
-                    margin: 0, 
-                    color: '#3A5A40', 
-                    fontSize: '1rem', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '5px' 
-                  }}>
+              <div
+                style={{
+                  backgroundColor: "#F5F2EC",
+                  borderRadius: "16px",
+                  border: "1px solid #E0DDD6",
+                  padding: "20px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "16px",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                  }}
+                >
+                  <h3
+                    style={{
+                      margin: 0,
+                      color: "#3A5A40",
+                      fontSize: "1rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
                     <Calendar size={16} /> Upcoming Appointments
                   </h3>
-                  <Link to='/vets'>
-                  <button style={{ 
-                    backgroundColor: 'transparent', 
-                    border: '1px solid #3A5A40', 
-                    color: '#3A5A40', 
-                    borderRadius: '20px', 
-                    padding: '4px 12px', 
-                    cursor: 'pointer', 
-                    fontSize: '12px', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '4px',
-                    whiteSpace: 'nowrap'
-                  }}>
-                    <Plus size={12} /> Book
-                  </button></Link>
+                  <Link to="/vets">
+                    <button
+                      style={{
+                        backgroundColor: "transparent",
+                        border: "1px solid #3A5A40",
+                        color: "#3A5A40",
+                        borderRadius: "20px",
+                        padding: "4px 12px",
+                        cursor: "pointer",
+                        fontSize: "12px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <Plus size={12} /> Book
+                    </button>
+                  </Link>
                 </div>
-                
+
                 {appointments.length === 0 ? (
-                  <p style={{ color: '#888', fontSize: '13px', textAlign: 'center', margin: '20px 0' }}>
+                  <p
+                    style={{
+                      color: "#888",
+                      fontSize: "13px",
+                      textAlign: "center",
+                      margin: "20px 0",
+                    }}
+                  >
                     No upcoming appointments.
                   </p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {visibleAppointments.map(appt => (
-                      <div 
-                        key={appt.id} 
-                        style={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          gap: '12px', 
-                          backgroundColor: '#EAE7E0', 
-                          borderRadius: '12px', 
-                          padding: '10px 14px' 
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    {visibleAppointments.map((appt) => (
+                      <div
+                        key={appt.id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "12px",
+                          backgroundColor: "#EAE7E0",
+                          borderRadius: "12px",
+                          padding: "10px 14px",
                         }}
                       >
                         <AppointmentIcon type={appt.type} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ 
-                            margin: 0, 
-                            fontWeight: '600', 
-                            fontSize: '13px', 
-                            color: '#3A5A40',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
-                          }}>
-                            {appt.type} — {appt.animal?.name || 'General'}
+                          <p
+                            style={{
+                              margin: 0,
+                              fontWeight: "600",
+                              fontSize: "13px",
+                              color: "#3A5A40",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {appt.type} — {appt.animal?.name || "General"}
                           </p>
-                          <p style={{ margin: 0, fontSize: '11px', color: '#888' }}>
-                            {appt.vet?.name || 'Unknown Vet'}
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "11px",
+                              color: "#888",
+                            }}
+                          >
+                            {appt.vet?.name || "Unknown Vet"}
                           </p>
                         </div>
-                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <p style={{ margin: 0, fontSize: '12px', fontWeight: '600', color: '#3A5A40' }}>
+                        <div style={{ textAlign: "right", flexShrink: 0 }}>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "12px",
+                              fontWeight: "600",
+                              color: "#3A5A40",
+                            }}
+                          >
                             {formatAppointmentDate(appt.date)}
                           </p>
-                          <p style={{ 
-                            margin: 0, 
-                            fontSize: '11px', 
-                            color: '#888', 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '3px', 
-                            justifyContent: 'flex-end' 
-                          }}>
-                            <Clock size={10} /> {formatAppointmentTime(appt.date)}
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "11px",
+                              color: "#888",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "3px",
+                              justifyContent: "flex-end",
+                            }}
+                          >
+                            <Clock size={10} />{" "}
+                            {formatAppointmentTime(appt.date)}
                           </p>
                         </div>
-                        <ChevronRight size={14} color='#888' style={{ flexShrink: 0 }} />
+                        <ChevronRight
+                          size={14}
+                          color="#888"
+                          style={{ flexShrink: 0 }}
+                        />
                       </div>
                     ))}
                   </div>
                 )}
-                
+
                 {appointments.length > 2 && (
-                  <p 
-                    onClick={() => setShowAllAppointments(p => !p)} 
-                    style={{ 
-                      textAlign: 'center', 
-                      color: '#3A5A40', 
-                      fontSize: '13px', 
-                      cursor: 'pointer', 
-                      margin: '12px 0 0',
-                      padding: '8px',
-                      borderRadius: '8px',
-                      transition: 'background-color 0.2s'
+                  <p
+                    onClick={() => setShowAllAppointments((p) => !p)}
+                    style={{
+                      textAlign: "center",
+                      color: "#3A5A40",
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      margin: "12px 0 0",
+                      padding: "8px",
+                      borderRadius: "8px",
+                      transition: "background-color 0.2s",
                     }}
-                    onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(58,90,64,0.05)'}
-                    onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor =
+                        "rgba(58,90,64,0.05)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "transparent")
+                    }
                   >
-                    {showAllAppointments ? 'Show Less ↑' : `View All (${appointments.length}) ↓`}
+                    {showAllAppointments
+                      ? "Show Less ↑"
+                      : `View All (${appointments.length}) ↓`}
                   </p>
                 )}
               </div>
             </div>
 
             {/* RIGHT COLUMN */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: "24px" }}
+            >
               {/* Orders Section */}
-              <div style={{ 
-                backgroundColor: '#F5F2EC', 
-                borderRadius: '16px', 
-                border: '1px solid #E0DDD6', 
-                padding: '20px' 
-              }}>
-                <h3 style={{ 
-                  margin: '0 0 16px', 
-                  color: '#3A5A40', 
-                  fontSize: '1rem', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '5px' 
-                }}>
+              <div
+                style={{
+                  backgroundColor: "#F5F2EC",
+                  borderRadius: "16px",
+                  border: "1px solid #E0DDD6",
+                  padding: "20px",
+                }}
+              >
+                <h3
+                  style={{
+                    margin: "0 0 16px",
+                    color: "#3A5A40",
+                    fontSize: "1rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                  }}
+                >
                   <ShoppingBag size={16} /> Recent Orders
                 </h3>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {visibleOrders.map(order => (
-                    <div 
-                      key={order._id || order.id} 
-                      onClick={() => navigate(`/orders/${order._id || order.id}`)} 
-                      style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '12px', 
-                        backgroundColor: '#EAE7E0', 
-                        borderRadius: '12px', 
-                        padding: '10px 14px', 
-                        cursor: 'pointer',
-                        transition: 'background-color 0.2s'
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  {visibleOrders.map((order) => (
+                    <div
+                      key={order._id || order.id}
+                      onClick={() =>
+                        navigate(`/orders/${order._id || order.id}`)
+                      }
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "12px",
+                        backgroundColor: "#EAE7E0",
+                        borderRadius: "12px",
+                        padding: "10px 14px",
+                        cursor: "pointer",
+                        transition: "background-color 0.2s",
                       }}
-                      onMouseEnter={e => e.currentTarget.style.backgroundColor = '#E0DDD6'}
-                      onMouseLeave={e => e.currentTarget.style.backgroundColor = '#EAE7E0'}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#E0DDD6")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#EAE7E0")
+                      }
                     >
-                      <img 
-                        src={getImageUrl(order.products[0]?.product) || '/dogfood.jpg'}
-                        alt='order' 
-                        style={{ 
-                          width: '40px', 
-                          height: '40px', 
-                          borderRadius: '8px', 
-                          objectFit: 'cover', 
-                          flexShrink: 0 
-                        }} 
+                      <img
+                        src={
+                          getImageUrl(order.products[0]?.product) ||
+                          "/dogfood.jpg"
+                        }
+                        alt="order"
+                        style={{
+                          width: "40px",
+                          height: "40px",
+                          borderRadius: "8px",
+                          objectFit: "cover",
+                          flexShrink: 0,
+                        }}
                       />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ 
-                          margin: 0, 
-                          fontWeight: '600', 
-                          fontSize: '13px', 
-                          color: '#3A5A40',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}>
-                          {order.products[0]?.product?.name || `Order #${order._id?.slice(-6) || 'N/A'}`}
+                        <p
+                          style={{
+                            margin: 0,
+                            fontWeight: "600",
+                            fontSize: "13px",
+                            color: "#3A5A40",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {order.products[0]?.product?.name ||
+                            `Order #${order._id?.slice(-6) || "N/A"}`}
                         </p>
-                        <p style={{ margin: 0, fontSize: '11px', color: '#888' }}>
-                          {new Date(order.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        <p
+                          style={{ margin: 0, fontSize: "11px", color: "#888" }}
+                        >
+                          {new Date(order.createdAt).toLocaleDateString(
+                            "en-GB",
+                            { day: "numeric", month: "short" },
+                          )}
                         </p>
                       </div>
-                      <span style={{ fontSize: '11px', flexShrink: 0, ...statusStyle(order.status) }}>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          flexShrink: 0,
+                          ...statusStyle(order.status),
+                        }}
+                      >
                         {order.status}
                       </span>
-                      <span style={{ 
-                        fontSize: '13px', 
-                        fontWeight: 'bold', 
-                        color: '#3A5A40', 
-                        marginLeft: '8px',
-                        flexShrink: 0
-                      }}>
+                      <span
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: "bold",
+                          color: "#3A5A40",
+                          marginLeft: "8px",
+                          flexShrink: 0,
+                        }}
+                      >
                         {order.totalPrice} DA
                       </span>
-                      <ChevronRight size={14} color='#888' style={{ flexShrink: 0 }} />
+                      <ChevronRight
+                        size={14}
+                        color="#888"
+                        style={{ flexShrink: 0 }}
+                      />
                     </div>
                   ))}
                 </div>
-                
+
                 {orders.length > 2 && (
-                  <p 
-                    onClick={() => setShowAllOrders(p => !p)} 
-                    style={{ 
-                      textAlign: 'center', 
-                      color: '#3A5A40', 
-                      fontSize: '13px', 
-                      cursor: 'pointer', 
-                      margin: '12px 0 0',
-                      padding: '8px',
-                      borderRadius: '8px',
-                      transition: 'background-color 0.2s'
+                  <p
+                    onClick={() => setShowAllOrders((p) => !p)}
+                    style={{
+                      textAlign: "center",
+                      color: "#3A5A40",
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      margin: "12px 0 0",
+                      padding: "8px",
+                      borderRadius: "8px",
+                      transition: "background-color 0.2s",
                     }}
-                    onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(58,90,64,0.05)'}
-                    onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor =
+                        "rgba(58,90,64,0.05)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "transparent")
+                    }
                   >
-                    {showAllOrders ? 'Show Less ↑' : `View All Orders (${orders.length}) ↓`}
+                    {showAllOrders
+                      ? "Show Less ↑"
+                      : `View All Orders (${orders.length}) ↓`}
                   </p>
                 )}
               </div>
 
               {/* Wishlist Section */}
-              <div style={{ 
-                backgroundColor: '#F5F2EC', 
-                borderRadius: '16px', 
-                border: '1px solid #E0DDD6', 
-                padding: '20px' 
-              }}>
-                <h3 style={{ 
-                  margin: '0 0 16px', 
-                  color: '#3A5A40', 
-                  fontSize: '1rem', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '5px' 
-                }}>
+              <div
+                style={{
+                  backgroundColor: "#F5F2EC",
+                  borderRadius: "16px",
+                  border: "1px solid #E0DDD6",
+                  padding: "20px",
+                }}
+              >
+                <h3
+                  style={{
+                    margin: "0 0 16px",
+                    color: "#3A5A40",
+                    fontSize: "1rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                  }}
+                >
                   <Bookmark size={16} /> My Wishlist
                 </h3>
-                
+
                 {wishlist.length === 0 ? (
-                  <p style={{ color: '#888', fontSize: '13px', textAlign: 'center', margin: '20px 0' }}>
+                  <p
+                    style={{
+                      color: "#888",
+                      fontSize: "13px",
+                      textAlign: "center",
+                      margin: "20px 0",
+                    }}
+                  >
                     Your wishlist is empty.
                   </p>
                 ) : (
                   <>
                     <div className="wishlist-grid">
-                      {visibleWishlist.map(item => (
-                        <div 
-                          key={item._id || item.id} 
-                          style={{ 
-                            position: 'relative', 
-                            backgroundColor: '#EAE7E0', 
-                            borderRadius: '12px', 
-                            overflow: 'hidden',
-                            transition: 'transform 0.2s',
-                            cursor: 'pointer'
+                      {visibleWishlist.map((item) => (
+                        <div
+                          key={item._id || item.id}
+                          style={{
+                            position: "relative",
+                            backgroundColor: "#EAE7E0",
+                            borderRadius: "12px",
+                            overflow: "hidden",
+                            transition: "transform 0.2s",
+                            cursor: "pointer",
                           }}
                           onClick={() => navigate(getWishlistLink(item))}
                         >
-                          <button 
-                            onClick={(e) => { 
-                              e.stopPropagation(); 
-                              removeFromWishlist(getWishlistId(item), item.type)
-                            }} 
-                            style={{ 
-                              position: 'absolute', 
-                              top: '6px', 
-                              right: '6px', 
-                              width: '24px', 
-                              height: '24px', 
-                              borderRadius: '50%', 
-                              backgroundColor: 'rgba(0,0,0,0.4)', 
-                              border: 'none', 
-                              cursor: 'pointer', 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              justifyContent: 'center', 
-                              zIndex: 1,
-                              transition: 'background-color 0.2s'
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeFromWishlist(
+                                getWishlistId(item),
+                                item.type,
+                              );
                             }}
-                            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(192,57,43,0.8)'}
-                            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.4)'}
+                            style={{
+                              position: "absolute",
+                              top: "6px",
+                              right: "6px",
+                              width: "24px",
+                              height: "24px",
+                              borderRadius: "50%",
+                              backgroundColor: "rgba(0,0,0,0.4)",
+                              border: "none",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              zIndex: 1,
+                              transition: "background-color 0.2s",
+                            }}
+                            onMouseEnter={(e) =>
+                              (e.currentTarget.style.backgroundColor =
+                                "rgba(192,57,43,0.8)")
+                            }
+                            onMouseLeave={(e) =>
+                              (e.currentTarget.style.backgroundColor =
+                                "rgba(0,0,0,0.4)")
+                            }
                           >
-                            <X size={12} color='white' />
+                            <X size={12} color="white" />
                           </button>
-                          <img 
-                            src={getImageUrl(getWishlistItem(item)) || '/placeholder.jpg'} 
-                            alt={getWishlistItem(item).name || 'Wishlist item'} 
-                            style={{ 
-                              width: '100%', 
-                              height: '100px', 
-                              objectFit: 'cover',
-                              display: 'block'
-                            }} 
+                          <img
+                            src={
+                              getImageUrl(getWishlistItem(item)) ||
+                              "/placeholder.jpg"
+                            }
+                            alt={getWishlistItem(item).name || "Wishlist item"}
+                            style={{
+                              width: "100%",
+                              height: "100px",
+                              objectFit: "cover",
+                              display: "block",
+                            }}
                           />
-                          <div style={{ padding: '10px' }}>
-                            <p style={{ 
-                              margin: '0 0 4px', 
-                              fontSize: '12px', 
-                              fontWeight: '600', 
-                              color: '#3A5A40',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}>
+                          <div style={{ padding: "10px" }}>
+                            <p
+                              style={{
+                                margin: "0 0 4px",
+                                fontSize: "12px",
+                                fontWeight: "600",
+                                color: "#3A5A40",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
                               {getWishlistItem(item).name}
                             </p>
-                            <p style={{ 
-                              margin: 0, 
-                              fontSize: '12px', 
-                              color: '#588157', 
-                              fontWeight: 'bold' 
-                            }}>
-                              {item.type === 'animal'
-                                ? 'Adopt'
+                            <p
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                color: "#588157",
+                                fontWeight: "bold",
+                              }}
+                            >
+                              {item.type === "animal"
+                                ? "Adopt"
                                 : `${(getWishlistItem(item).price || 0).toLocaleString()} DA`}
                             </p>
                           </div>
                         </div>
                       ))}
                     </div>
-                    
+
                     {wishlist.length > 4 && (
-                      <p 
-                        onClick={() => setShowAllWishlist(p => !p)} 
-                        style={{ 
-                          textAlign: 'center', 
-                          color: '#3A5A40', 
-                          fontSize: '13px', 
-                          cursor: 'pointer', 
-                          margin: '12px 0 0',
-                          padding: '8px',
-                          borderRadius: '8px',
-                          transition: 'background-color 0.2s'
+                      <p
+                        onClick={() => setShowAllWishlist((p) => !p)}
+                        style={{
+                          textAlign: "center",
+                          color: "#3A5A40",
+                          fontSize: "13px",
+                          cursor: "pointer",
+                          margin: "12px 0 0",
+                          padding: "8px",
+                          borderRadius: "8px",
+                          transition: "background-color 0.2s",
                         }}
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(58,90,64,0.05)'}
-                        onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.backgroundColor =
+                            "rgba(58,90,64,0.05)")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.backgroundColor =
+                            "transparent")
+                        }
                       >
-                        {showAllWishlist ? 'Show Less ↑' : `View All (${wishlist.length}) ↓`}
+                        {showAllWishlist
+                          ? "Show Less ↑"
+                          : `View All (${wishlist.length}) ↓`}
                       </p>
                     )}
                   </>
@@ -1651,7 +2149,7 @@ const UserProfile = () => {
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default UserProfile
+export default UserProfile;
