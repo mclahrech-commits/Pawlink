@@ -35,3 +35,13 @@ frontend/.env
 *.njsproj
 *.sln
 *.sw?
+
+# Uploads (test data - don't commit)
+uploads/
+backend/uploads/
+frontend/public/uploads/
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp

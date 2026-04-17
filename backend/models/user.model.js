@@ -4,7 +4,6 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, "Name is required"],
       trim: true,
     },
     email: {
@@ -35,6 +34,18 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+      monthlyVisits: {
+      type: Number,
+      default: 0,
+    },
+    
+    visitHistory: [
+      {
+        month: { type: String, required: true }, // Format: "2026-04"
+        count: { type: Number, default: 0 },
+        lastUpdated: { type: Date, default: Date.now },
+      },
+    ],
     bio: {
       type: String,
       default: "",
@@ -87,6 +98,31 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+   shoppingCart: [
+      {
+        product: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+        },
+        quantity: {
+          type: Number,
+          default: 1,
+          min: 1,
+        },
+      },
+    ],
+    wishlist: [       
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+    },
+    animal: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Animal",
+    },
+  },
+],
   },
   {
     timestamps: true,

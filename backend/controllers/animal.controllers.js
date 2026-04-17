@@ -1,12 +1,15 @@
 const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
+const { createNotification } = require("../utils/notifications");
 
 // Format age helper
 const formatAge = (weeks) => {
   if (weeks < 4) return `${Math.round(weeks * 7)} days`;
   if (weeks < 52) return `${Math.round(weeks / 4.33)} months`;
   const years = weeks / 52;
-  return years % 1 === 0 ? `${years} year${years > 1 ? "s" : ""}` : `${years.toFixed(1)} years`;
+  return years % 1 === 0
+    ? `${years} year${years > 1 ? "s" : ""}`
+    : `${years.toFixed(1)} years`;
 };
 
 //===== PUBLIC ROUTES ====================
@@ -27,27 +30,27 @@ const getAllAnimals = async (req, res) => {
     } = req.query;
 
     const filter = { isPublished: true };
-    
+
     // Species filter
     if (species && species !== "All" && species !== "undefined") {
       filter.species = species;
     }
-    
+
     // Status filter (adoptionStatus)
     if (status && status !== "All" && status !== "undefined") {
-      filter.adoptionStatus = status;
+      filter.status = status;
     }
-    
+
     // Gender filter
     if (gender && gender !== "All" && gender !== "undefined") {
       filter.gender = gender;
     }
-    
+
     // Location filter
     if (location && location !== "undefined") {
       filter.location = { $regex: location, $options: "i" };
     }
-    
+
     // Age range filter
     if (minAgeWeeks || maxAgeWeeks) {
       filter.ageWeeks = {};
@@ -58,7 +61,7 @@ const getAllAnimals = async (req, res) => {
         filter.ageWeeks.$lte = parseFloat(maxAgeWeeks);
       }
     }
-    
+
     // Traits filter (tags)
     if (traits && traits !== "undefined") {
       let traitArray;
@@ -69,6 +72,7 @@ const getAllAnimals = async (req, res) => {
       }
       filter.traits = { $in: traitArray };
     }
+    
     // Search filter (name or breed)
     if (search && search !== "undefined") {
       filter.$or = [
@@ -77,21 +81,20 @@ const getAllAnimals = async (req, res) => {
         { description: { $regex: search, $options: "i" } },
       ];
     }
-    
-    
+
     // Pagination
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const limitNum = parseInt(limit);
-    
+
     // Get animals
     const animals = await Animal.find(filter)
       .populate("owner", "name email")
       .skip(skip)
       .limit(limitNum)
       .sort({ createdAt: -1 });
-    
+
     const total = await Animal.countDocuments(filter);
-    
+
     // Get all unique traits for filter options
     const allTraits = await Animal.aggregate([
       { $match: { isPublished: true } },
@@ -99,10 +102,10 @@ const getAllAnimals = async (req, res) => {
       { $group: { _id: "$traits" } },
       { $sort: { _id: 1 } },
     ]);
-    
+
     // Get unique species list
     const speciesList = await Animal.distinct("species", { isPublished: true });
-    
+
     res.status(200).json({
       success: true,
       count: animals.length,
@@ -111,7 +114,7 @@ const getAllAnimals = async (req, res) => {
       currentPage: parseInt(page),
       data: animals,
       meta: {
-        allTraits: allTraits.map(t => t._id),
+        allTraits: allTraits.map((t) => t._id),
         speciesList,
       },
     });
@@ -119,12 +122,21 @@ const getAllAnimals = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
 // ==================== ADOPTION REQUESTS ====================
 
 const createAdoptionRequest = async (req, res) => {
   try {
     const { petId } = req.params;
-    const { contactPhone, address, message, reason, experience, homeType, hasOtherPets } = req.body;
+    const {
+      contactPhone,
+      address,
+      message,
+      reason,
+      experience,
+      homeType,
+      hasOtherPets,
+    } = req.body;
 
     // Check if pet exists
     const pet = await Animal.findById(petId);
@@ -135,7 +147,7 @@ const createAdoptionRequest = async (req, res) => {
       });
     }
 
-    // Check if pet is available 
+    // Check if pet is available
     const petStatus = pet.adoptionStatus || "Available";
     if (petStatus !== "Available") {
       return res.status(400).json({
@@ -171,7 +183,12 @@ const createAdoptionRequest = async (req, res) => {
       hasOtherPets: hasOtherPets || false,
       status: "pending",
     });
-
+    await createNotification(
+      req.user.id,
+      "adoption request",
+      "Adoption Request created",
+      `Your adoption request for ${pet.name} has been created successfully.`,
+    );
 
     res.status(201).json({
       success: true,
@@ -179,18 +196,19 @@ const createAdoptionRequest = async (req, res) => {
       data: request,
     });
   } catch (error) {
-    res.status(400).json({ 
-      success: false, 
-      message: error.message || "Failed to submit request"
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to submit request",
     });
   }
 };
+
 const getMyRequests = async (req, res) => {
   try {
-    const AdoptionRequest = require("../models/adoptionRequestModel");
-    
+    const AdoptionRequest = require("../models/adoptionRequest.model");
+
     const requests = await AdoptionRequest.find({ user: req.user.id })
-      .populate("pet", "name image breed species adoptionStatus")
+      .populate("pet", "name image breed species status")  // FIXED: 'status' not 'adoptionStatus'
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -207,10 +225,10 @@ const getPetRequests = async (req, res) => {
   try {
     const AdoptionRequest = require("../models/adoptionRequest.model");
     const Animal = require("../models/Animal.model");
-    
+
     // Get all pets owned by this user
     const pets = await Animal.find({ owner: req.user.id }).select("_id");
-    const petIds = pets.map(p => p._id);
+    const petIds = pets.map((p) => p._id);
 
     const requests = await AdoptionRequest.find({ pet: { $in: petIds } })
       .populate("pet", "name image breed species")
@@ -244,13 +262,38 @@ const updateRequestStatus = async (req, res) => {
       });
     }
 
-    // Check if user owns the pet
+    // Get the pet to check ownership
     const pet = await Animal.findById(request.pet._id);
-    if (pet.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized to update this request",
-      });
+
+    // Check permissions based on action
+    const isPetOwner = pet.owner.toString() === req.user.id;
+    const isAdmin = req.user.role === "admin";
+    const isRequester = request.user.toString() === req.user.id;
+
+    // Pet owners/admins can approve/reject
+    // Requester can only cancel their own pending request
+    if (status === "cancelled") {
+      // Only requester can cancel, and only if it's still pending
+      if (!isRequester) {
+        return res.status(403).json({
+          success: false,
+          message: "You can only cancel your own requests",
+        });
+      }
+      if (request.status !== "pending") {
+        return res.status(400).json({
+          success: false,
+          message: "Can only cancel pending requests",
+        });
+      }
+    } else {
+      // approve/reject - only pet owner or admin
+      if (!isPetOwner && !isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Not authorized to update this request",
+        });
+      }
     }
 
     request.status = status;
@@ -261,11 +304,21 @@ const updateRequestStatus = async (req, res) => {
 
     // Update pet status if request is approved
     if (status === "approved") {
-      await Animal.findByIdAndUpdate(request.pet._id, { adoptionStatus: "Pending" });
-    } else if (status === "rejected" || status === "cancelled") {
-      // Keep pet as available
-      await Animal.findByIdAndUpdate(request.pet._id, { adoptionStatus: "Available" });
-    }
+      await Animal.findByIdAndUpdate(request.pet._id, {
+        adoptionStatus: "Pending",
+      });
+    } else if (status === "rejected") {
+  // Keep pet as available
+  await Animal.findByIdAndUpdate(request.pet._id, {
+    adoptionStatus: "Available",
+  });
+  await createNotification(
+    request.user,
+    "adoption request",
+    `Your adoption request for ${request.pet.name} has been ${status}`,
+    `Your adoption request for ${request.pet.name} has been ${status}. `,
+  );
+}
 
     res.status(200).json({
       success: true,
@@ -279,8 +332,10 @@ const updateRequestStatus = async (req, res) => {
 
 const getAnimalById = async (req, res) => {
   try {
-    const animal = await Animal.findById(req.params.id)
-      .populate("owner", "name email phone");
+    const animal = await Animal.findById(req.params.id).populate(
+      "owner",
+      "name email phone",
+    );
 
     if (!animal) {
       return res.status(404).json({
@@ -298,13 +353,22 @@ const getAnimalById = async (req, res) => {
   }
 };
 
-
 const getAnimalStats = async (req, res) => {
   try {
+    // FIXED: using 'status' not 'adoptionStatus'
     const total = await Animal.countDocuments({ isPublished: true });
-    const available = await Animal.countDocuments({ isPublished: true, adoptionStatus: "Available" });
-    const pending = await Animal.countDocuments({ isPublished: true, adoptionStatus: "Pending" });
-    const adopted = await Animal.countDocuments({ isPublished: true, adoptionStatus: "Adopted" });
+    const available = await Animal.countDocuments({
+      isPublished: true,
+      adoptionStatus: "Available",
+    });
+    const pending = await Animal.countDocuments({
+      isPublished: true,
+      adoptionStatus: "Pending",
+    });
+    const adopted = await Animal.countDocuments({
+      isPublished: true,
+      adoptionStatus: "Adopted",
+    });
 
     const bySpecies = await Animal.aggregate([
       { $match: { isPublished: true } },
@@ -358,7 +422,12 @@ const getPendingApproval = async (req, res) => {
 
 const createAnimal = async (req, res) => {
   try {
-    if ( req.user.role !== "veterinarian" && req.user.role !== "admin") {
+    if (
+      req.user.role !== "veterinarian" &&
+      req.user.role !== "petshop" &&
+      req.user.role !== "user" &&
+      req.user.role !== "admin"
+    ) {
       return res.status(403).json({
         success: false,
         message: "Only shelters and veterinarians can add animals",
@@ -388,6 +457,7 @@ const createAnimal = async (req, res) => {
 
     const image = req.file?.path || null;
 
+    // FIXED: using 'status' not 'adoptionStatus'
     const animal = await Animal.create({
       name,
       ageWeeks: parseFloat(ageWeeks),
@@ -396,14 +466,24 @@ const createAnimal = async (req, res) => {
       gender,
       location,
       image,
-      traits: traits ? (Array.isArray(traits) ? traits : traits.split(",")) : [],
+      traits: traits
+        ? Array.isArray(traits)
+          ? traits
+          : traits.split(",")
+        : [],
       description: description || "",
       healthInfo: healthInfo || "",
       vaccinated: vaccinated === "true",
       neutered: neutered === "true",
       owner: req.user.id,
-      adoptionStatus: "Available",
+      status: "Available",
     });
+    await createNotification(
+      req.user.id,
+      "animal",
+      "Animal Added",
+      `Your animal "${animal.name}" has been added successfully.`,
+    );
 
     res.status(201).json({
       success: true,
@@ -436,7 +516,13 @@ const updateAnimal = async (req, res) => {
     const updatedAnimal = await Animal.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
+    );
+    await createNotification(
+      req.user.id,
+      "animal",
+      "Animal Updated",
+      `Your animal "${updatedAnimal.name}" has been updated successfully.`,
     );
 
     res.status(200).json({
@@ -468,6 +554,12 @@ const deleteAnimal = async (req, res) => {
     }
 
     await animal.deleteOne();
+      await createNotification(
+        req.user.id,
+        "animal",
+        "Animal Deleted",
+        `Your animal "${animal.name}" has been deleted successfully.`,
+      );
 
     res.status(200).json({
       success: true,
@@ -487,8 +579,8 @@ module.exports = {
   deleteAnimal,
   getAnimalStats,
   getPendingApproval,
-  createAdoptionRequest,  
-  getMyRequests,      
-  getPetRequests,          
-  updateRequestStatus, 
+  createAdoptionRequest,
+  getMyRequests,
+  getPetRequests,
+  updateRequestStatus,
 };

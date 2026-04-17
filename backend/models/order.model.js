@@ -20,6 +20,18 @@ const orderSchema = new mongoose.Schema(
       type: String,
       required: [true, "Shipping address is required"],
     },
+    
+    // ADD THESE HERE (root level):
+    cancellationReason: { 
+      type: String, 
+      default: null 
+    },
+    cancelledBy: { 
+      type: mongoose.Schema.Types.ObjectId, 
+      ref: "User", 
+      default: null 
+    },
+    
     products: [
       {
         product: {
@@ -44,6 +56,18 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.pre("save", async function () {
+  if (this.isNew) {
+    const Product = require("./product.model");
+    for (const item of this.products) {
+      const product = await Product.findById(item.product);
+      if (!product) throw new Error(`Product not found`);
+      if (item.quantity > product.quantity) {
+        throw new Error(
+          `Insufficient stock for "${product.name}". You requested ${item.quantity} but only ${product.quantity} is available.`
+        );
+      }
+    }
+  }
   this.totalPrice = this.products.reduce((sum, item) => {
     return sum + item.unitPrice * item.quantity;
   }, 0);

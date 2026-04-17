@@ -2,6 +2,7 @@ const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const FacebookStrategy = require("passport-facebook").Strategy;
 const User = require("../models/user.model");
+const { createNotification } = require("../utils/notifications");
 
 // Google Strategy
 if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
@@ -15,12 +16,23 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
+          const googleImage = profile.photos?.[0]?.value || "";
           let user = await User.findOne({
             $or: [
               { googleId: profile.id },
               { email: profile.emails?.[0]?.value },
             ],
           });
+
+          if (user && user.isBanned) {
+            return done(new Error("Account banned"), null);
+          }
+
+          if (user && googleImage && user.image !== googleImage) {
+            user.image = googleImage;
+            await user.save();
+          }
+
           if (!user) {
             const email = profile.emails?.[0]?.value;
             if (!email) {
@@ -28,6 +40,12 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
             }
             const existingUser = await User.findOne({ email });
             if (existingUser) {
+              await createNotification(
+                existingUser._id,
+                "login",
+                "New Login",
+                `A new login to your account was detected.`,
+              );
               existingUser.googleId = profile.id;
               existingUser.verified = true;
               existingUser.image =
@@ -41,7 +59,7 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
               googleId: profile.id,
               contact: "google-user",
               verified: true,
-              image: profile.photos?.[0]?.value || "",
+              image: googleImage,
             });
           }
           return done(null, user);
@@ -66,21 +84,37 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
+          const facebookImage = profile.photos?.[0]?.value || "";
           let user = await User.findOne({
             $or: [
               { facebookId: profile.id },
               { email: profile.emails?.[0]?.value },
             ],
           });
+
+          if (user && user.isBanned) {
+            return done(new Error("Account banned"), null);
+          }
+
+          if (user && facebookImage && user.image !== facebookImage) {
+            user.image = facebookImage;
+            await user.save();
+          }
+
           if (!user) {
             const email = profile.emails?.[0]?.value;
             if (email) {
               const existingUser = await User.findOne({ email });
               if (existingUser) {
+                await createNotification(
+                existingUser._id,
+                "login",
+                "New Login",
+                `A new login to your account was detected.`,
+                );
                 existingUser.facebookId = profile.id;
                 existingUser.verified = true;
-                existingUser.image =
-                  profile.photos?.[0]?.value || existingUser.image;
+                existingUser.image = facebookImage || existingUser.image;
                 await existingUser.save();
                 return done(null, existingUser);
               }
@@ -91,7 +125,7 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
               facebookId: profile.id,
               contact: "facebook-user",
               verified: true,
-              image: profile.photos?.[0]?.value || "",
+              image: facebookImage,
             });
           }
           return done(null, user);

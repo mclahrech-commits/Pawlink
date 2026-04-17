@@ -6,6 +6,15 @@ const OAuthSuccessPage = () => {
   const { updateUser } = useUser();
   const navigate = useNavigate();
 
+  const normalizeRole = (role) => {
+    if (!role) return "user";
+    const value = String(role).toLowerCase();
+    if (value === "vet" || value === "veterinarian") return "veterinarian";
+    if (value === "petshop" || value === "pet_shop") return "petshop";
+    if (value === "admin") return "admin";
+    return "user";
+  };
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token");
@@ -19,15 +28,16 @@ const OAuthSuccessPage = () => {
       })
         .then((res) => res.json())
         .then((data) => {
-        if (data.success) {
+          if (data.success) {
             localStorage.setItem("user", JSON.stringify(data.user));
             updateUser(data.user);
 
-            const destination = {
-            veterinarian: `/vet/${data.user.id}`,
-            petshop: '/petshop/profile',
-            admin: '/admin',
-            }[data.user.role] || '/profile'
+            const destination =
+              {
+                veterinarian: `/vet/${data.user.id}`,
+                petshop: "/petshop/profile",
+                admin: "/admin",
+              }[normalizeRole(data.user.role)] || "/profile";
 
             navigate(destination);
           } else {

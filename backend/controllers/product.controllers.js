@@ -1,5 +1,6 @@
 const Product = require("../models/product.model");
 const PetShop = require("../models/petShop.model");
+const { createNotification } = require("../utils/notifications");
 
 //GET ALL PRODUCTS 
 const getAllProducts = async (req, res) => {
@@ -22,7 +23,10 @@ const getAllProducts = async (req, res) => {
     if (category && category !== "All") {
       filter.category = category;
     }
-
+   // Filter by owner
+if (req.query.owner) {
+  filter.owner = req.query.owner;
+}
     // Filter by species
     if (species && species !== "All") {
       filter.species = { $in: [species] };
@@ -114,7 +118,7 @@ const getAdminProducts = async (req, res) => {
   }
 };
 
-// CREATE PRODUCT - Only petshop can create
+// CREATE PRODUCT - Updated for multiple images with proper path handling
 const createProduct = async (req, res) => {
   try {
     if (req.user.role !== "petshop") {
@@ -142,7 +146,9 @@ const createProduct = async (req, res) => {
       quantity,
     } = req.body;
 
-    const image = req.file?.path || null;
+    // Store relative paths (e.g., "uploads/products/filename.jpg")
+    // req.files.path already contains the relative path from your multer config
+    const images = req.files ? req.files.map(file => file.path.replace(/\\/g, '/')) : [];
 
     const product = await Product.create({
       name,
@@ -150,15 +156,20 @@ const createProduct = async (req, res) => {
       price,
       discount,
       category,
-      species,
+      species: typeof species === 'string' ? JSON.parse(species) : species,
       quantity,
-      image,
+      images,
       owner: req.user.id,
     });
 
-    // Add product to shop
     shop.products.push(product._id);
     await shop.save();
+    await createNotification(
+      req.user.id,
+      "product",
+      "Product Created",
+      `Your product "${product.name}" has been created successfully.`,
+    );
 
     res.status(201).json({ success: true, data: product });
   } catch (error) {
@@ -166,7 +177,7 @@ const createProduct = async (req, res) => {
   }
 };
 
-// UPDATE PRODUCT
+// UPDATE PRODUCT - Handle image updates if needed
 const updateProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
@@ -178,7 +189,6 @@ const updateProduct = async (req, res) => {
       });
     }
 
-    // Only owner or admin
     if (
       product.owner.toString() !== req.user.id &&
       req.user.role !== "admin"
@@ -189,13 +199,30 @@ const updateProduct = async (req, res) => {
       });
     }
 
+    // If new images are uploaded, add them to existing ones or replace them
+    // depending on your logic (here we append to existing)
+    let updateData = { ...req.body };
+    
+    if (req.files && req.files.length > 0) {
+      const newImages = req.files.map(file => file.path.replace(/\\/g, '/'));
+      // Append to existing images or replace? Here's append:
+      updateData.images = [...product.images, ...newImages];
+      // Or if you want to replace: updateData.images = newImages;
+    }
+
     const updated = await Product.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updateData,
       {
         new: true,
         runValidators: true,
       }
+    );
+    await createNotification(
+      req.user.id,
+      "product",
+      "Product Updated",
+      `Your product "${updated.name}" has been updated successfully.`,
     );
 
     res.status(200).json({ success: true, data: updated });
@@ -233,6 +260,12 @@ const deleteProduct = async (req, res) => {
     await PetShop.findByIdAndUpdate(product.owner, {
       $pull: { products: product._id },
     });
+    await createNotification(
+      req.user.id,
+      "product",
+      "Product Deleted",
+      `Your product "${product.name}" has been deleted successfully.`,
+    );
 
     res.status(200).json({
       success: true,

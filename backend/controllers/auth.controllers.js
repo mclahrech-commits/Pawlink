@@ -4,6 +4,7 @@ const PetShop = require("../models/petShop.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/sendEmail");
+const { createNotification } = require("../utils/notifications");
 
 exports.register = async (req, res) => {
   try {
@@ -34,7 +35,7 @@ exports.register = async (req, res) => {
     const mappedRole = roleMap[role] || "user";
 
     // contact removed from required
-    if (!name || !email || !password) {
+    if (!email || !password) {
       return res.status(400).json({
         success: false,
         message: "Please provide all required fields",
@@ -58,13 +59,10 @@ exports.register = async (req, res) => {
       });
     }
 
-    // Extra field validation for vet/petshop
-
     if (mappedRole === "petshop" && !shopName) {
       return res.status(400).json({
         success: false,
-        message:
-          "Shop name, license number and address are required for pet shops",
+        message: "Shop name is required for pet shops",
       });
     }
 
@@ -90,7 +88,6 @@ exports.register = async (req, res) => {
       user = await PetShop.create({
         ...userData,
         shopName,
-        licenseNumber,
         address,
       });
     } else {
@@ -192,8 +189,17 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         verified: user.verified,
+        image: user.image,
+        profilePhoto: user.image,
+        verificationStatus: user.verificationStatus ?? null,
       },
     });
+    await createNotification(
+      user._id,
+      "login",
+      "New Login",
+      `A new login to your account was detected.`,
+    );
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({
@@ -344,20 +350,137 @@ exports.getVerificationStatus = async (req, res) => {
   }
 };
 
+exports.forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
+
+    if (!user || (!user.password && user.googleId)) {
+      return res.json({
+        success: true,
+        message:
+          "If account exists with this email, a reset link has been sent",
+      });
+    }
+
+    const resetToken = jwt.sign(
+      { id: user._id, purpose: "reset" },
+      process.env.JWT_SECRET,
+      { expiresIn: "30m" },
+    );
+
+    // Pass full URL as token, and specify type
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+    await sendEmail(email, resetUrl, "reset-password", user.name);
+    await createNotification(
+    user._id,
+    "password reset",
+    "Password Reset Requested",
+    `A new password reset request was received for your account.`,
+    );
+
+    res.json({ success: true, message: "Password reset email sent" });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    res
+      .status(500)
+      .json({ success: false, message: "Could not send reset email" });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    if (!password || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters",
+      });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.purpose !== "reset") {
+      return res.status(400).json({ success: false, message: "Invalid token" });
+    }
+
+    const user = await User.findById(decoded.id);
+    if (!user.password && user.googleId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "This account uses social login" });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    await user.save();
+    await createNotification(
+    user._id,
+    "reset password",
+    "Password Reset Successfully",
+    `Your password has been reset successfully.`,
+    );
+
+    res.json({ success: true, message: "Password updated successfully" });
+  } catch (error) {
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError"
+    ) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired token" });
+    }
+    console.error("Reset password error:", error);
+    res
+      .status(500)
+      .json({ success: false, message: "Could not reset password" });
+  }
+};
+
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    let user;
+    const { role, id } = req.user;
+
+    if (role === "petshop") {
+      user = await PetShop.findById(id).select("-password");
+    } else if (role === "veterinarian") {
+      user = await Veterinarian.findById(id).select("-password");
+    } else {
+      user = await User.findById(id).select("-password");
+    }
+
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+
+    const responseUser = {
+      id: user._id,
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      image: user.image,
+      profilePhoto: user.image,
+      verified: user.verified,
+      verificationStatus: user.verificationStatus ?? null,
+    };
+
+    if (user.role === "user") {
+      responseUser.productWishlist = (user.wishlist || [])
+        .filter((item) => item.product)
+        .map((item) => item.product.toString());
+
+      responseUser.wishlist = (user.wishlist || [])
+        .filter((item) => item.animal)
+        .map((item) => item.animal.toString());
+    }
+
     res.json({
       success: true,
-      user: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        image: user.image,
-        verified: user.verified,
-      },
+      user: responseUser,
     });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });

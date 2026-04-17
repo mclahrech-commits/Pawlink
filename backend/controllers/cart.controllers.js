@@ -1,10 +1,10 @@
-const RegisteredUser = require("../models/RegisteredUser.model");
+const User = require("../models/user.model");
 const Product = require("../models/product.model");
 
 // GET cart
 const getCart = async (req, res) => {
   try {
-    const user = await RegisteredUser.findById(req.user.id).populate(
+    const user = await User.findById(req.user.id).populate(
       "shoppingCart.product",
       "name price image quantity",
     );
@@ -30,13 +30,13 @@ const addToCart = async (req, res) => {
         .json({ success: false, message: "Product not found" });
 
     // Check stock
-    if (product.quantity < quantity) {
+    if (product.quantity <= 0 || quantity > product.quantity){
       return res
         .status(400)
         .json({ success: false, message: "Not enough stock available" });
     }
 
-    const user = await RegisteredUser.findById(req.user.id);
+    const user = await User.findById(req.user.id);
     if (!user)
       return res
         .status(404)
@@ -48,8 +48,15 @@ const addToCart = async (req, res) => {
     );
 
     if (existingItem) {
-      existingItem.quantity += quantity;
-    } else {
+  const newTotal = existingItem.quantity + quantity;
+  if (newTotal > product.quantity) {          
+    return res.status(400).json({
+      success: false,
+      message: `Insufficient stock for "${product.name}". Only ${product.quantity} available.`,
+    });
+  }
+  existingItem.quantity = newTotal;
+} else {
       user.shoppingCart.push({ product: productId, quantity });
     }
 
@@ -76,7 +83,7 @@ const updateCartItem = async (req, res) => {
         .json({ success: false, message: "Quantity must be at least 1" });
     }
 
-    const user = await RegisteredUser.findById(req.user.id);
+    const user = await User.findById(req.user.id);
     if (!user)
       return res
         .status(404)
@@ -89,7 +96,13 @@ const updateCartItem = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Item not in cart" });
-
+     const product = await Product.findById(req.params.productId);
+if (quantity > product.quantity) {
+  return res.status(400).json({
+    success: false,
+    message: `Insufficient stock. Only ${product.quantity} available.`,
+  });
+}
     item.quantity = quantity;
     await user.save();
 
@@ -108,7 +121,7 @@ const updateCartItem = async (req, res) => {
 // REMOVE from cart
 const removeFromCart = async (req, res) => {
   try {
-    const user = await RegisteredUser.findById(req.user.id);
+    const user = await User.findById(req.user.id);
     if (!user)
       return res
         .status(404)
@@ -142,7 +155,7 @@ const removeFromCart = async (req, res) => {
 // CLEAR cart
 const clearCart = async (req, res) => {
   try {
-    const user = await RegisteredUser.findById(req.user.id);
+    const user = await User.findById(req.user.id);
     if (!user)
       return res
         .status(404)

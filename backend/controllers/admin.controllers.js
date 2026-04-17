@@ -5,6 +5,7 @@ const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
+const { createNotification } = require("./notification.controllers");
 
 // ADMIN LOGIN
 const adminLogin = async (req, res) => {
@@ -141,6 +142,12 @@ const warnUser = async (req, res) => {
       issuedAt: new Date(),
     });
     await user.save();
+    await createNotification(
+      user._id,
+      "warning",
+      "Warning Issued",
+      `You have received a warning: ${message}`
+    );
 
     res
       .status(200)
@@ -152,8 +159,16 @@ const warnUser = async (req, res) => {
 
 const updateUserRole = async (req, res) => {
   try {
+    //  Prevent discriminator corruption 
+    const current = await User.findById(req.params.id);
     const { role } = req.body;
-    const allowed = ["user", "admin", "veterinarian", "petshop"];
+    
+    if (current.role !== role && ["veterinarian","petshop"].includes(current.role)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Cannot change role of specialized accounts (vets/petshops)" 
+      });
+    }
     if (!allowed.includes(role))
       return res.status(400).json({ success: false, message: "Invalid role" });
     const user = await User.findByIdAndUpdate(
@@ -166,6 +181,12 @@ const updateUserRole = async (req, res) => {
         .status(404)
         .json({ success: false, message: "User not found" });
     res.status(200).json({ success: true, data: user });
+    await createNotification(
+      user._id,
+      "role_change",
+      "Role Updated",
+      `Your account role has been changed to ${role}.`
+    );
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -220,6 +241,12 @@ const approveListing = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Listing not found" });
+      await createNotification(
+        animal.owner,
+        "listing_approval",
+        "Listing Approved",
+        `Your listing has been approved.`
+      );
     res
       .status(200)
       .json({ success: true, message: "Listing approved", data: animal });
@@ -244,6 +271,12 @@ const rejectListing = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Listing not found" });
+      await createNotification(
+        animal.owner,
+        "listing_rejection",
+        "Listing Rejected",
+        `Your listing has been rejected.`
+      );
     res
       .status(200)
       .json({ success: true, message: "Listing rejected", data: animal });
@@ -260,6 +293,12 @@ const forcedDeleteListing = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Listing not found" });
     res.status(200).json({ success: true, message: "Listing deleted" });
+    await createNotification(
+      animal.owner,
+      "listing_deleted",
+      "Listing Deleted",
+      `Your listing has been deleted by an administrator.`
+    );
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -298,6 +337,12 @@ const approveVet = async (req, res) => {
     ).select("-password");
     if (!vet)
       return res.status(404).json({ success: false, message: "Vet not found" });
+    await createNotification(
+      vet._id,
+      "vet_approval",
+      "Vet Approved",
+      `Your veterinarian profile has been approved.`
+    );
     res.status(200).json({ success: true, message: "Vet approved", data: vet });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -318,6 +363,12 @@ const rejectVet = async (req, res) => {
     ).select("-password");
     if (!vet)
       return res.status(404).json({ success: false, message: "Vet not found" });
+      await createNotification(
+        vet._id,
+        "vet_rejection",
+        "Vet Rejected",
+        `Your veterinarian profile has been rejected.`
+      );
     res.status(200).json({ success: true, message: "Vet rejected", data: vet });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -361,6 +412,12 @@ const approvePetShop = async (req, res) => {
     res
       .status(200)
       .json({ success: true, message: "Pet shop approved", data: petShop });
+    await createNotification(
+      petShop._id,
+      "petshop_approval",
+      "Pet Shop Approved",
+      `Your pet shop profile has been approved.`
+    );
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -382,6 +439,12 @@ const rejectPetShop = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Pet shop not found" });
+    await createNotification(
+      petShop._id,
+      "petshop_rejection",
+      "Pet Shop Rejected",
+      `Your pet shop profile has been rejected.`
+    );
     res
       .status(200)
       .json({ success: true, message: "Pet shop rejected", data: petShop });

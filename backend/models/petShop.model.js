@@ -9,7 +9,7 @@ const petShopSchema = new mongoose.Schema({
   },
   address: {
     type: String,
-    default : null,
+    default: "",
     trim: true,
   },
   licenseNumber: {
@@ -17,6 +17,8 @@ const petShopSchema = new mongoose.Schema({
     default: null,
     unique: true,
     trim: true,
+    sparse: true,  // Add this
+    default: null,
   },
   verified: {
     type: Boolean,
@@ -38,8 +40,6 @@ const petShopSchema = new mongoose.Schema({
     },
   ],
 });
-
-
 
 const PetShop = User.discriminator("petshop", petShopSchema);
 
