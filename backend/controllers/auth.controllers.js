@@ -372,6 +372,12 @@ exports.forgotPassword = async (req, res) => {
     // Pass full URL as token, and specify type
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     await sendEmail(email, resetUrl, "reset-password", user.name);
+    await createNotification(
+    user._id,
+    "password reset",
+    "Password Reset Requested",
+    `A new password reset request was received for your account.`,
+    );
 
     res.json({ success: true, message: "Password reset email sent" });
   } catch (error) {
@@ -408,6 +414,12 @@ exports.resetPassword = async (req, res) => {
 
     user.password = await bcrypt.hash(password, 10);
     await user.save();
+    await createNotification(
+    user._id,
+    "reset password",
+    "Password Reset Successfully",
+    `Your password has been reset successfully.`,
+    );
 
     res.json({ success: true, message: "Password updated successfully" });
   } catch (error) {

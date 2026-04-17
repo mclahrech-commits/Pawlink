@@ -1,5 +1,6 @@
 const Post = require("../models/Post.model");
 const User = require("../models/user.model");
+const { createNotification } = require("../utils/notifications");
 
 // GET all posts — public
 const getAllPosts = async (req, res) => {
@@ -49,6 +50,12 @@ const createPost = async (req, res) => {
     await User.findByIdAndUpdate(req.user.id, {
       $push: { posts: post._id }
     });
+    await createNotification(
+      req.user.id,
+      "post",
+      "Post Created",
+      `Your post "${post.title}" has been created successfully.`,
+    );
 
     res.status(201).json({ success: true, data: post });
   } catch (error) {
@@ -76,6 +83,12 @@ const updatePost = async (req, res) => {
     const updated = await Post.findByIdAndUpdate(req.params.id, updates, {
       new: true, runValidators: true
     });
+    await createNotification(
+      req.user.id,
+      "post",
+      "Post Updated",
+      `Your post "${updated.title}" has been updated successfully.`,
+    );
     res.status(200).json({ success: true, data: updated });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -98,7 +111,12 @@ const deletePost = async (req, res) => {
     await User.findByIdAndUpdate(req.user.id, {
       $pull: { posts: post._id }
     });
-
+    await createNotification(
+      req.user.id,
+      "post",
+      "Post Deleted",
+      `Your post "${post.title}" has been deleted successfully.`,
+    );
     res.status(200).json({ success: true, message: "Post deleted successfully" });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
