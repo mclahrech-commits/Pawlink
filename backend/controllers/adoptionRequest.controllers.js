@@ -1,5 +1,7 @@
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Animal = require("../models/Animal.model");
+const { createNotification } = require("../utils/notifications");
+
 
 // GET ALL ADOPTION REQUESTS
 // Admins see everything
@@ -120,7 +122,12 @@ const createAdoptionRequest = async (req, res) => {
       animal: targetAnimalId,
       requester: req.user.id,
     });
-
+    await createNotification(
+      user._id,
+      "adoption request",
+      "adoption request created",
+      `Your adoption request for ${adoptionRequest.animal.name} has been created.`,
+    );
     res.status(201).json({ success: true, data: adoptionRequest });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -173,6 +180,12 @@ const approveAdoptionRequest = async (req, res) => {
     await Animal.findByIdAndUpdate(adoptionRequest.animal, {
       adoptionStatus: "adopted",
     });
+    await createNotification(
+          user._id,
+          "adoption request",
+          "adoption request submitted",
+          `Your adoption request for ${adoptionRequest.animal.name} has been submitted.`,
+      );
 
     //  Auto-reject all other pending requests for this same animal
     // $ne means "not equal" — skips the request we just approved
@@ -209,6 +222,12 @@ const rejectAdoptionRequest = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Adoption request not found" });
     }
+    await createNotification(
+      user._id,
+      "adoption request",
+      "adoption request rejected",
+      `Your adoption request for ${adoptionRequest.animal.name} has been rejected.`,
+    );
     res.status(200).json({ success: true, data: adoptionRequest });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

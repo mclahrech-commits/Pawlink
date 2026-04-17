@@ -4,6 +4,7 @@ const PetShop = require("../models/petShop.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/sendEmail");
+const { createNotification } = require("../utils/notifications");
 
 exports.register = async (req, res) => {
   try {
@@ -191,6 +192,12 @@ exports.login = async (req, res) => {
         verificationStatus: user.verificationStatus ?? null,
       },
     });
+    await createNotification(
+    user._id,
+    "login",
+    "New Login",
+    `A new login to your account was detected.`,
+    );
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({
