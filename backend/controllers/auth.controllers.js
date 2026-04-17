@@ -189,14 +189,16 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         verified: user.verified,
+        image: user.image,
+        profilePhoto: user.image,
         verificationStatus: user.verificationStatus ?? null,
       },
     });
     await createNotification(
-    user._id,
-    "login",
-    "New Login",
-    `A new login to your account was detected.`,
+      user._id,
+      "login",
+      "New Login",
+      `A new login to your account was detected.`,
     );
   } catch (error) {
     console.error("Login error:", error);
@@ -442,18 +444,31 @@ exports.getMe = async (req, res) => {
         .status(404)
         .json({ success: false, message: "User not found" });
 
+    const responseUser = {
+      id: user._id,
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      image: user.image,
+      profilePhoto: user.image,
+      verified: user.verified,
+      verificationStatus: user.verificationStatus ?? null,
+    };
+
+    if (user.role === "user") {
+      responseUser.productWishlist = (user.wishlist || [])
+        .filter((item) => item.product)
+        .map((item) => item.product.toString());
+
+      responseUser.wishlist = (user.wishlist || [])
+        .filter((item) => item.animal)
+        .map((item) => item.animal.toString());
+    }
+
     res.json({
       success: true,
-      user: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        image: user.image,
-        verified: user.verified,
-        verificationStatus: user.verificationStatus ?? null,
-      },
+      user: responseUser,
     });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });

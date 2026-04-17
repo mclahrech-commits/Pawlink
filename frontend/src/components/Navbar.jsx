@@ -18,7 +18,6 @@ import { useUser } from "../components/UserContext";
 import { getImageUrl } from "../utils/getImageUrl";
 import {
   getNotifications,
-  markAllNotificationsAsRead,
   deleteNotification,
   markAllNotificationsAsRead as markAllReadAPI,
 } from "../utils/notificationAPI";
@@ -41,11 +40,24 @@ const notifIcon = (type) => {
   return <Bell size={16} color="#588157" />;
 };
 
+const isNotificationRead = (notif) =>
+  Boolean(notif?.isRead ?? notif?.read ?? false);
+
+const normalizeRole = (role) => {
+  if (!role) return "user";
+  const value = String(role).toLowerCase();
+  if (value === "vet" || value === "veterinarian") return "veterinarian";
+  if (value === "petshop" || value === "pet_shop") return "petshop";
+  if (value === "admin") return "admin";
+  return "user";
+};
+
 // fixed it to match the db
-const profileRoute = (role, user) => {
-  if (role === "veterinarian") return "/vet/profile";
-  if (role === "petshop") return "/petshop/profile";
-  if (role === "admin") return "/admin";
+const profileRoute = (role) => {
+  const normalizedRole = normalizeRole(role);
+  if (normalizedRole === "veterinarian") return "/vet/profile";
+  if (normalizedRole === "petshop") return "/petshop/profile";
+  if (normalizedRole === "admin") return "/admin";
   return "/profile";
 };
 
@@ -93,12 +105,16 @@ const Navbar = () => {
   const mobileRef = useRef(null);
 
   useEffect(() => {
-  if (!user || !token) return;
+    if (!user || !token) return;
 
-  getNotifications(token).then((res) => {
-    setNotifications(res.data || []);
-  });
-}, [user, token]);
+    getNotifications(token).then((res) => {
+      const next = (res.data || []).map((n) => ({
+        ...n,
+        read: isNotificationRead(n),
+      }));
+      setNotifications(next);
+    });
+  }, [user, token]);
   useEffect(() => {
     const handler = (e) => {
       if (bellRef.current && !bellRef.current.contains(e.target))
@@ -134,17 +150,19 @@ const Navbar = () => {
     navigate("/CreateAdoption");
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = notifications.filter(
+    (n) => !isNotificationRead(n),
+  ).length;
   const markAllRead = async () => {
-  await markAllReadAPI(token);
-  setNotifications((prev) =>
-    prev.map((n) => ({ ...n, isRead: true }))
-  );
-};
+    await markAllReadAPI(token);
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, isRead: true, read: true })),
+    );
+  };
   const removeNotif = async (id) => {
-  await deleteNotification(token, id);
-  setNotifications((prev) => prev.filter((n) => n._id !== id));
-};
+    await deleteNotification(token, id);
+    setNotifications((prev) => prev.filter((n) => n._id !== id));
+  };
 
   const handleLogout = () => {
     setShowAvatarMenu(false);
@@ -155,11 +173,11 @@ const Navbar = () => {
 
   const isLoggedIn = !!user;
   const getUserAvatar = () => {
-  if (user?.image?.trim()) return getImageUrl(user.image);
-  if (user?.role === "veterinarian") return "/vet-default.jpg";
-  if (user?.role === "petshop") return "/petshop-default.jpg";
-  return "/default-avatar.jpg";
-};
+    if (user?.image?.trim()) return getImageUrl(user.image);
+    if (user?.role === "veterinarian") return "/vet-default.jpg";
+    if (user?.role === "petshop") return "/petshop-default.jpg";
+    return "/default-avatar.jpg";
+  };
   return (
     <>
       <style>{`
@@ -393,16 +411,16 @@ const Navbar = () => {
         >
           {/* Logo */}
           <img
-  src="/logo.jpg"
-  alt="logo"
-  style={{
-    height: "40px",
-    width: "40px",
-    margin: "5px",
-    borderRadius: "50px",
-    flexShrink: 0,
-  }}
-/>
+            src="/logo.jpg"
+            alt="logo"
+            style={{
+              height: "40px",
+              width: "40px",
+              margin: "5px",
+              borderRadius: "50px",
+              flexShrink: 0,
+            }}
+          />
 
           {/* Desktop nav links */}
           <div
@@ -562,9 +580,12 @@ const Navbar = () => {
                                 alignItems: "flex-start",
                                 gap: "10px",
                                 padding: "12px 16px",
-                                backgroundColor: notif.read
+                                backgroundColor: isNotificationRead(notif)
                                   ? "transparent"
-                                  : "#EAF2EB",
+                                  : "#F3F8F4",
+                                borderLeft: isNotificationRead(notif)
+                                  ? "3px solid transparent"
+                                  : "3px solid #A3B18A",
                                 borderBottom: "1px solid #E0DDD6",
                               }}
                             >
@@ -578,7 +599,9 @@ const Navbar = () => {
                                     fontSize: "12px",
                                     color: "#3A5A40",
                                     lineHeight: "1.5",
-                                    fontWeight: notif.read ? "normal" : "600",
+                                    fontWeight: isNotificationRead(notif)
+                                      ? "normal"
+                                      : "600",
                                   }}
                                 >
                                   {notif.message}
@@ -621,7 +644,7 @@ const Navbar = () => {
                   className="nav-links-desktop"
                 >
                   <img
-                    src={user?.image?.trim() ? getImageUrl(user.image) : user?.role === "veterinarian" ? "/vet-default.jpg" : user?.role === "petshop" ? "/petshop-default.jpg" : "/default-avatar.jpg"}
+                    src={getUserAvatar()}
                     alt={getDisplayName(user)}
                     onClick={() => setShowAvatarMenu((p) => !p)}
                     onMouseEnter={(e) =>

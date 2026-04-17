@@ -61,7 +61,11 @@ const addToWishlist = async (req, res) => {
       (item) => item.product && item.product.toString() === productId
     );
     if (alreadyInWishlist) {
-      return res.status(400).json({ success: false, message: "Product already in wishlist" });
+      return res.status(200).json({
+        success: true,
+        message: "Product already in wishlist",
+        data: user.wishlist,
+      });
     }
 
     user.wishlist.push({ product: productId });
@@ -98,7 +102,11 @@ const addAnimalToWishlist = async (req, res) => {
       (item) => item.animal && item.animal.toString() === animalId
     );
     if (alreadyInWishlist) {
-      return res.status(400).json({ success: false, message: "Animal already in wishlist" });
+      return res.status(200).json({
+        success: true,
+        message: "Animal already in wishlist",
+        data: user.wishlist,
+      });
     }
 
     user.wishlist.push({ animal: animalId });
@@ -129,7 +137,11 @@ const removeFromWishlist = async (req, res) => {
       (item) => item.product && item.product.toString() === productId
     );
     if (!exists) {
-      return res.status(400).json({ success: false, message: "Product not in wishlist" });
+      return res.status(200).json({
+        success: true,
+        message: "Product not in wishlist",
+        data: user.wishlist,
+      });
     }
 
     user.wishlist = user.wishlist.filter(
@@ -162,7 +174,11 @@ const removeAnimalFromWishlist = async (req, res) => {
       (item) => item.animal && item.animal.toString() === animalId
     );
     if (!exists) {
-      return res.status(400).json({ success: false, message: "Animal not in wishlist" });
+      return res.status(200).json({
+        success: true,
+        message: "Animal not in wishlist",
+        data: user.wishlist,
+      });
     }
 
     user.wishlist = user.wishlist.filter(
