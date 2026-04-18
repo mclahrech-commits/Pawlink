@@ -53,6 +53,7 @@ const adminLogin = async (req, res) => {
         name: admin.name,
         email: admin.email,
         role: admin.role,
+        image: admin.image || admin.avatar || null,
       },
     });
   } catch (error) {

@@ -168,6 +168,7 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
 }
 
 const CheckoutPage = () => {
+  console.log("📄 CheckoutPage component rendering");
   const { cart, cartTotal, clearCart, removeFromCart } = useUser()
   const navigate = useNavigate()
 
@@ -189,19 +190,30 @@ const CheckoutPage = () => {
   const total = cartTotal + deliveryFee
 
   const validate = () => {
+    console.log("🔍 Validating form:", { name: form.name, phone: form.phone, wilaya: form.wilaya, delivery: form.delivery, address: form.address });
     const e = {}
     if (!form.name.trim()) e.name = 'Required'
     if (form.phone.length !== 10) e.phone = 'Must be 10 digits'
     if (!form.wilaya) e.wilaya = 'Required'
     if (form.delivery === 'home' && !form.address.trim()) e.address = 'Required for home delivery'
+    console.log("❌ Validation errors:", e);
     setErrors(e)
-    return Object.keys(e).length === 0
+    const isValid = Object.keys(e).length === 0
+    console.log("✅ Form valid:", isValid);
+    return isValid
   }
 
   const handleBuy = () => {
+    console.log("🛍️ handleBuy called, payment method:", form.payment);
     if (!validate()) return
-    if (form.payment === 'card') { setShowCardModal(true) }
-    else placeOrder()
+    if (form.payment === 'card') { 
+      console.log("💳 Opening card modal");
+      setShowCardModal(true) 
+    }
+    else {
+      console.log("💵 Cash payment - placing order directly");
+      placeOrder()
+    }
   }
 
   const placeOrder = async () => {
@@ -250,31 +262,68 @@ const CheckoutPage = () => {
     </div>
   )
 
-  if (submitted) return (
-    <div className="checkout-page success">
-      <div className="success-content">
-        <div className="success-icon">🎉</div>
-        <h2>Order Placed!</h2>
-        <p>Your order has been sent to the shop{cart.length > 0 ? 's' : ''}. You'll receive a confirmation soon.</p>
-        <div className="success-details">
-          {[['Delivery', form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`],
-            ['Payment', form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'],
-            ['Total', fmt(total)]
-          ].map(([label, value]) => (
-            <div key={label} className="detail-row">
-              <span>{label}</span>
-              <span>{value}</span>
+  if (submitted) {
+    console.log("✅ SUCCESS PAGE RENDERING - Order placed successfully");
+    console.log("Form data:", { delivery: form.delivery, wilaya: form.wilaya, payment: form.payment, total });
+    
+    return (
+      <div className="min-h-screen bg-[#F5F2EC] flex items-center justify-center p-5 -mt-[70px]">
+        <div className="w-full max-w-md bg-white rounded-3xl p-14 border border-[#E0DDD6] shadow-xl text-center relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-[#3A5A40] via-[#588157] to-[#3A5A40]"></div>
+          
+          <div className="text-6xl mb-4 block drop-shadow-lg">🎉</div>
+          
+          <h2 className="text-3xl font-bold text-[#2d3a2e] mb-2 font-serif italic">
+            Order Placed!
+          </h2>
+          
+          <p className="text-sm text-[#5a6a5c] leading-relaxed mb-5">
+            Your order has been sent to the shop. You will receive a confirmation soon.
+          </p>
+
+          <div className="bg-white rounded-2xl p-4 mb-5 border border-[#E0DDD6] text-left">
+            <div className="flex justify-between py-1 border-b border-[#F5F2EC] text-sm">
+              <span className="font-semibold text-[#888]">Delivery</span>
+              <span className="font-bold text-[#2d3a2e]">
+                {form.delivery === "home" ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`}
+              </span>
             </div>
-          ))}
-        </div>
-        <div className="success-buttons">
-          <button onClick={() => navigate('/shop')} className="btn-secondary">Continue Shopping</button>
-          <button onClick={() => navigate('/profile')} className="btn-primary">My Orders</button>
+            <div className="flex justify-between py-1 border-b border-[#F5F2EC] text-sm">
+              <span className="font-semibold text-[#888]">Payment</span>
+              <span className="font-bold text-[#2d3a2e]">
+                {form.payment === "card" ? "Paid by card" : "Cash on delivery"}
+              </span>
+            </div>
+            <div className="flex justify-between py-1 text-sm">
+              <span className="font-semibold text-[#888]">Total</span>
+              <span className="font-bold text-[#2d3a2e]">{fmt(total)}</span>
+            </div>
+          </div>
+
+          <div className="flex gap-3 justify-center flex-wrap">
+            <button 
+              onClick={() => {
+                console.log("Navigating to /shop");
+                navigate("/shop");
+              }}
+              className="px-6 py-3 rounded-xl text-sm font-bold border-2 border-[#E0DDD6] bg-white text-[#3A5A40] hover:bg-[#E8E5DF] hover:border-[#3A5A40] transition-all"
+            >
+              Continue Shopping
+            </button>
+            <button 
+              onClick={() => {
+                console.log("Navigating to /profile");
+                navigate("/profile");
+              }}
+              className="px-6 py-3 rounded-xl text-sm font-bold bg-[#3A5A40] text-white shadow-lg hover:bg-[#2d4431] transition-all"
+            >
+              My Orders
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  )
-
+    );
+  }
   return (
     <div className="checkout-page">
       <style>{`
@@ -289,13 +338,7 @@ const CheckoutPage = () => {
         }
         
         .checkout-page.empty,
-        .checkout-page.success {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding-top: 40px;
-          margin-top: 0;
-        }
+        
         
         .checkout-container {
           max-width: 1020px;

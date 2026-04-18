@@ -190,6 +190,7 @@ useEffect(() => {
         body: JSON.stringify(requestBody),
       });
       const data = await response.json();
+      
       if (!response.ok) {
         throw new Error(data.message || "Failed to submit request");
       }
@@ -203,7 +204,7 @@ useEffect(() => {
       setExistingReq(normalizedRequest);
       return normalizedRequest;
     } catch (err) {
-      console.error("Adoption request failed:", err);
+      console.error("❌ Adoption request failed:", err);
       return null;
     }
   };
@@ -401,25 +402,200 @@ useEffect(() => {
         </div>
         {/* Inject keyframes */}
         <style>{`
+          .adopt-page.success-page {
+            margin-top: -70px;
+            min-height: 100vh;
+            background-color: #F5F2EC;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            padding: 40px 20px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 110px;
+          }
+
+          .success-page .success-content {
+            background-color: white;
+            border-radius: 24px;
+            padding: 56px 48px;
+            border: 1px solid #E0DDD6;
+            box-shadow: 0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08);
+            text-align: center;
+            max-width: 520px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 0.6s ease forwards;
+          }
+
+          .success-page .success-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3A5A40, #588157, #3A5A40);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+          }
+
+          .success-page .success-icon {
+            font-size: 72px;
+            margin-bottom: 24px;
+            display: block;
+            animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            filter: drop-shadow(0 4px 12px rgba(58,90,64,0.2));
+            position: relative;
+            z-index: 1;
+          }
+
+          .success-page .success-content h2 {
+            margin: 0 0 16px;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #2d3a2e;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            animation: slideUp 0.5s ease 0.2s both;
+          }
+
+          .success-page .success-content p {
+            margin: 0 0 32px;
+            font-size: 16px;
+            color: #5a6a5c;
+            line-height: 1.7;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            animation: slideUp 0.5s ease 0.3s both;
+          }
+
+          .success-page .success-content strong {
+            color: #3A5A40;
+            font-weight: 700;
+          }
+
+          .success-page .success-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: slideUp 0.5s ease 0.4s both;
+          }
+
+          .success-page .btn-primary,
+          .success-page .btn-secondary {
+            padding: 14px 32px;
+            border-radius: 14px;
+            border: none;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+          }
+
+          .success-page .btn-primary {
+            background-color: #3A5A40;
+            color: white;
+            box-shadow: 0 4px 16px rgba(58,90,64,0.3);
+          }
+
+          .success-page .btn-primary:hover {
+            background-color: #2d4431;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(58,90,64,0.4);
+          }
+
+          .success-page .btn-primary:active {
+            transform: translateY(-1px);
+          }
+
+          .success-page .btn-secondary {
+            background-color: #F5F2EC;
+            color: #3A5A40;
+            border: 2px solid #E0DDD6;
+          }
+
+          .success-page .btn-secondary:hover {
+            background-color: #E8E5DF;
+            border-color: #3A5A40;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+          }
+
+          .success-page .btn-secondary:active {
+            transform: translateY(-1px);
+          }
+
           @keyframes fadeUp {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
           }
+
           @keyframes shimmer {
             0% { background-position: -200% 0; }
             100% { background-position: 200% 0; }
           }
+
           @keyframes bounceIn {
             0% { opacity: 0; transform: scale(0.3) translateY(-30px); }
             50% { transform: scale(1.05) translateY(0); }
             70% { transform: scale(0.9); }
             100% { opacity: 1; transform: scale(1); }
           }
+
           @keyframes slideUp {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
           }
+
+          @media (max-width: 600px) {
+            .success-page .success-content {
+              padding: 40px 24px;
+              margin: 20px;
+            }
+            
+            .success-page .success-content h2 {
+              font-size: 1.6rem;
+            }
+            
+            .success-page .success-buttons {
+              flex-direction: column;
+              width: 100%;
+            }
+            
+            .success-page .btn-primary,
+            .success-page .btn-secondary {
+              width: 100%;
+              justify-content: center;
+            }
+          }
         `}</style>
+
+        <div className="success-content">
+          <div className="success-icon">🐾</div>
+          
+          <h2>Request Sent!</h2>
+          
+          <p>
+            Your adoption request for <strong>{pet.name}</strong> has been submitted to <strong>{pet.shop?.name || "the shop"}</strong>. They'll review your application and get back to you soon.
+          </p>
+          
+          <div className="success-buttons">
+            <button onClick={() => navigate("/pets")} className="btn-secondary">
+              Browse More Pets
+            </button>
+            <button onClick={() => navigate(`/pets/${pet._id}`)} className="btn-primary">
+              Visit Pet Page
+            </button>
+          </div>
+        </div>
       </div>
     );
 

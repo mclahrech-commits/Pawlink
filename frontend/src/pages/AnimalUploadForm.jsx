@@ -1,5 +1,5 @@
 // AnimalUploadForm.jsx
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,12 +15,23 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import "@fontsource/manrope";
 import "@fontsource/sail";
 import { getImageUrl } from "../utils/getImageUrl";
 
 const SPECIES_OPTIONS = ["Dog", "Cat", "Bird", "Rabbit", "Hamster", "Other"];
+const TRAITS = [
+  'Friendly',
+  'Good with kids',
+  'House-trained',
+  'Active',
+  'Calm',
+  'Independent',
+  'Needs special care',
+];
 const GENDER_OPTIONS = [
   { value: "male", label: "Male", icon: "♂" },
   { value: "female", label: "Female", icon: "♀" },
@@ -66,9 +77,13 @@ const AnimalUploadForm = () => {
   const [form, setForm] = useState({
     name: "",
     species: "",
+    customSpecies: "",
     breed: "",
     gender: "",
     age: "",
+    ageUnit: "years",
+    traits: [],
+    customTrait: "",
     location: "",
     healthStatus: "unknown",
     healthNotes: "",
@@ -81,15 +96,38 @@ const AnimalUploadForm = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [isAgeUnitOpen, setIsAgeUnitOpen] = useState(false);
+  const ageUnitRef = useRef(null);
 
   // ✅ FIXED: Get user and check verification status
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const isVerified =
     user?.verificationStatus === "approved" || user?.verified === true;
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (ageUnitRef.current && !ageUnitRef.current.contains(e.target)) {
+        setIsAgeUnitOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const set = (k, v) => {
     setForm((p) => ({ ...p, [k]: v }));
     if (errors[k]) setErrors((p) => ({ ...p, [k]: null }));
+  };
+
+  const toggleTrait = (trait) => {
+    setForm((p) => ({
+      ...p,
+      traits: p.traits.includes(trait)
+        ? p.traits.filter((t) => t !== trait)
+        : [...p.traits, trait],
+    }));
+    if (errors.traits) setErrors((p) => ({ ...p, traits: null }));
   };
 
   const handleImageChange = (e) => {
@@ -145,7 +183,8 @@ const AnimalUploadForm = () => {
       e.name = "Name must be at least 2 characters";
     if (!form.species) e.species = "Species is required";
     if (!form.gender) e.gender = "Gender is required";
-    if (!form.age || Number(form.age) < 0) e.age = "Valid age required";
+    if (form.age === "" || Number(form.age) < 0 || Number.isNaN(Number(form.age)))
+      e.age = "Valid age required";
     if (!form.location?.trim()) e.location = "Location is required";
     if (!form.description.trim() || form.description.length < 10)
       e.description = "Description must be at least 10 characters";
@@ -179,8 +218,14 @@ const AnimalUploadForm = () => {
             ? "Female"
             : "Male",
       );
-      // Convert years to weeks
-      formData.append("ageWeeks", Math.round(Number(form.age) * 52));
+      // Convert provided age + unit to weeks for backend
+      const ageVal = Number(form.age) || 0;
+      let weeks = 0;
+      if (form.ageUnit === "years") weeks = Math.round(ageVal * 52);
+      else if (form.ageUnit === "months") weeks = Math.round(ageVal * 4.34812);
+      else if (form.ageUnit === "weeks") weeks = Math.round(ageVal);
+      else weeks = Math.round(ageVal * 52);
+      formData.append("ageWeeks", weeks);
       formData.append("location", form.location); // ✅ Now properly included
       formData.append("healthInfo", form.healthNotes || "");
       formData.append("description", form.description);
@@ -224,9 +269,7 @@ const AnimalUploadForm = () => {
       images.forEach((img) => URL.revokeObjectURL(img.preview));
 
       setSuccess(true);
-      setTimeout(() => {
-        navigate("/pets");
-      }, 2000);
+     
     } catch (err) {
       console.error("Upload error:", err);
       setErrors((p) => ({ ...p, submit: err.message }));
@@ -673,6 +716,289 @@ const AnimalUploadForm = () => {
           margin: 0;
           font-size: 12px;
           color: #aaa;
+        }
+
+        .thumbnails-row {
+          display: flex;
+          gap: 8px;
+          overflow-x: auto;
+          padding: 4px;
+        }
+
+        .thumbnail {
+          position: relative;
+          width: 80px;
+          height: 80px;
+          border-radius: 10px;
+          overflow: hidden;
+          border: 2px solid #E0DDD6;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.2s;
+        }
+
+        .thumbnail.active {
+          border-color: #3A5A40;
+          box-shadow: 0 0 0 3px rgba(58,90,64,0.1);
+        }
+
+        .thumbnail img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .add-image-btn {
+          width: 80px;
+          height: 80px;
+          border-radius: 10px;
+          border: 2px dashed #E0DDD6;
+          background-color: #faf9f7;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.2s;
+          color: #888;
+          font-size: 12px;
+          font-weight: 600;
+        }
+
+        .add-image-btn:hover:not(:disabled) {
+          border-color: #3A5A40;
+          color: #3A5A40;
+          background-color: rgba(58,90,64,0.04);
+        }
+
+        .image-nav {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          background-color: rgba(255,255,255,0.9);
+          border: none;
+          border-radius: 50%;
+          width: 36px;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #2d3a2e;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+          transition: all 0.2s;
+        }
+
+        .image-nav:hover { transform: translateY(-50%) scale(1.05); }
+        .image-nav.prev { left: 12px; }
+        .image-nav.next { right: 12px; }
+        .image-nav:disabled { opacity: 0; cursor: default; }
+
+        .remove-main-image {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          background-color: rgba(255,255,255,0.9);
+          border: none;
+          border-radius: 8px;
+          padding: 8px;
+          cursor: pointer;
+          color: #e74c3c;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+          transition: all 0.2s;
+        }
+
+        .remove-main-image:hover { background-color: #e74c3c; color: white; }
+
+        .species-container { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .species-tag {
+          padding: 8px 12px;
+          border-radius: 100px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          cursor: pointer;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 600;
+          color: #2d3a2e;
+          transition: all 0.15s;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .species-tag:hover { border-color: #3A5A40; }
+        .species-tag.selected { border-color: #3A5A40; background-color: #3A5A40; color: white; }
+
+        .age-inputs { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; }
+
+        .age-select {
+          position: relative;
+          appearance: none;
+          width: 100%;
+          padding: 11px 28px 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 10px center;
+          background-size: 16px;
+          font-size: 13px;
+          font-family: 'Manrope', sans-serif;
+          font-weight: 600;
+          color: #2d3a2e;
+          cursor: pointer;
+          transition: all 0.2s;
+          outline: none;
+        }
+
+        .age-select:hover {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.02);
+        }
+
+        .age-select:focus {
+          border-color: #3A5A40;
+          background-color: rgba(58,90,64,0.03);
+          box-shadow: 0 0 0 3px rgba(58,90,64,0.08);
+        }
+
+        .age-select option {
+          padding: 10px;
+          color: #2d3a2e;
+          background-color: white;
+          font-family: 'Manrope', sans-serif;
+        }
+
+        .custom-dropdown {
+          position: relative;
+          width: 120px;
+        }
+
+        .dropdown-trigger {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          font-size: 13px;
+          font-family: 'Manrope', sans-serif;
+          font-weight: 600;
+          color: #2d3a2e;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          transition: all 0.2s;
+        }
+
+        .dropdown-trigger:hover {
+          border-color: #3A5A40;
+        }
+
+        .dropdown-trigger svg {
+          transition: transform 0.2s;
+          color: #888;
+        }
+
+        .dropdown-trigger svg.rotate {
+          transform: rotate(180deg);
+        }
+
+        .dropdown-menu {
+          position: absolute;
+          top: calc(100% + 6px);
+          left: 0;
+          right: 0;
+          background-color: white;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+          z-index: 100;
+          overflow: hidden;
+          animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+          from {
+            opacity: 0;
+            transform: translateY(-8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .dropdown-item {
+          width: 100%;
+          padding: 10px 14px;
+          border: none;
+          background: none;
+          font-family: 'Manrope', sans-serif;
+          font-size: 13px;
+          font-weight: 600;
+          color: #2d3a2e;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          transition: all 0.15s;
+        }
+
+        .dropdown-item:hover {
+          background-color: rgba(58,90,64,0.06);
+        }
+
+        .dropdown-item.active {
+          color: #3A5A40;
+          background-color: rgba(58,90,64,0.08);
+        }
+
+        .age-hint {
+          font-size: 11px;
+          color: #888;
+          margin-top: 4px;
+          font-weight: 500;
+        }
+
+        .custom-input-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .custom-input-group input {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E0DDD6;
+          background-color: white;
+          font-size: 13px;
+          font-family: inherit;
+          color: #2d3a2e;
+          outline: none;
+          box-sizing: border-box;
+          transition: border-color 0.2s;
+        }
+
+        .custom-input-group input:focus {
+          border-color: #3A5A40;
+        }
+
+        .custom-input-label {
+          font-size: 11px;
+          font-weight: 700;
+          color: #888;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
         }
         
         .options-grid {
@@ -1139,12 +1465,28 @@ const AnimalUploadForm = () => {
                       key={species}
                       type="button"
                       className={`option-btn ${form.species === species ? "selected" : ""}`}
-                      onClick={() => set("species", species)}
+                      onClick={() => {
+                        set("species", species);
+                        if (species !== "Other") set("customSpecies", "");
+                      }}
                     >
+                      <PawPrint size={12} style={{ marginRight: 8 }} />
                       {species}
                     </button>
                   ))}
                 </div>
+                {form.species === "Other" && (
+                  <div className="custom-input-group">
+                    <label className="custom-input-label">Specify Species</label>
+                    <input
+                      type="text"
+                      value={form.customSpecies}
+                      onChange={(e) => set("customSpecies", e.target.value)}
+                      placeholder="e.g., Guinea Pig, Ferret"
+                      className="form-input"
+                    />
+                  </div>
+                )}
                 {errors.species && (
                   <p className="error-text">
                     <AlertCircle size={11} /> {errors.species}
@@ -1189,18 +1531,50 @@ const AnimalUploadForm = () => {
               </div>
 
               <div className="form-group">
-                <label className="field-label">Age (Years) <span className="required">*</span></label>
-                <div className="input-with-icon">
-                  <Calendar size={13} className="icon-left" />
-                  <input
-                    type="number"
-                    value={form.age}
-                    onChange={(e) => set("age", e.target.value)}
-                    placeholder="0"
-                    min="0"
-                    step="0.5"
-                    className={`form-input ${errors.age ? "error" : ""}`}
-                  />
+                <label className="field-label">Age <span className="required">*</span></label>
+                <div className="age-inputs">
+                  <div className="input-with-icon">
+                    <Calendar size={13} className="icon-left" />
+                    <input
+                      type="number"
+                      value={form.age}
+                      onChange={(e) => set("age", e.target.value)}
+                      placeholder="0"
+                      min="0"
+                      step="0.5"
+                      className={`form-input ${errors.age ? "error" : ""}`}
+                      style={{ paddingRight: 12 }}
+                    />
+                  </div>
+                  <div className="custom-dropdown" ref={ageUnitRef}>
+                    <button 
+                      type="button"
+                      className="dropdown-trigger"
+                      onClick={() => setIsAgeUnitOpen(!isAgeUnitOpen)}
+                    >
+                      <span>{form.ageUnit.charAt(0).toUpperCase() + form.ageUnit.slice(1)}</span>
+                      <ChevronDown size={16} className={isAgeUnitOpen ? 'rotate' : ''} />
+                    </button>
+                    
+                    {isAgeUnitOpen && (
+                      <div className="dropdown-menu">
+                        {['weeks', 'months', 'years'].map((unit) => (
+                          <button
+                            key={unit}
+                            type="button"
+                            className={`dropdown-item ${form.ageUnit === unit ? 'active' : ''}`}
+                            onClick={() => {
+                              set('ageUnit', unit);
+                              setIsAgeUnitOpen(false);
+                            }}
+                          >
+                            <span className="item-label">{unit.charAt(0).toUpperCase() + unit.slice(1)}</span>
+                            {form.ageUnit === unit && <Check size={14} />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 {errors.age && (
                   <p className="error-text">
@@ -1227,6 +1601,42 @@ const AnimalUploadForm = () => {
                 <p className="error-text">
                   <AlertCircle size={11} /> {errors.location}
                 </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="form-card">
+          <h3 className="section-title">
+            <PawPrint size={18} /> Traits
+          </h3>
+
+          <div className="form-fields">
+            <div className="form-group">
+              <label className="field-label">Select Traits</label>
+              <div className="species-container">
+                {TRAITS.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`species-tag ${form.traits.includes(t) ? 'selected' : ''}`}
+                    onClick={() => toggleTrait(t)}
+                  >
+                    <PawPrint size={12} /> {t}
+                  </button>
+                ))}
+              </div>
+              {form.traits.length > 0 && (
+                <div className="custom-input-group" style={{ marginTop: "12px" }}>
+                  <label className="custom-input-label">Add Custom Trait (Optional)</label>
+                  <input
+                    type="text"
+                    value={form.customTrait}
+                    onChange={(e) => set("customTrait", e.target.value)}
+                    placeholder="e.g., Shy, Playful, Aggressive"
+                    className="form-input"
+                  />
+                </div>
               )}
             </div>
           </div>

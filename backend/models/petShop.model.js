@@ -39,6 +39,24 @@ const petShopSchema = new mongoose.Schema({
       ref: "Product",
     },
   ],
+
+  // ── Verification Documents ──────────────────────────────────────────────────
+  businessLicense: {
+    type: String,
+    default: "",
+  },
+  ownershipProof: {
+    type: String,
+    default: "",
+  },
+  businessRegistration: {
+    type: String,
+    default: "",
+  },
+  taxIdentificationNumber: {
+    type: String,
+    default: "",
+  },
 });
 
 const PetShop = User.discriminator("petshop", petShopSchema);
