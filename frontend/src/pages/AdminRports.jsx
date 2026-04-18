@@ -153,7 +153,7 @@ const AdminReports = () => {
           transformedReports.push(...petsRes.data.map(item => ({
             id: item._id,
             type: 'petshop',
-            name: item.name,
+            name: item.shopName || item.name,
             reason: 'Pet shop verification pending',
             reportedBy: 'System',
             date: new Date(item.createdAt).toISOString().split('T')[0],
