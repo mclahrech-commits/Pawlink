@@ -18,7 +18,9 @@ const AdminLogin = () => {
   } = useForm({ defaultValues: { username: '', password: '' } })
 
   useEffect(() => {
-    if (localStorage.getItem('token')) navigate('/admin')
+    const token = localStorage.getItem('token')
+    const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
+    if (token && savedUser.role === 'admin') navigate('/admin')
     setTimeout(() => setMounted(true), 50)
   }, [])
 
@@ -39,6 +41,9 @@ const AdminLogin = () => {
       }
       
       localStorage.setItem('token', result.token)
+      if (result.user) {
+        localStorage.setItem('user', JSON.stringify(result.user))
+      }
       navigate('/admin')
     } catch (err) {
       setServerError('Network error. Please try again.')
