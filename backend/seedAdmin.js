@@ -39,7 +39,7 @@ const seedAdmin = async () => {
 
     console.log("✅ Admin user created successfully!");
     console.log("📧 Email:", email);
-    console.log("🔑 Password:", password);
+    console.log("ℹ️  Store the admin credentials securely; the password is not logged.");
     console.log("👤 Admin ID:", admin._id);
 
     process.exit(0);
