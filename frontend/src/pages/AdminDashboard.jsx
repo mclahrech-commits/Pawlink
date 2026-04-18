@@ -64,7 +64,7 @@ export default function AdminDashboard() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    navigate('/admin-login');
+    navigate('/admin/login');
   };
 
   // Fetch summary stats

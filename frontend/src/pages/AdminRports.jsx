@@ -85,7 +85,7 @@ const AdminReports = () => {
   const handleLogout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-    navigate('/admin-login')
+    navigate('/admin/login')
   }
 
   // Fetch reports on mount
@@ -328,7 +328,7 @@ const AdminReports = () => {
               <p style={{ margin: 0 }}>{error}</p>
               {error.includes('No token') && (
                 <p style={{ margin: '10px 0 0', fontSize: '12px' }}>
-                  <a href="/admin-login" style={{ color: '#3A5A40', fontWeight: 'bold' }}>Please log in as admin</a>
+                  <a href="/admin/login" style={{ color: '#3A5A40', fontWeight: 'bold' }}>Please log in as admin</a>
                 </p>
               )}
             </div>
