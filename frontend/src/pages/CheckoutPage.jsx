@@ -244,7 +244,7 @@ const CheckoutPage = () => {
         return
       }
 
-      await clearCart()
+      clearCart()
       setSubmitted(true)
     } catch (err) {
       console.error("Failed to place checkout order:", err)
