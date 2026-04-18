@@ -189,9 +189,15 @@ const AdminReports = () => {
 
   const handleDismiss = async (id) => {
     try {
+      const token = localStorage.getItem('token')
+      if (!token) { navigate('/admin/login'); return }
       const report = reports.find(r => r.id === id)
       if (report.type === 'pet') {
-        await fetch(`/api/admin/listings/${id}/approve`, { method: 'PUT' })
+        const res = await fetch(`http://localhost:3000/api/admin/listings/${id}/approve`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        if (!res.ok) throw new Error((await res.json()).message || 'Failed to approve listing')
       }
       setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'reviewed' } : r))
     } catch (err) {
@@ -202,14 +208,27 @@ const AdminReports = () => {
 
   const handleRemove = async (id) => {
     try {
+      const token = localStorage.getItem('token')
+      if (!token) { navigate('/admin/login'); return }
       const report = reports.find(r => r.id === id)
+      let res
       if (report.type === 'pet') {
-        await fetch(`/api/admin/listings/${id}`, { method: 'DELETE' })
+        res = await fetch(`http://localhost:3000/api/admin/listings/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        })
       } else if (report.type === 'user') {
-        await fetch(`/api/admin/vets/${id}/reject`, { method: 'PUT' })
+        res = await fetch(`http://localhost:3000/api/admin/vets/${id}/reject`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` }
+        })
       } else if (report.type === 'petshop') {
-        await fetch(`/api/admin/petshops/${id}/reject`, { method: 'PUT' })
+        res = await fetch(`http://localhost:3000/api/admin/petshops/${id}/reject`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` }
+        })
       }
+      if (res && !res.ok) throw new Error((await res.json()).message || 'Failed to remove report')
       setReports(prev => prev.filter(r => r.id !== id))
     } catch (err) {
       console.error('Error removing report:', err)
