@@ -10,9 +10,13 @@ const seedAdmin = async () => {
     await connectDB();
     console.log("✅ Connected to database");
 
-    const email = "admin@smnpa.com";
-    const password = "Admin@123";
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
 
+    if (!email || !password) {
+      console.error("❌ Missing ADMIN_EMAIL or ADMIN_PASSWORD environment variables");
+      process.exit(1);
+    }
     // Check if admin already exists
     const existingAdmin = await User.findOne({ email });
     if (existingAdmin) {
