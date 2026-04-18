@@ -44,6 +44,9 @@ const AdminLogin = () => {
       if (result.user) {
         localStorage.setItem('user', JSON.stringify(result.user))
       }
+      if (result.user) {
+        localStorage.setItem('user', JSON.stringify(result.user))
+      }
       navigate('/admin')
     } catch (err) {
       setServerError('Network error. Please try again.')
