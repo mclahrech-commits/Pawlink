@@ -6,7 +6,7 @@ import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import CartDrawer from '../components/CartDrawer'
 import { fetchProductById } from '../utils/products'
-import { getImageUrl } from '../utils/getImageUrl'
+import { getImageUrl, getUserAvatar } from '../utils/getImageUrl'
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
   'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
@@ -1534,7 +1534,7 @@ if (!cartData.success) {
     ) : reviews.map(r => (
       <div key={r._id} style={{ backgroundColor: '#F5F2EC', borderRadius: '12px', padding: '14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-          <img src={getImageUrl(r.reviewer?.image)} alt={r.reviewer?.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
+          <img src={getUserAvatar(r.reviewer)} alt={r.reviewer?.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
           <div>
             <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#2d3a2e' }}>{r.reviewer?.name}</p>
             <div style={{ display: 'flex', gap: '2px' }}>

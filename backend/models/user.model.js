@@ -34,6 +34,11 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    telegram: {
+      type: String,
+      default: "",
+      trim: true,
+    },
       monthlyVisits: {
       type: Number,
       default: 0,

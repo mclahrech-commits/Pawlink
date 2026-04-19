@@ -3,9 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Star } from "lucide-react";
 import "@fontsource/manrope";
 import "@fontsource/sail";
-import { getImageUrl } from "../utils/getImageUrl";
-
-const DEFAULT_AVATAR = "/vet-default.jpg";
+import { getUserAvatar } from "../utils/getImageUrl";
 
 const cardStyle = {
   backgroundColor: "rgba(255,255,255,0.82)",
@@ -168,7 +166,7 @@ const VetReviews = () => {
               }}
             >
               <img
-                src={getImageUrl(vet.image || vet.profilePhoto) || DEFAULT_AVATAR}
+                src={getUserAvatar(vet)}
                 alt={vet.name}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
@@ -311,7 +309,7 @@ const VetReviews = () => {
                     }}
                   >
                     <img
-                      src={getImageUrl(r.author?.image || r.author?.profilePhoto || r.photo) || DEFAULT_AVATAR}
+                      src={getUserAvatar(r.author || r)}
                       alt={r.author?.name || r.name}
                       style={{
                         width: "42px",

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { LayoutDashboard, Users, Store,ShieldCheck, Stethoscope, BarChart2, LogOut, Search, Bell, Settings, X, FileText, CheckCircle, AlertCircle, User,Flag } from "lucide-react";
 import "@fontsource/manrope";
@@ -17,7 +17,6 @@ const NAV_ITEMS = [
 export default function ReportsManagement() {
   const [pendingVets, setPendingVets] = useState([]);
   const [pendingShops, setPendingShops] = useState([]);
-  const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeNav, setActiveNav] = useState("Reports");
@@ -28,9 +27,18 @@ export default function ReportsManagement() {
   const [rejectId, setRejectId] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState("vets");
   const [admin, setAdmin] = useState({ name: 'Admin', role: 'Super Admin', photo: '/vet-default.jpg' });
   const navigate = useNavigate();
+
+  const resolveFileUrl = (value) => {
+    if (!value) return "";
+    const raw = String(value).trim();
+    if (!raw) return "";
+    if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("blob:")) {
+      return raw;
+    }
+    return `http://localhost:3000/${raw.replace(/^\//, "")}`;
+  };
 
   // Load admin data
   useEffect(() => {
@@ -87,11 +95,7 @@ export default function ReportsManagement() {
     navigate('/admin/login');
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
@@ -124,7 +128,11 @@ export default function ReportsManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const approveVet = async (vetId) => {
     if (!window.confirm("Approve this veterinarian?")) return;
@@ -504,22 +512,22 @@ export default function ReportsManagement() {
               <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#2d3a2e', marginBottom: '12px' }}>📄 Verification Documents</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {selectedShop.businessLicense && (
-                  <a href={selectedShop.businessLicense} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
+                  <a href={resolveFileUrl(selectedShop.businessLicense)} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
                     📋 Business License →
                   </a>
                 )}
                 {selectedShop.ownershipProof && (
-                  <a href={selectedShop.ownershipProof} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
+                  <a href={resolveFileUrl(selectedShop.ownershipProof)} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
                     🏢 Ownership Proof →
                   </a>
                 )}
                 {selectedShop.businessRegistration && (
-                  <a href={selectedShop.businessRegistration} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
+                  <a href={resolveFileUrl(selectedShop.businessRegistration)} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
                     📑 Business Registration →
                   </a>
                 )}
                 {selectedShop.taxIdentificationNumber && (
-                  <a href={selectedShop.taxIdentificationNumber} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
+                  <a href={resolveFileUrl(selectedShop.taxIdentificationNumber)} target="_blank" rel="noopener noreferrer" style={{ color: '#f57c00', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', padding: '8px', backgroundColor: 'rgba(245,124,0,0.1)', borderRadius: '6px' }}>
                     🏛️ Tax Identification →
                   </a>
                 )}

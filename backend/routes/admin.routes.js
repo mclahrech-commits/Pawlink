@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const adminController = require("../controllers/admin.controllers");
+const reportController = require("../controllers/report.controllers");
 const auth = require("../middlewares/auth.middleware");
 const role = require("../middlewares/role.middleware");
 const productController = require("../controllers/product.controllers");
@@ -72,5 +73,13 @@ router.get(
   "/analytics/petshops",
   ...adminOnly,
   adminController.getPetShopStats,
+);
+
+// REPORTS
+router.get("/reports", ...adminOnly, reportController.getAdminReports);
+router.patch(
+  "/reports/:id/status",
+  ...adminOnly,
+  reportController.updateReportStatus,
 );
 module.exports = router;
