@@ -8,6 +8,15 @@ const authMiddleware = require("../middlewares/auth.middleware");
 
 const uploadUser = createUploader("users");
 
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+const FRONTEND_CALLBACK =
+  process.env.FRONTEND_CALLBACK || "http://localhost:5173/oauth-success";
+
+const redirectOAuthError = (res, provider, code) => {
+  const safeCode = encodeURIComponent(code || `${provider}_auth_failed`);
+  return res.redirect(`${FRONTEND_URL}/login?error=${safeCode}`);
+};
+
 // Public routes
 router.post("/register", uploadUser.array("photo", 5), ctrl.register);
 router.post("/login", ctrl.login);
@@ -16,70 +25,87 @@ router.get("/verify/:token", ctrl.verifyEmail);
 // Google OAuth
 router.get(
   "/google",
-  passport.authenticate("google", {
-    scope: ["profile", "email"],
-    session: false,
-  }),
-);
+  (req, res, next) => {
+    if (!process.env.GOOGLE_ID || !process.env.GOOGLE_SECRET) {
+      return redirectOAuthError(res, "google", "google_not_configured");
+    }
 
-router.get(
-  "/google/callback",
-  passport.authenticate("google", {
-    session: false,
-    failureRedirect: "/api/auth/google/failure",
-  }),
-  (req, res) => {
-    const token = jwt.sign(
-      { id: req.user._id, role: req.user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRE },
-    );
-
-    // Redirect to frontend with token
-    res.redirect(
-      `${process.env.FRONTEND_CALLBACK || "http://localhost:5173/oauth-success"}?token=${token}`,
-    );
+    return passport.authenticate("google", {
+      scope: ["profile", "email"],
+      session: false,
+    })(req, res, next);
   },
 );
 
+router.get("/google/callback", (req, res, next) => {
+  return passport.authenticate(
+    "google",
+    { session: false },
+    (err, user) => {
+      if (err || !user) {
+        const msg = String(err?.message || "").toLowerCase();
+        const code = msg.includes("banned")
+          ? "account_banned"
+          : "google_auth_failed";
+        return redirectOAuthError(res, "google", code);
+      }
+
+      const token = jwt.sign(
+        { id: user._id, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRE },
+      );
+
+      return res.redirect(`${FRONTEND_CALLBACK}?token=${token}`);
+    },
+  )(req, res, next);
+});
+
 router.get("/google/failure", (req, res) => {
-  res.redirect(
-    `${process.env.FRONTEND_URL || "http://localhost:5173"}/login?error=google_auth_failed`,
-  );
+  res.redirect(`${FRONTEND_URL}/login?error=google_auth_failed`);
 });
 
 // Facebook OAuth
 router.get(
   "/facebook",
-  passport.authenticate("facebook", {
-    scope: ["email"],
-    session: false,
-  }),
-);
+  (req, res, next) => {
+    if (!process.env.FB_ID || !process.env.FB_SECRET) {
+      return redirectOAuthError(res, "facebook", "facebook_not_configured");
+    }
 
-router.get(
-  "/facebook/callback",
-  passport.authenticate("facebook", {
-    session: false,
-    failureRedirect: "/api/auth/facebook/failure",
-  }),
-  (req, res) => {
-    const token = jwt.sign(
-      { id: req.user._id, role: req.user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRE },
-    );
-
-    res.redirect(
-      `${process.env.FRONTEND_CALLBACK || "http://localhost:5173/oauth-success"}?token=${token}`,
-    );
+    return passport.authenticate("facebook", {
+      scope: ["email"],
+      session: false,
+    })(req, res, next);
   },
 );
 
+router.get("/facebook/callback", (req, res, next) => {
+  return passport.authenticate(
+    "facebook",
+    { session: false },
+    (err, user) => {
+      if (err || !user) {
+        const msg = String(err?.message || "").toLowerCase();
+        const code = msg.includes("banned")
+          ? "account_banned"
+          : "facebook_auth_failed";
+        return redirectOAuthError(res, "facebook", code);
+      }
+
+      const token = jwt.sign(
+        { id: user._id, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRE },
+      );
+
+      return res.redirect(`${FRONTEND_CALLBACK}?token=${token}`);
+    },
+  )(req, res, next);
+});
+
 router.get("/facebook/failure", (req, res) => {
-  res.redirect(
-    `${process.env.FRONTEND_URL || "http://localhost:5173"}/login?error=facebook_auth_failed`,
-  );
+  res.redirect(`${FRONTEND_URL}/login?error=facebook_auth_failed`);
 });
 
 // Debug route (remove in production)

@@ -1,12 +1,28 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 
 const UserContext = createContext(null);
+
+const decodeBase64Url = (value) => {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const paddingLength = (4 - (base64.length % 4)) % 4;
+  return atob(base64.padEnd(base64.length + paddingLength, "="));
+};
 
 export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const didInitAuth = useRef(false);
 
   useEffect(() => {
+    if (didInitAuth.current) return;
+    didInitAuth.current = true;
+
+    const publicAuthPaths = new Set(["/login", "/register", "/admin/login"]);
+    if (publicAuthPaths.has(window.location.pathname)) {
+      setLoading(false);
+      return;
+    }
+
     const init = async () => {
       const token = localStorage.getItem("token");
       const stored = localStorage.getItem("user");
@@ -14,6 +30,30 @@ export const UserProvider = ({ children }) => {
         setLoading(false);
         return;
       }
+
+      // Skip network call for obviously invalid/expired tokens.
+      try {
+        const tokenParts = token.split(".");
+        if (tokenParts.length !== 3) {
+          throw new Error("Malformed token");
+        }
+
+        const payload = JSON.parse(decodeBase64Url(tokenParts[1]));
+        if (payload?.exp && Date.now() >= payload.exp * 1000) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+      } catch {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
       if (stored) {
         try {
           setUser(JSON.parse(stored));

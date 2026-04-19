@@ -6,7 +6,7 @@ import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import CartDrawer from '../components/CartDrawer'
 import { fetchProductById } from '../utils/products'
-import { getImageUrl } from '../utils/getImageUrl'
+import { getImageUrl, getUserAvatar } from '../utils/getImageUrl'
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
   'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
