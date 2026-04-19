@@ -107,13 +107,32 @@ const Navbar = () => {
   useEffect(() => {
     if (!user || !token) return;
 
-    getNotifications(token).then((res) => {
-      const next = (res.data || []).map((n) => ({
-        ...n,
-        read: isNotificationRead(n),
-      }));
-      setNotifications(next);
-    });
+    let isMounted = true;
+
+    getNotifications(token)
+      .then((res) => {
+        if (!isMounted) return;
+        const next = (res.data || []).map((n) => ({
+          ...n,
+          read: isNotificationRead(n),
+        }));
+        setNotifications(next);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+
+        // Expired/invalid token is handled by auth flow; keep navbar stable.
+        if (String(err?.message || "").includes("401")) {
+          setNotifications([]);
+          return;
+        }
+
+        console.error("Failed to load notifications:", err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [user, token]);
   useEffect(() => {
     const handler = (e) => {

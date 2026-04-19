@@ -14,6 +14,32 @@ export const UserProvider = ({ children }) => {
         setLoading(false);
         return;
       }
+
+      // Skip network call for obviously invalid/expired tokens.
+      try {
+        const tokenParts = token.split(".");
+        if (tokenParts.length !== 3) {
+          throw new Error("Malformed token");
+        }
+
+        const payload = JSON.parse(
+          atob(tokenParts[1].replace(/-/g, "+").replace(/_/g, "/")),
+        );
+        if (payload?.exp && Date.now() >= payload.exp * 1000) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+      } catch {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
       if (stored) {
         try {
           setUser(JSON.parse(stored));
