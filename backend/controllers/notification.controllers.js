@@ -5,9 +5,20 @@ const Notification = require("../models/Notification.model");
 // @route   GET /api/notifications
 exports.getNotifications = async (req, res) => {
   try {
-    const notifications = await Notification.find({ user: req.user.id }).sort({
-      createdAt: -1,
-    });
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+    const unreadOnly = String(req.query.unreadOnly || "false") === "true";
+
+    const filter = { user: req.user.id };
+    if (unreadOnly) {
+      filter.isRead = false;
+    }
+
+    const notifications = await Notification.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
 
     res.status(200).json({ success: true, data: notifications });
   } catch (error) {

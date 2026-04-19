@@ -138,12 +138,6 @@ const createAdoptionRequest = async (req, res) => {
       hasOtherPets,
     } = req.body;
 
-    console.log("📍 createAdoptionRequest called");
-    console.log("petId:", petId);
-    console.log("userId:", req.user?.id);
-    console.log("contactPhone:", contactPhone);
-    console.log("Body:", req.body);
-
     // Check if pet exists
     const pet = await Animal.findById(petId);
     if (!pet) {
@@ -154,7 +148,7 @@ const createAdoptionRequest = async (req, res) => {
     }
 
     // Check if pet is available
-    const petStatus = pet.adoptionStatus || "Available";
+    const petStatus = pet.status || "Available";
     if (petStatus !== "Available") {
       return res.status(400).json({
         success: false,
@@ -189,21 +183,29 @@ const createAdoptionRequest = async (req, res) => {
       hasOtherPets: hasOtherPets || false,
       status: "pending",
     });
+
     await createNotification(
       req.user.id,
       "adoption request",
-      "Adoption Request created",
+      "Adoption Request Created",
       `Your adoption request for ${pet.name} has been created successfully.`,
     );
 
-    console.log("✅ Adoption request created:", request);
+    if (pet.owner?.toString() !== req.user.id) {
+      await createNotification(
+        pet.owner,
+        "adoption request",
+        "New Adoption Request",
+        `A new adoption request was submitted for ${pet.name}.`,
+      );
+    }
+
     res.status(201).json({
       success: true,
       message: "Adoption request submitted successfully",
       data: request,
     });
   } catch (error) {
-    console.error("❌ Adoption request error:", error.message, error);
     res.status(400).json({
       success: false,
       message: error.message || "Failed to submit request",
@@ -270,6 +272,17 @@ const updateRequestStatus = async (req, res) => {
       });
     }
 
+    const normalizedStatus = String(status || "").toLowerCase();
+    const statusAlias = normalizedStatus === "active" ? "pending" : normalizedStatus;
+    const allowedStatuses = ["pending", "approved", "rejected", "cancelled"];
+
+    if (!allowedStatuses.includes(statusAlias)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid status value",
+      });
+    }
+
     // Get the pet to check ownership
     const pet = await Animal.findById(request.pet._id);
 
@@ -280,7 +293,7 @@ const updateRequestStatus = async (req, res) => {
 
     // Pet owners/admins can approve/reject
     // Requester can only cancel their own pending request
-    if (status === "cancelled") {
+    if (statusAlias === "cancelled") {
       // Only requester can cancel, and only if it's still pending
       if (!isRequester) {
         return res.status(403).json({
@@ -304,33 +317,44 @@ const updateRequestStatus = async (req, res) => {
       }
     }
 
-    request.status = status;
+    request.status = statusAlias;
     if (notes) request.notes = notes;
-    request.reviewedBy = req.user.id;
-    request.reviewedAt = new Date();
+    if (statusAlias === "approved" || statusAlias === "rejected") {
+      request.reviewedBy = req.user.id;
+      request.reviewedAt = new Date();
+    }
     await request.save();
 
     // Update pet status if request is approved
-    if (status === "approved") {
+    if (statusAlias === "approved") {
       await Animal.findByIdAndUpdate(request.pet._id, {
-        adoptionStatus: "Pending",
+        status: "Adopted",
       });
-    } else if (status === "rejected") {
-  // Keep pet as available
-  await Animal.findByIdAndUpdate(request.pet._id, {
-    adoptionStatus: "Available",
-  });
-  await createNotification(
-    request.user,
-    "adoption request",
-    `Your adoption request for ${request.pet.name} has been ${status}`,
-    `Your adoption request for ${request.pet.name} has been ${status}. `,
-  );
-}
+    } else if (statusAlias === "rejected" || statusAlias === "cancelled") {
+      await Animal.findByIdAndUpdate(request.pet._id, {
+        status: "Available",
+      });
+    }
+
+    await createNotification(
+      request.user,
+      "adoption request",
+      "Adoption Request Updated",
+      `Your adoption request for ${request.pet.name} is now ${statusAlias}.`,
+    );
+
+    if (statusAlias === "cancelled" && pet.owner?.toString() !== request.user.toString()) {
+      await createNotification(
+        pet.owner,
+        "adoption request",
+        "Adoption Request Cancelled",
+        `The adoption request for ${request.pet.name} was cancelled by the requester.`,
+      );
+    }
 
     res.status(200).json({
       success: true,
-      message: `Request ${status}`,
+      message: `Request ${statusAlias}`,
       data: request,
     });
   } catch (error) {
@@ -363,19 +387,18 @@ const getAnimalById = async (req, res) => {
 
 const getAnimalStats = async (req, res) => {
   try {
-    // FIXED: using 'status' not 'adoptionStatus'
     const total = await Animal.countDocuments({ isPublished: true });
     const available = await Animal.countDocuments({
       isPublished: true,
-      adoptionStatus: "Available",
+      status: "Available",
     });
     const pending = await Animal.countDocuments({
       isPublished: true,
-      adoptionStatus: "Pending",
+      status: "Pending",
     });
     const adopted = await Animal.countDocuments({
       isPublished: true,
-      adoptionStatus: "Adopted",
+      status: "Adopted",
     });
 
     const bySpecies = await Animal.aggregate([

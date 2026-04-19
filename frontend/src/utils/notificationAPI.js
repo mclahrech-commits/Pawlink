@@ -1,8 +1,14 @@
 // backend API URLs
-const API_BASE_URL = "http://localhost:3000/api";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 // Get all notifications
-export const getNotifications = async (token, page = 1, limit = 20, unreadOnly = false) => {
+export const getNotifications = async (
+  token,
+  page = 1,
+  limit = 20,
+  unreadOnly = false,
+) => {
   try {
     const response = await fetch(
       `${API_BASE_URL}/notifications?page=${page}&limit=${limit}&unreadOnly=${unreadOnly}`,
@@ -12,7 +18,7 @@ export const getNotifications = async (token, page = 1, limit = 20, unreadOnly =
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-      }
+      },
     );
 
     if (!response.ok) {
@@ -54,16 +60,18 @@ export const markNotificationAsRead = async (token, notificationId) => {
     const response = await fetch(
       `${API_BASE_URL}/notifications/${notificationId}/read`,
       {
-        method: "PUT",
+        method: "PATCH",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-      }
+      },
     );
 
     if (!response.ok) {
-      throw new Error(`Failed to mark notification as read: ${response.status}`);
+      throw new Error(
+        `Failed to mark notification as read: ${response.status}`,
+      );
     }
 
     return await response.json();
@@ -76,19 +84,18 @@ export const markNotificationAsRead = async (token, notificationId) => {
 // Mark all notifications as read
 export const markAllNotificationsAsRead = async (token) => {
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/notifications/read-all`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}/notifications/read-all`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
     if (!response.ok) {
-      throw new Error(`Failed to mark all notifications as read: ${response.status}`);
+      throw new Error(
+        `Failed to mark all notifications as read: ${response.status}`,
+      );
     }
 
     return await response.json();
@@ -109,7 +116,7 @@ export const deleteNotification = async (token, notificationId) => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-      }
+      },
     );
 
     if (!response.ok) {

@@ -1,16 +1,16 @@
 const Notification = require("../models/Notification.model");
 
 // Create notification
-const createNotification = async (userId, type, title, message, data = {}, icon = "", link = "") => {
+const createNotification = async (userId, _type, title, message, _data = {}, _icon = "", _link = "") => {
   try {
+    if (!userId || !title || !message) {
+      return null;
+    }
+
     const notification = await Notification.create({
       user: userId,
-      type,
       title,
       message,
-      data,
-      icon,
-      link,
     });
 
 

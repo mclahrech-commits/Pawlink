@@ -53,7 +53,8 @@ const updateUser = async (req, res) => {
       });
     }
 
-    const { name, contact, password, email, bio, location, telegram } = req.body || {};
+    const { name, contact, password, email, bio, location, telegram } =
+      req.body || {};
 
     const updates = {};
     if (name) updates.name = name;

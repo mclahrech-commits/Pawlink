@@ -17,8 +17,7 @@ const oauthErrorMessage = (code) => {
     google_auth_failed: "Google sign-in failed. Please try again.",
     facebook_auth_failed: "Facebook sign-in failed. Please try again.",
     google_not_configured: "Google sign-in is not configured on server.",
-    facebook_not_configured:
-      "Facebook sign-in is not configured on server.",
+    facebook_not_configured: "Facebook sign-in is not configured on server.",
     account_banned: "Your account has been banned. Contact support.",
   };
 
@@ -452,7 +451,7 @@ const LoginPage = () => {
       <div className="login-container">
         {/* LEFT: Image Slider */}
         <div className="slider-section">
-          <div 
+          <div
             className="slider-track"
             style={{ transform: `translateX(-${currentIndex * 100}%)` }}
           >
@@ -470,7 +469,7 @@ const LoginPage = () => {
               <button
                 key={i}
                 onClick={() => setCurrentIndex(i)}
-                className={`slider-dot ${i === currentIndex ? 'active' : ''}`}
+                className={`slider-dot ${i === currentIndex ? "active" : ""}`}
                 aria-label={`Go to slide ${i + 1}`}
               />
             ))}
@@ -494,7 +493,7 @@ const LoginPage = () => {
                 type="email"
                 placeholder="john.doe@example.com"
                 {...register("email")}
-                className={`form-input ${errors.email ? 'error' : ''}`}
+                className={`form-input ${errors.email ? "error" : ""}`}
               />
               {errors.email && (
                 <p className="error-message">{errors.email.message}</p>
@@ -508,8 +507,8 @@ const LoginPage = () => {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   {...register("password")}
-                  className={`form-input ${errors.password ? 'error' : ''}`}
-                  style={{ paddingRight: '44px' }}
+                  className={`form-input ${errors.password ? "error" : ""}`}
+                  style={{ paddingRight: "44px" }}
                 />
                 <button
                   type="button"
@@ -525,11 +524,13 @@ const LoginPage = () => {
               )}
             </div>
 
-            {submitError && (
-              <p className="submit-error">{submitError}</p>
-            )}
+            {submitError && <p className="submit-error">{submitError}</p>}
 
-            <button type="submit" disabled={submitting} className="login-button">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="login-button"
+            >
               {submitting ? (
                 <>
                   <Loader size={18} className="spinner" /> Logging in...
@@ -549,14 +550,22 @@ const LoginPage = () => {
               <button
                 type="button"
                 className="social-button"
-                onClick={() => window.location.assign("http://localhost:3000/api/auth/google")}
+                onClick={() =>
+                  window.location.assign(
+                    "http://localhost:3000/api/auth/google",
+                  )
+                }
               >
                 <img src="/Google.svg" alt="Google" /> Google
               </button>
               <button
                 type="button"
                 className="social-button"
-                onClick={() => window.location.assign("http://localhost:3000/api/auth/facebook")}
+                onClick={() =>
+                  window.location.assign(
+                    "http://localhost:3000/api/auth/facebook",
+                  )
+                }
               >
                 <img src="/Facebook2.svg" alt="Facebook" /> Facebook
               </button>

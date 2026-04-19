@@ -29,6 +29,7 @@ import BookAppointment from "./pages/BookAppointment";
 import ProductUploadForm from "./pages/ProductUploadForm";
 import OrderDetails from "./pages/OrderDetails";
 import AnimalUploadForm from "./pages/AnimalUploadForm";
+import MyAdoptionRequestsPage from "./pages/MyAdoptionRequestsPage";
 
 
 const App = () => {
@@ -49,6 +50,8 @@ const App = () => {
             <Route path="/orders/:id" element={<OrderDetails />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/CreateAdoption" element={<AnimalUploadForm />} />
+            <Route path="/my-adoption-requests" element={<MyAdoptionRequestsPage />} />
+            <Route path="/my-adoption-requests/:requestId" element={<MyAdoptionRequestsPage />} />
 
             {/* PetShop routes */}
             <Route path="/petshop/profile" element={<PetShopProfile />} />

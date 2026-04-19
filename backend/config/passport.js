@@ -28,11 +28,6 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
             return done(new Error("Account banned"), null);
           }
 
-          if (user && googleImage && user.image !== googleImage) {
-            user.image = googleImage;
-            await user.save();
-          }
-
           if (!user) {
             const email = profile.emails?.[0]?.value;
             if (!email) {
@@ -48,8 +43,6 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
               );
               existingUser.googleId = profile.id;
               existingUser.verified = true;
-              existingUser.image =
-                profile.photos?.[0]?.value || existingUser.image;
               await existingUser.save();
               return done(null, existingUser);
             }
@@ -96,25 +89,19 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
             return done(new Error("Account banned"), null);
           }
 
-          if (user && facebookImage && user.image !== facebookImage) {
-            user.image = facebookImage;
-            await user.save();
-          }
-
           if (!user) {
             const email = profile.emails?.[0]?.value;
             if (email) {
               const existingUser = await User.findOne({ email });
               if (existingUser) {
                 await createNotification(
-                existingUser._id,
-                "login",
-                "New Login",
-                `A new login to your account was detected.`,
+                  existingUser._id,
+                  "login",
+                  "New Login",
+                  `A new login to your account was detected.`,
                 );
                 existingUser.facebookId = profile.id;
                 existingUser.verified = true;
-                existingUser.image = facebookImage || existingUser.image;
                 await existingUser.save();
                 return done(null, existingUser);
               }

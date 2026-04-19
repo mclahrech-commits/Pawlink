@@ -123,10 +123,17 @@ const createOrder = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
+
+    if (!user.shoppingCart?.length) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Your cart is empty" });
+    }
     
 
     // Validate stock and build order products
     const orderProducts = [];
+    const ownerSummary = new Map();
     for (const item of user.shoppingCart) {
       const product = await Product.findById(item.product._id);
       if (!product) {
@@ -152,6 +159,15 @@ const createOrder = async (req, res) => {
         unitPrice: product.price, // snapshot price at time of order
       });
 
+      if (product.owner) {
+        const ownerKey = product.owner.toString();
+        ownerSummary.set(ownerKey, {
+          ownerId: product.owner,
+          count: (ownerSummary.get(ownerKey)?.count || 0) + item.quantity,
+          lastProductName: product.name,
+        });
+      }
+
       // Reduce stock
       product.quantity -= item.quantity;
       await product.save();
@@ -162,12 +178,15 @@ const createOrder = async (req, res) => {
       products: orderProducts,
       shippingAddress,
     });
-    await createNotification(
-        product.owner,
-        "order ",
+
+    for (const summary of ownerSummary.values()) {
+      await createNotification(
+        summary.ownerId,
+        "order",
         "Product Ordered",
-        `Your product "${product.name}" was ordered. Quantity: ${item.quantity}.`,
-    );
+        `You received a new order (${summary.count} item${summary.count > 1 ? "s" : ""}). Latest: ${summary.lastProductName}.`,
+      );
+    }
 
     // Clear cart after order placed
     user.shoppingCart = [];
@@ -206,22 +225,36 @@ const cancelOrder = async (req, res) => {
     }
 
     // Restore stock
+    const ownerSummary = new Map();
     for (const item of order.products) {
       const product = await Product.findById(item.product);
       if (product) {
         product.quantity += item.quantity;
         await product.save();
+
+        if (product.owner) {
+          const ownerKey = product.owner.toString();
+          ownerSummary.set(ownerKey, {
+            ownerId: product.owner,
+            count: (ownerSummary.get(ownerKey)?.count || 0) + item.quantity,
+            lastProductName: product.name,
+          });
+        }
       }
     }
 
     order.status = "cancelled";
     await order.save();
-    await createNotification(
-        product.owner,
-        "order ",
-        "order Cancelled",
-        `Your product "${product.name}" was cancelled. Quantity: ${item.quantity}.`,
+
+    for (const summary of ownerSummary.values()) {
+      await createNotification(
+        summary.ownerId,
+        "order",
+        "Order Cancelled",
+        `An order was cancelled (${summary.count} item${summary.count > 1 ? "s" : ""}). Latest: ${summary.lastProductName}.`,
       );
+    }
+
     res
       .status(200)
       .json({ success: true, message: "Order cancelled", data: order });
@@ -246,16 +279,19 @@ const updateOrderStatus = async (req, res) => {
       { status },
       { new: true },
     );
+
+    if (!order)
+      return res
+        .status(404)
+        .json({ success: false, message: "Order not found" });
+
     await createNotification(
         order.user,
         "order",
         "Order Status Updated",
         `Your order status has been updated to "${status}".`
       );
-    if (!order)
-      return res
-        .status(404)
-        .json({ success: false, message: "Order not found" });
+
     res.status(200).json({ success: true, data: order });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -356,7 +392,7 @@ const declineOrder = async (req, res) => {
         order.user,
         "order",
         "Order Declined",
-        `Your order ${order._id} has been declined.}.`
+        `Your order ${order._id} has been declined.`
       );
 
     res.status(200).json({ 
