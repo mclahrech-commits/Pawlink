@@ -8,7 +8,7 @@ const IMAGE_KEYS = [
   "picture",
 ];
 
-const USER_IMAGE_KEYS = ["image"];
+const USER_IMAGE_KEYS = ["image", "googleImage", "facebookImage"];
 
 const resolveImageCandidate = (value) => {
   if (!value) return null;
