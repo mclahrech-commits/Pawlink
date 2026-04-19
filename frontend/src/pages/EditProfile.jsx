@@ -266,8 +266,12 @@ const handleBack = () => {
     )
   }
 
-  const avatarSrc = getImageUrl(photo);
-
+  const avatarSrc = getImageUrl(photo || user?.image || user?.profilePhoto) ||
+    (user?.role === "veterinarian"
+      ? "/vet-default.jpg"
+      : user?.role === "petshop"
+      ? "/petshop-default.jpg"
+      : "/default-avatar.jpg");
   return (
     <div className="edit-profile-page" style={{marginTop:"-70px"}}>
       <style>{`
@@ -876,7 +880,7 @@ const handleBack = () => {
 
             <div className="user-badge">
               <img
-                src={avatarSrc || "/default-avatar.jpg"}
+                src={avatarSrc}
                 alt=""
               />
               <div className="user-info">
@@ -924,11 +928,7 @@ const handleBack = () => {
           <div className="avatar-section">
             <div className="avatar-upload" onClick={() => photoRef.current.click()}>
               <div className="avatar-preview">
-                {avatarSrc ? (
-                  <img src={avatarSrc} alt="profile" />
-                ) : (
-                  <User size={36} className="avatar-placeholder" />
-                )}
+                <img src={avatarSrc} alt="profile" />
               </div>
               <div className="camera-icon">
                 <Camera size={12} color="white" />

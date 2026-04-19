@@ -85,7 +85,7 @@ const AdminReports = () => {
   const handleLogout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-    navigate('/admin-login')
+    navigate('/admin/login')
   }
 
   // Fetch reports on mount
@@ -153,7 +153,7 @@ const AdminReports = () => {
           transformedReports.push(...petsRes.data.map(item => ({
             id: item._id,
             type: 'petshop',
-            name: item.name,
+            name: item.shopName || item.name,
             reason: 'Pet shop verification pending',
             reportedBy: 'System',
             date: new Date(item.createdAt).toISOString().split('T')[0],
@@ -189,9 +189,15 @@ const AdminReports = () => {
 
   const handleDismiss = async (id) => {
     try {
+      const token = localStorage.getItem('token')
+      if (!token) { navigate('/admin/login'); return }
       const report = reports.find(r => r.id === id)
       if (report.type === 'pet') {
-        await fetch(`/api/admin/listings/${id}/approve`, { method: 'PUT' })
+        const res = await fetch(`http://localhost:3000/api/admin/listings/${id}/approve`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        if (!res.ok) throw new Error((await res.json()).message || 'Failed to approve listing')
       }
       setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'reviewed' } : r))
     } catch (err) {
@@ -202,14 +208,27 @@ const AdminReports = () => {
 
   const handleRemove = async (id) => {
     try {
+      const token = localStorage.getItem('token')
+      if (!token) { navigate('/admin/login'); return }
       const report = reports.find(r => r.id === id)
+      let res
       if (report.type === 'pet') {
-        await fetch(`/api/admin/listings/${id}`, { method: 'DELETE' })
+        res = await fetch(`http://localhost:3000/api/admin/listings/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        })
       } else if (report.type === 'user') {
-        await fetch(`/api/admin/vets/${id}/reject`, { method: 'PUT' })
+        res = await fetch(`http://localhost:3000/api/admin/vets/${id}/reject`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` }
+        })
       } else if (report.type === 'petshop') {
-        await fetch(`/api/admin/petshops/${id}/reject`, { method: 'PUT' })
+        res = await fetch(`http://localhost:3000/api/admin/petshops/${id}/reject`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` }
+        })
       }
+      if (res && !res.ok) throw new Error((await res.json()).message || 'Failed to remove report')
       setReports(prev => prev.filter(r => r.id !== id))
     } catch (err) {
       console.error('Error removing report:', err)
@@ -328,7 +347,7 @@ const AdminReports = () => {
               <p style={{ margin: 0 }}>{error}</p>
               {error.includes('No token') && (
                 <p style={{ margin: '10px 0 0', fontSize: '12px' }}>
-                  <a href="/admin-login" style={{ color: '#3A5A40', fontWeight: 'bold' }}>Please log in as admin</a>
+                  <a href="/admin/login" style={{ color: '#3A5A40', fontWeight: 'bold' }}>Please log in as admin</a>
                 </p>
               )}
             </div>

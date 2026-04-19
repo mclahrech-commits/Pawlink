@@ -1,5 +1,6 @@
 const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
+const { createNotification } = require("../utils/notifications");
 
 // Format age helper
 const formatAge = (weeks) => {
@@ -188,6 +189,12 @@ const createAdoptionRequest = async (req, res) => {
       hasOtherPets: hasOtherPets || false,
       status: "pending",
     });
+    await createNotification(
+      req.user.id,
+      "adoption request",
+      "Adoption Request created",
+      `Your adoption request for ${pet.name} has been created successfully.`,
+    );
 
     console.log("✅ Adoption request created:", request);
     res.status(201).json({
@@ -263,13 +270,38 @@ const updateRequestStatus = async (req, res) => {
       });
     }
 
-    // Check if user owns the pet
+    // Get the pet to check ownership
     const pet = await Animal.findById(request.pet._id);
-    if (pet.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized to update this request",
-      });
+
+    // Check permissions based on action
+    const isPetOwner = pet.owner.toString() === req.user.id;
+    const isAdmin = req.user.role === "admin";
+    const isRequester = request.user.toString() === req.user.id;
+
+    // Pet owners/admins can approve/reject
+    // Requester can only cancel their own pending request
+    if (status === "cancelled") {
+      // Only requester can cancel, and only if it's still pending
+      if (!isRequester) {
+        return res.status(403).json({
+          success: false,
+          message: "You can only cancel your own requests",
+        });
+      }
+      if (request.status !== "pending") {
+        return res.status(400).json({
+          success: false,
+          message: "Can only cancel pending requests",
+        });
+      }
+    } else {
+      // approve/reject - only pet owner or admin
+      if (!isPetOwner && !isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Not authorized to update this request",
+        });
+      }
     }
 
     request.status = status;
@@ -278,17 +310,23 @@ const updateRequestStatus = async (req, res) => {
     request.reviewedAt = new Date();
     await request.save();
 
-    // Update pet status if request is approved - FIXED: using 'status' not 'adoptionStatus'
+    // Update pet status if request is approved
     if (status === "approved") {
       await Animal.findByIdAndUpdate(request.pet._id, {
         adoptionStatus: "Pending",
       });
-    } else if (status === "rejected" || status === "cancelled") {
-      // Keep pet as available
-      await Animal.findByIdAndUpdate(request.pet._id, {
-        adoptionStatus: "Available",
-      });
-    }
+    } else if (status === "rejected") {
+  // Keep pet as available
+  await Animal.findByIdAndUpdate(request.pet._id, {
+    adoptionStatus: "Available",
+  });
+  await createNotification(
+    request.user,
+    "adoption request",
+    `Your adoption request for ${request.pet.name} has been ${status}`,
+    `Your adoption request for ${request.pet.name} has been ${status}. `,
+  );
+}
 
     res.status(200).json({
       success: true,
@@ -448,6 +486,12 @@ const createAnimal = async (req, res) => {
       owner: req.user.id,
       status: "Available",
     });
+    await createNotification(
+      req.user.id,
+      "animal",
+      "Animal Added",
+      `Your animal "${animal.name}" has been added successfully.`,
+    );
 
     res.status(201).json({
       success: true,
@@ -482,6 +526,12 @@ const updateAnimal = async (req, res) => {
       req.body,
       { new: true, runValidators: true },
     );
+    await createNotification(
+      req.user.id,
+      "animal",
+      "Animal Updated",
+      `Your animal "${updatedAnimal.name}" has been updated successfully.`,
+    );
 
     res.status(200).json({
       success: true,
@@ -512,6 +562,12 @@ const deleteAnimal = async (req, res) => {
     }
 
     await animal.deleteOne();
+      await createNotification(
+        req.user.id,
+        "animal",
+        "Animal Deleted",
+        `Your animal "${animal.name}" has been deleted successfully.`,
+      );
 
     res.status(200).json({
       success: true,

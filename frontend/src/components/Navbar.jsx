@@ -16,6 +16,11 @@ import {
 } from "lucide-react";
 import { useUser } from "../components/UserContext";
 import { getImageUrl } from "../utils/getImageUrl";
+import {
+  getNotifications,
+  deleteNotification,
+  markAllNotificationsAsRead as markAllReadAPI,
+} from "../utils/notificationAPI";
 
 const timeAgo = (dateString) => {
   const now = new Date();
@@ -28,37 +33,6 @@ const timeAgo = (dateString) => {
   return date.toLocaleDateString();
 };
 
-const MOCK_NOTIFICATIONS = [
-  {
-    id: 1,
-    type: "accepted",
-    message: "Your adoption request for Luna has been accepted!",
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    read: false,
-  },
-  {
-    id: 2,
-    type: "denied",
-    message: "Your adoption request for Max was denied.",
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    read: false,
-  },
-  {
-    id: 3,
-    type: "pending",
-    message: "Your adoption request for Bella is pending review.",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    read: true,
-  },
-  {
-    id: 4,
-    type: "order",
-    message: 'Your order "Premium Kibble 10kg" has been delivered.',
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    read: true,
-  },
-];
-
 const notifIcon = (type) => {
   if (type === "accepted") return <CheckCircle size={16} color="#3A5A40" />;
   if (type === "denied") return <XCircle size={16} color="#c0392b" />;
@@ -66,11 +40,24 @@ const notifIcon = (type) => {
   return <Bell size={16} color="#588157" />;
 };
 
+const isNotificationRead = (notif) =>
+  Boolean(notif?.isRead ?? notif?.read ?? false);
+
+const normalizeRole = (role) => {
+  if (!role) return "user";
+  const value = String(role).toLowerCase();
+  if (value === "vet" || value === "veterinarian") return "veterinarian";
+  if (value === "petshop" || value === "pet_shop") return "petshop";
+  if (value === "admin") return "admin";
+  return "user";
+};
+
 // fixed it to match the db
-const profileRoute = (role, user) => {
-  if (role === "veterinarian") return "/vet/profile";
-  if (role === "petshop") return "/petshop/profile";
-  if (role === "admin") return "/admin";
+const profileRoute = (role) => {
+  const normalizedRole = normalizeRole(role);
+  if (normalizedRole === "veterinarian") return "/vet/profile";
+  if (normalizedRole === "petshop") return "/petshop/profile";
+  if (normalizedRole === "admin") return "/admin";
   return "/profile";
 };
 
@@ -111,11 +98,23 @@ const Navbar = () => {
   const [showAvatarMenu, setShowAvatarMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
+  const token = localStorage.getItem("token");
   const bellRef = useRef(null);
   const avatarRef = useRef(null);
   const mobileRef = useRef(null);
 
+  useEffect(() => {
+    if (!user || !token) return;
+
+    getNotifications(token).then((res) => {
+      const next = (res.data || []).map((n) => ({
+        ...n,
+        read: isNotificationRead(n),
+      }));
+      setNotifications(next);
+    });
+  }, [user, token]);
   useEffect(() => {
     const handler = (e) => {
       if (bellRef.current && !bellRef.current.contains(e.target))
@@ -151,11 +150,19 @@ const Navbar = () => {
     navigate("/CreateAdoption");
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
-  const markAllRead = () =>
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  const removeNotif = (id) =>
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  const unreadCount = notifications.filter(
+    (n) => !isNotificationRead(n),
+  ).length;
+  const markAllRead = async () => {
+    await markAllReadAPI(token);
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, isRead: true, read: true })),
+    );
+  };
+  const removeNotif = async (id) => {
+    await deleteNotification(token, id);
+    setNotifications((prev) => prev.filter((n) => n._id !== id));
+  };
 
   const handleLogout = () => {
     setShowAvatarMenu(false);
@@ -165,7 +172,12 @@ const Navbar = () => {
   };
 
   const isLoggedIn = !!user;
-
+  const getUserAvatar = () => {
+    if (user?.image?.trim()) return getImageUrl(user.image);
+    if (user?.role === "veterinarian") return "/vet-default.jpg";
+    if (user?.role === "petshop") return "/petshop-default.jpg";
+    return "/default-avatar.jpg";
+  };
   return (
     <>
       <style>{`
@@ -562,15 +574,18 @@ const Navbar = () => {
                         ) : (
                           notifications.map((notif) => (
                             <div
-                              key={notif.id}
+                              key={notif._id}
                               style={{
                                 display: "flex",
                                 alignItems: "flex-start",
                                 gap: "10px",
                                 padding: "12px 16px",
-                                backgroundColor: notif.read
+                                backgroundColor: isNotificationRead(notif)
                                   ? "transparent"
-                                  : "#EAF2EB",
+                                  : "#F3F8F4",
+                                borderLeft: isNotificationRead(notif)
+                                  ? "3px solid transparent"
+                                  : "3px solid #A3B18A",
                                 borderBottom: "1px solid #E0DDD6",
                               }}
                             >
@@ -584,7 +599,9 @@ const Navbar = () => {
                                     fontSize: "12px",
                                     color: "#3A5A40",
                                     lineHeight: "1.5",
-                                    fontWeight: notif.read ? "normal" : "600",
+                                    fontWeight: isNotificationRead(notif)
+                                      ? "normal"
+                                      : "600",
                                   }}
                                 >
                                   {notif.message}
@@ -600,7 +617,7 @@ const Navbar = () => {
                                 </p>
                               </div>
                               <button
-                                onClick={() => removeNotif(notif.id)}
+                                onClick={() => removeNotif(notif._id)}
                                 style={{
                                   background: "none",
                                   border: "none",
@@ -627,7 +644,7 @@ const Navbar = () => {
                   className="nav-links-desktop"
                 >
                   <img
-                    src={getImageUrl(user.image) || "/default-avatar.jpg"}
+                    src={getUserAvatar()}
                     alt={getDisplayName(user)}
                     onClick={() => setShowAvatarMenu((p) => !p)}
                     onMouseEnter={(e) =>

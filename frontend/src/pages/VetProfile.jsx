@@ -57,6 +57,7 @@ const MOCK_PUBLIC_VETS = {
 };
 
 const DEFAULT_AVATAR = "/vet-default.jpg";
+const USER_DEFAULT_AVATAR = "/default-avatar.jpg";
 
 // Enhanced glassmorphism style - matches PetShopProfile
 const glassCardStyle = {
@@ -127,7 +128,7 @@ const TestimonialCard = ({ review: r }) => (
       }}
     >
       <img
-        src={getImageUrl(r.reviewer?.image || DEFAULT_AVATAR)}
+        src={getImageUrl(r.reviewer?.image || r.reviewer?.profilePhoto || r.photo) || USER_DEFAULT_AVATAR}
         alt={r.reviewer?.name || "Reviewer"}
         style={{
           width: "42px",
@@ -1003,9 +1004,7 @@ const VetProfile = () => {
               }}
             >
               <img
-                src={getImageUrl(
-                  vet.image || vet.profilePhoto || DEFAULT_AVATAR,
-                )}
+                src={getImageUrl(vet.image || vet.profilePhoto) || DEFAULT_AVATAR}
                 alt={vet.name}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />

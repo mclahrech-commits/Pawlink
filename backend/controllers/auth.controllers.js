@@ -4,6 +4,7 @@ const PetShop = require("../models/petShop.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/sendEmail");
+const { createNotification } = require("../utils/notifications");
 
 exports.register = async (req, res) => {
   try {
@@ -188,9 +189,17 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         verified: user.verified,
+        image: user.image,
+        profilePhoto: user.image,
         verificationStatus: user.verificationStatus ?? null,
       },
     });
+    await createNotification(
+      user._id,
+      "login",
+      "New Login",
+      `A new login to your account was detected.`,
+    );
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({
@@ -363,6 +372,12 @@ exports.forgotPassword = async (req, res) => {
     // Pass full URL as token, and specify type
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     await sendEmail(email, resetUrl, "reset-password", user.name);
+    await createNotification(
+    user._id,
+    "password reset",
+    "Password Reset Requested",
+    `A new password reset request was received for your account.`,
+    );
 
     res.json({ success: true, message: "Password reset email sent" });
   } catch (error) {
@@ -399,6 +414,12 @@ exports.resetPassword = async (req, res) => {
 
     user.password = await bcrypt.hash(password, 10);
     await user.save();
+    await createNotification(
+    user._id,
+    "reset password",
+    "Password Reset Successfully",
+    `Your password has been reset successfully.`,
+    );
 
     res.json({ success: true, message: "Password updated successfully" });
   } catch (error) {
@@ -435,18 +456,31 @@ exports.getMe = async (req, res) => {
         .status(404)
         .json({ success: false, message: "User not found" });
 
+    const responseUser = {
+      id: user._id,
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      image: user.image,
+      profilePhoto: user.image,
+      verified: user.verified,
+      verificationStatus: user.verificationStatus ?? null,
+    };
+
+    if (user.role === "user") {
+      responseUser.productWishlist = (user.wishlist || [])
+        .filter((item) => item.product)
+        .map((item) => item.product.toString());
+
+      responseUser.wishlist = (user.wishlist || [])
+        .filter((item) => item.animal)
+        .map((item) => item.animal.toString());
+    }
+
     res.json({
       success: true,
-      user: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        image: user.image,
-        verified: user.verified,
-        verificationStatus: user.verificationStatus ?? null,
-      },
+      user: responseUser,
     });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });

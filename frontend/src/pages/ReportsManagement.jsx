@@ -84,7 +84,7 @@ export default function ReportsManagement() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    navigate('/admin-login');
+    navigate('/admin/login');
   };
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function ReportsManagement() {
 
       if (!token) {
         setError("No authentication token. Please login first.");
-        navigate("/admin-login");
+        navigate("/admin/login");
         return;
       }
 

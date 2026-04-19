@@ -1,5 +1,6 @@
 const Veterinarian = require("../models/Veterinarian.model");
 const Review = require("../models/Review.model");
+const { createNotification } = require("../utils/notifications");
 
 // CRUD operations for Veterinarian
 const getAllVeterinarians = async (req, res) => {
@@ -213,6 +214,12 @@ const bookAppointment = async (req, res) => {
     await vet.save();
 
     const created = vet.appointments[vet.appointments.length - 1];
+    await createNotification(
+      vet._id,
+      "appointment",
+      "Appointment Booked",
+      `Your appointment for ${vet.name} has been booked successfully.`,
+    );
     res.status(201).json({ success: true, data: created });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -277,6 +284,12 @@ const acceptAppointment = async (req, res) => {
 
     vet.totalPatients += 1;
     await vet.save();
+    await createNotification(
+      appointment.bookedBy,
+      "appointment",
+      "Appointment Accepted",
+      `Your appointment for ${vet.name} has been accepted.`,
+    );
     res.status(200).json({ success: true, data: appointment });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -316,6 +329,12 @@ const declineAppointment = async (req, res) => {
 
     appointment.status = "declined";
     await vet.save();
+    await createNotification(
+      appointment.bookedBy,
+      "appointment",
+      "Appointment Declined",
+      `Your appointment for ${vet.name} has been declined.`,
+    );
     res.status(200).json({
       success: true,
       message: "Appointment declined successfully",
@@ -365,6 +384,12 @@ const cancelAppointment = async (req, res) => {
     appointment.status = "cancelled";
 
     await vet.save();
+    await createNotification(
+      appointment.bookedBy,
+      "appointment",
+      "Appointment Cancelled",
+      `Your appointment for ${vet.name} has been cancelled.`,
+    );
     res.status(200).json({
       success: true,
       message: "Appointment cancelled",

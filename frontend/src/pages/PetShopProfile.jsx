@@ -11,173 +11,9 @@ import { useUser } from "../components/UserContext";
 import "@fontsource/manrope";
 import { getImageUrl } from "../utils/getImageUrl";
 
-const MOCK_SHOP = {
-  name: "Pawlink Pet Shop",
-  role: "PetShop",
-  bio: "Providing premium care, organic treats, and finding forever homes for our furry friends since 2015.",
-  profilePhoto: null,
-  totalAdoptions: 12,
-  rating: 4.3,
-  monthlyVisits: 843,
-};
-
-const MOCK_PETS = [
-  { id: 1, image: "/dog1.jpg" },
-  { id: 2, image: "/dog2.jpg" },
-  { id: 3, image: "/dog3.jpg" },
-];
-
-const MOCK_ORDERS = [
-  {
-    id: 1,
-    ref: "#REQ-8291",
-    type: "Adoption: Bella (Golden)",
-    status: "Pending",
-    statusColor: "#D4830A",
-    statusBg: "#FFF3CD",
-    time: "2h ago",
-    read: false,
-    isAdoption: true,
-    requester: {
-      id: "12",
-      name: "Nasro Ben",
-      photo: "/dog1.jpg",
-      location: "Djelfa",
-      memberSince: "2023",
-    },
-    details: {
-      phone: "0540856949",
-      housing: "House",
-      hasGarden: "Yes",
-      experience: "Some experience",
-      hasPets: "No",
-      message:
-        "We recently lost our senior Golden and our home feels empty. We have a large fenced backyard and live near a park. My partner and I work from home most days and are looking for a companion for our daily walks.",
-    },
-  },
-  {
-    id: 2,
-    ref: "#ORD-1022",
-    type: "Premium Kibble x3",
-    status: "Processing",
-    statusColor: "#2563EB",
-    statusBg: "#DBEAFE",
-    time: "5h ago",
-    read: false,
-    isAdoption: false,
-  },
-  {
-    id: 3,
-    ref: "#REQ-8288",
-    type: "Adoption: Luna (Calico)",
-    status: "Finalized",
-    statusColor: "#3A5A40",
-    statusBg: "#D4EDDA",
-    time: "Yesterday",
-    read: true,
-    isAdoption: true,
-    requester: {
-      id: "7",
-      name: "Sara Meziane",
-      photo: "/dog2.jpg",
-      location: "Oran",
-      memberSince: "2022",
-    },
-    details: {
-      phone: "0550123456",
-      housing: "Apartment",
-      hasGarden: "No",
-      experience: "Very experienced",
-      hasPets: "Yes",
-      petDetails: "One tabby cat, 4 years old",
-      message:
-        "I have been a cat lover my whole life. Luna would have a calm loving home with lots of attention.",
-    },
-  },
-  {
-    id: 4,
-    ref: "#ORD-1019",
-    type: "Cat Litter Box x2",
-    status: "Delivered",
-    statusColor: "#3A5A40",
-    statusBg: "#D4EDDA",
-    time: "2 days ago",
-    read: true,
-    isAdoption: false,
-  },
-  {
-    id: 5,
-    ref: "#REQ-8271",
-    type: "Adoption: Milo (Siamese)",
-    status: "Finalized",
-    statusColor: "#3A5A40",
-    statusBg: "#D4EDDA",
-    time: "3 days ago",
-    read: true,
-    isAdoption: true,
-    requester: {
-      id: "3",
-      name: "Yacine Bouri",
-      photo: "/dog3.jpg",
-      location: "Algiers",
-      memberSince: "2024",
-    },
-    details: {
-      phone: "0661234567",
-      housing: "Villa",
-      hasGarden: "Yes",
-      experience: "Very experienced",
-      hasPets: "No",
-      message:
-        "Big fan of Siamese cats. I have a spacious villa and work from home full time so Milo will never be alone.",
-    },
-  },
-];
-
-const MOCK_REVIEWS = [
-  {
-    id: 1,
-    name: "Sara Meziane",
-    photo: "/dog2.jpg",
-    date: "March 2025",
-    review:
-      "Amazing shop! The adoption process was smooth and the staff was super helpful.",
-    rating: 5,
-  },
-  {
-    id: 2,
-    name: "Yacine Bouri",
-    photo: "/dog3.jpg",
-    date: "February 2025",
-    review: "Bella settled in perfectly. Very professional and caring team.",
-    rating: 4,
-  },
-  {
-    id: 3,
-    name: "Amira Khelif",
-    photo: "/dog1.jpg",
-    date: "January 2025",
-    review:
-      "Great experience overall. Would definitely recommend to anyone looking to adopt.",
-    rating: 4,
-  },
-];
-
-const MOCK_PUBLIC_SHOPS = {
-  1: {
-    id: 1,
-    name: "Happy Paws Store",
-    role: "PetShop",
-    bio: "A cozy pet shop in the heart of Algiers, dedicated to matching pets with loving homes since 2018.",
-    profilePhoto: null,
-    totalAdoptions: 34,
-    rating: 4.7,
-    monthlyVisits: 1200,
-    telegram: "happypawsstore",
-  },
-};
-
-const DEFAULT_AVATAR = "/public/petshop-default.jpg";
+const DEFAULT_AVATAR = "/petshop-default.jpg";
+const USER_DEFAULT_AVATAR = "/default-avatar.jpg";
+const VET_DEFAULT_AVATAR = "/vet-default.jpg";
 
 const formatVisits = (n) =>
   n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString();
@@ -185,9 +21,9 @@ const formatVisits = (n) =>
 const TestimonialCard = ({ image, name, date, review, rating }) => (
   <div className="testimonial-card">
     <div className="testimonial-header">
-      <img src={getImageUrl(image)} alt={name} />
+      <img src={image || DEFAULT_AVATAR} alt={name || "User"} />
       <div>
-        <p className="testimonial-name">{name}</p>
+        <p className="testimonial-name">{name || "Anonymous User"}</p>
         <p className="testimonial-date">{date}</p>
       </div>
     </div>
@@ -392,6 +228,8 @@ const PetShopProfile = () => {
   const isAdmin =
     user?.role === "Admin" || !!localStorage.getItem("adminToken");
 
+  // ========== MAIN DATA LOADING ==========
+  // ========== MAIN DATA LOADING ==========
   useEffect(() => {
     const load = async () => {
       try {
@@ -443,16 +281,17 @@ const PetShopProfile = () => {
             if (wishlistData.success) setWishlist(wishlistData.data)
           }
         } else {
-          // OWN PROFILE - Fetch current user data from API instead of MOCK_SHOP
+          // ========== OWN PROFILE ==========
           if (!token) {
             navigate("/login");
             return;
           }
 
-          // Fetch fresh user data from auth endpoint
-          const res = await fetch("http://localhost:3000/api/auth/me", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          try {
+            // Step 1: Get current user ID from /me endpoint
+            const meRes = await fetch("http://localhost:3000/api/auth/me", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
 
           if (res.ok) {
             const data = await res.json();
@@ -511,42 +350,151 @@ const PetShopProfile = () => {
         setLoading(false);
       }
     };
+
     load();
   }, [id, navigate]);
+  // ========== TRACK PROFILE VISIT ==========
+  useEffect(() => {
+    // Only track if viewing someone else's profile (public view)
+    if (id && !isOwnProfile && user) {
+      const trackVisit = async () => {
+        try {
+          const token = localStorage.getItem("token");
+          await fetch(`http://localhost:3000/api/analytics/visit/${id}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          });
+        } catch (err) {
+          console.error("Failed to track visit:", err);
+        }
+      };
+
+      trackVisit();
+    }
+  }, [id, isOwnProfile, user]);
+  // ========== FETCH REVIEWER DETAILS ==========
+  useEffect(() => {
+    const fetchReviewerDetails = async () => {
+      const token = localStorage.getItem("token");
+      const details = {};
+
+      for (const review of reviews) {
+        if (review.reviewer?._id && !reviewerDetails[review.reviewer._id]) {
+          try {
+            const res = await fetch(
+              `http://localhost:3000/api/users/${review.reviewer._id}`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+              },
+            );
+            const data = await res.json();
+
+            if (data.success) {
+              const userData = data.user || data.data || {};
+              details[review.reviewer._id] = {
+                name: userData.name || null,
+                shopName: userData.shopName || null,
+                image: userData.image || null,
+                role: userData.role || null,
+              };
+            }
+          } catch (err) {
+            console.error("Failed to fetch user:", err);
+          }
+        }
+      }
+
+      if (Object.keys(details).length > 0) {
+        setReviewerDetails((prev) => ({ ...prev, ...details }));
+      }
+    };
+
+    if (reviews.length > 0) fetchReviewerDetails();
+  }, [reviews]);
 
   const unreadCount = orders.filter((o) => !o.read).length;
   const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
   const visibleUserOrders = showAllOrders ? userOrders : userOrders.slice(0, 3);
   const visibleWishlist = showAllWishlist ? wishlist : wishlist.slice(0, 4);
 
-  const handleAccept = (orderId) =>
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: "Finalized",
-              statusColor: "#3A5A40",
-              statusBg: "#D4EDDA",
-              read: true,
-            }
-          : o,
-      ),
-    );
-  const handleDeny = (orderId) =>
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: "Denied",
-              statusColor: "#888",
-              statusBg: "#EAE7E0",
-              read: true,
-            }
-          : o,
-      ),
-    );
+  const handleAccept = async (orderId) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    setSubmitting(true);
+
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/orders/${orderId}/accept`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+
+        alert("Order accepted successfully!");
+      } else {
+        alert(data.message || "Failed to accept order");
+      }
+    } catch (err) {
+      console.error("Accept error:", err);
+      alert("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeny = async (orderId) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const reason = window.prompt("Reason for declining (optional):") || "";
+
+    setSubmitting(true);
+
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/orders/${orderId}/decline`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ reason }),
+        },
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+
+        alert("Order declined successfully. Stock has been restored.");
+      } else {
+        alert(data.message || "Failed to decline order");
+      }
+    } catch (err) {
+      console.error("Decline error:", err);
+      alert("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const handleViewOrder = (orderId) => {
+    navigate(`/orders/${orderId}`);
+  };
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -555,30 +503,41 @@ const PetShopProfile = () => {
     });
   };
 
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
     if (!selectedRating || !comment.trim()) return;
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
     setSubmitting(true);
-    setTimeout(() => {
-      setReviews((prev) => [
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/petshops/${id}/reviews`,
         {
-          id: Date.now(),
-          name: "You",
-          photo: DEFAULT_AVATAR,
-          date: new Date().toLocaleDateString("en-US", {
-            month: "long",
-            year: "numeric",
-          }),
-          review: comment.trim(),
-          rating: selectedRating,
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ rating: selectedRating, comment }),
         },
-        ...prev,
-      ]);
-      setComment("");
-      setSelectedRating(0);
+      );
+      const data = await res.json();
+      if (data.success) {
+        setReviews((prev) => [data.data, ...prev]);
+        setComment("");
+        setSelectedRating(0);
+        setSubmitted(true);
+        setTimeout(() => setSubmitted(false), 3000);
+      } else {
+        alert(data.message);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
       setSubmitting(false);
-      setSubmitted(true);
-      setTimeout(() => setSubmitted(false), 3000);
-    }, 600);
+    }
   };
 
   const handleAdminConfirm = async (action) => {
@@ -607,6 +566,485 @@ const PetShopProfile = () => {
   return (
     <div className="petshop-profile">
       <style>{`
+      /* ===== ORDERS SECTION ENHANCEMENTS ===== */
+
+.orders-section {
+  composes: glass-card;
+  padding: 24px;
+  animation: fadeUp 0.6s ease forwards;
+  animation-delay: 0.3s;
+  opacity: 0;
+}
+
+.orders-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.orders-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.orders-title {
+  margin: 0;
+  color: #2d3a2e;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background: #3A5A40;
+  border-radius: 50%;
+  position: relative;
+}
+
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: #3A5A40;
+  animation: pulse-ring 2s ease-out infinite;
+  opacity: 0;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+.orders-subtitle {
+  margin: 0;
+  color: #6a7a6c;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.unread-badge {
+  background: linear-gradient(135deg, #D4830A 0%, #e69b1f 100%);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 100px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(212, 131, 10, 0.3);
+}
+
+.badge-pulse {
+  width: 6px;
+  height: 6px;
+  background: white;
+  border-radius: 50%;
+  animation: blink 1.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 24px;
+  animation: fadeUp 0.5s ease;
+}
+
+.empty-icon {
+  width: 100px;
+  height: 100px;
+  background: rgba(58, 90, 64, 0.08);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3A5A40;
+  margin-bottom: 20px;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.empty-state h4 {
+  margin: 0 0 8px;
+  color: #2d3a2e;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0 0 24px;
+  color: #6a7a6c;
+  font-size: 14px;
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+.btn-browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #3A5A40;
+  color: white;
+  padding: 12px 24px;
+  border-radius: 100px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.btn-browse:hover {
+  background: #2d4431;
+  transform: translateX(4px);
+}
+
+/* Orders List */
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.order-row {
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+  position: relative;
+  animation: slideIn 0.4s ease backwards;
+}
+
+@keyframes slideIn {
+  from { 
+    opacity: 0; 
+    transform: translateX(-20px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: translateX(0); 
+  }
+}
+
+.order-row:hover {
+  background: rgba(255, 255, 255, 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.order-row.unread {
+  background: rgba(255, 248, 225, 0.6);
+  border-left: 4px solid #D4830A;
+}
+
+.order-row.read {
+  border-left: 4px solid transparent;
+}
+
+.order-main {
+  display: grid;
+  grid-template-columns: 1.2fr 2fr 1fr 1fr;
+  gap: 16px;
+  padding: 16px 20px;
+  align-items: center;
+}
+
+.order-ref-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-ref {
+  font-size: 13px;
+  color: #3A5A40;
+  font-weight: 700;
+  font-family: 'Monaco', monospace;
+  letter-spacing: -0.3px;
+}
+
+.adoption-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #D4830A;
+  background: rgba(212, 131, 10, 0.15);
+  padding: 2px 8px;
+  border-radius: 20px;
+  width: fit-content;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.order-type {
+  font-size: 13px;
+  color: #2d3a2e;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.order-status {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+}
+
+.status-pulse {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.order-time {
+  font-size: 12px;
+  color: #6a7a6c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.new-indicator {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #D4830A;
+  color: white;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  animation: fadeIn 0.3s ease;
+}
+
+/* Order Actions */
+.order-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, 0.3);
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.order-actions.completed,
+.order-actions.denied {
+  justify-content: flex-end;
+}
+
+.btn-accept,
+.btn-deny,
+.btn-view {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.btn-accept {
+  background: #D4EDDA;
+  color: #3A5A40;
+  border: 1.5px solid #3A5A40;
+}
+
+.btn-accept:hover:not(:disabled) {
+  background: #3A5A40;
+  color: white;
+  transform: scale(1.02);
+}
+
+.btn-deny {
+  background: #FFF0F0;
+  color: #c0392b;
+  border: 1.5px solid #c0392b;
+}
+
+.btn-deny:hover:not(:disabled) {
+  background: #c0392b;
+  color: white;
+  transform: scale(1.02);
+}
+
+.btn-view {
+  background: rgba(255, 255, 255, 0.6);
+  color: #4a5a4c;
+  border: 1.5px solid rgba(0, 0, 0, 0.1);
+  margin-left: auto;
+}
+
+.btn-view:hover {
+  background: white;
+  border-color: #3A5A40;
+  color: #3A5A40;
+}
+
+.btn-accept:disabled,
+.btn-deny:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.completed-badge,
+.denied-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 20px;
+}
+
+.completed-badge {
+  color: #3A5A40;
+  background: #D4EDDA;
+}
+
+.denied-badge {
+  color: #888;
+  background: #EAE7E0;
+}
+
+/* View All Button */
+.view-all-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  border: none;
+  background: rgba(58, 90, 64, 0.08);
+  color: #3A5A40;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: 'Manrope', sans-serif;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.view-all-btn:hover {
+  background: rgba(58, 90, 64, 0.15);
+  transform: translateY(-1px);
+}
+
+/* Responsive */
+@media (max-width: 968px) {
+  .orders-table-header {
+    display: none;
+  }
+  
+  .order-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  
+  .order-ref-group {
+    grid-column: 1;
+  }
+  
+  .order-type {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  
+  .order-status {
+    grid-column: 2;
+    justify-self: end;
+  }
+  
+  .order-time {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .orders-section {
+    padding: 20px 16px;
+  }
+  
+  .order-main {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  
+  .order-ref-group,
+  .order-type,
+  .order-status {
+    grid-column: 1;
+  }
+  
+  .order-status {
+    justify-self: start;
+  }
+  
+  .order-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  
+  .btn-view {
+    margin-left: 0;
+    order: -1;
+    margin-bottom: 4px;
+  }
+  
+  .new-indicator {
+    position: static;
+    width: fit-content;
+    margin-top: 8px;
+  }
+}
         .petshop-profile {
           min-height: 100vh;
           background-image: url('/backgroundPetShop.jpg');
@@ -1133,8 +1571,8 @@ const PetShopProfile = () => {
         .order-actions {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          padding: 10px 12px 12px;
+          justify-content: flex-end;
+          padding: 10px 12px;
           border-top: 1px solid rgba(0,0,0,0.06);
           gap: 12px;
         }
@@ -1143,7 +1581,6 @@ const PetShopProfile = () => {
           display: flex;
           align-items: center;
           gap: 10px;
-          min-width: 0;
         }
 
         .requester-info img {
@@ -1888,7 +2325,6 @@ const PetShopProfile = () => {
         }
       `}</style>
 
-      {/* ── MODAL ── */}
       <AdminModal
         modal={adminModal}
         shop={shop}
@@ -1900,7 +2336,6 @@ const PetShopProfile = () => {
       />
 
       <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
-        {/* ── ADMIN TOOLBAR ── */}
         {isAdmin && !isOwnProfile && (
           <div
             style={{
@@ -1995,20 +2430,11 @@ const PetShopProfile = () => {
         )}
 
         <div className="profile-grid">
-          {/* LEFT COLUMN */}
           <div className="left-column">
-            {/* Profile Card */}
             <div className="glass-card profile-card">
               <div className="avatar-container">
                 <div className="avatar">
-                  <img
-                    src={
-                      shop.profilePhoto
-                        ? getImageUrl(shop.profilePhoto)
-                        : DEFAULT_AVATAR
-                    }
-                    alt="shop"
-                  />
+                  <img src={getImageUrl(shop.image || shop.profilePhoto) || DEFAULT_AVATAR} alt="shop" />
                 </div>
                 <div className="verified-badge">
                   <ShieldCheck size={12} color="white" />
@@ -2064,7 +2490,7 @@ const PetShopProfile = () => {
               )}
             </div>
 
-            {/* Statistics */}
+            {/* ✅ STATS CARD - RIGHT AFTER PROFILE CARD, INSIDE SAME LEFT-COLUMN */}
             <div className="glass-card stats-card">
               <h3 className="stats-title">
                 <BarChart2 size={15} /> Statistics
@@ -2087,21 +2513,29 @@ const PetShopProfile = () => {
                 {
                   label: "Monthly Visits",
                   value: formatVisits(shop.monthlyVisits),
+                  trend: shop.monthlyVisits > 100 ? "↑ Hot" : null,
+                  trendColor: "#D4830A",
                 },
               ].map((stat, i) => (
                 <div key={i} className="stat-row">
                   <span className="stat-label">{stat.label}</span>
                   <span className={`stat-value ${stat.empty ? "empty" : ""}`}>
                     {stat.value} {stat.icon}
+                    {stat.trend && (
+                      <span
+                        className="stat-trend"
+                        style={{ color: stat.trendColor }}
+                      >
+                        {stat.trend}
+                      </span>
+                    )}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* RIGHT COLUMN */}
+          </div>{" "}
+          {/* ← CLOSE LEFT-COLUMN HERE */}
           <div className="right-column">
-            {/* Top Cards */}
             <div className="top-cards">
               <a
                 href="/pets"
@@ -2114,16 +2548,18 @@ const PetShopProfile = () => {
                   </div>
                   <ChevronRight size={16} color="#888" />
                 </div>
-                <h3 className="top-card-title">Available Pets</h3>
                 <p className="top-card-desc">
-                  14 furry friends waiting for their new families and forever
-                  homes.
+                  {pets.length > 0
+                    ? `${pets.length} furry friends waiting.`
+                    : "No pets listed yet."}
                 </p>
                 <div className="pet-avatars">
                   {MOCK_PETS.slice(0, 3).map((p) => (
                     <img key={p.id} src={getImageUrl(p.image)} alt="" />
                   ))}
-                  <span className="pet-count">+11</span>
+                  {pets.length > 3 && (
+                    <span className="pet-count">+{pets.length - 3}</span>
+                  )}
                 </div>
               </a>
 
@@ -2140,7 +2576,7 @@ const PetShopProfile = () => {
                 </div>
                 <h3 className="top-card-title">Products Listed</h3>
                 <p className="top-card-desc">
-                  Manage 142 organic treats, sustainable toys, and premium
+                  Manage organic treats, sustainable toys, and premium
                   accessories.
                 </p>
                 <div className="product-tags">
@@ -2157,49 +2593,81 @@ const PetShopProfile = () => {
             {isOwnProfile && (
               <div className="glass-card orders-section">
                 <div className="orders-header">
-                  <div>
-                    <h3 className="orders-title">Orders & Adoption Requests</h3>
+                  <div className="orders-title-group">
+                    <h3 className="orders-title">
+                      <span className="pulse-dot"></span>
+                      Orders & Adoption Requests
+                    </h3>
                     <p className="orders-subtitle">
-                      Real-time tracking of pending and recent activities.
+                      Real-time tracking of pending and recent activities
                     </p>
                   </div>
 
                   {unreadCount > 0 && (
-                    <span className="unread-badge">
+                    <div className="unread-badge">
+                      <span className="badge-pulse"></span>
                       {unreadCount} New{" "}
                       {unreadCount === 1 ? "Action" : "Actions"}
-                    </span>
+                    </div>
                   )}
                 </div>
 
-                <div className="orders-table-header">
-                  {["Reference", "Type", "Status", "Date"].map((h) => (
-                    <span key={h}>{h}</span>
-                  ))}
-                </div>
-
-                {visibleOrders.map((order, i) => (
-                  <div
-                    key={i}
-                    className={`order-row ${order.read ? "read" : "unread"}`}
-                    onClick={() =>
-                      order.isAdoption && setSelectedRequest(order)
-                    }
-                  >
-                    <div className="order-main">
-                      <span className="order-ref">{order.ref}</span>
-                      <span className="order-type">{order.type}</span>
-                      <span
-                        className="order-status"
-                        style={{
-                          backgroundColor: order.statusBg,
-                          color: order.statusColor,
-                        }}
-                      >
-                        {order.status}
-                      </span>
-                      <span className="order-time">{order.time}</span>
+                {orders.length === 0 ? (
+                  <div className="empty-state">
+                    <div className="empty-icon">
+                      <Package size={48} strokeWidth={1.2} />
                     </div>
+                    <h4>No orders yet</h4>
+                    <p>
+                      Your orders and adoption requests will appear here once
+                      customers start shopping
+                    </p>
+                    <a href="/pets" className="btn-browse">
+                      Browse Pets <ChevronRight size={16} />
+                    </a>
+                  </div>
+                ) : (
+                  <>
+                    <div className="orders-table-header">
+                      {["Reference", "Type", "Status", "Date"].map((h) => (
+                        <span key={h}>{h}</span>
+                      ))}
+                    </div>
+
+                    <div className="orders-list">
+                      {visibleOrders.map((order, index) => (
+                        <div
+                          key={order.id}
+                          className={`order-row ${order.read ? "read" : "unread"}`}
+                          style={{ animationDelay: `${index * 0.05}s` }}
+                        >
+                          <div className="order-main">
+                            <div className="order-ref-group">
+                              <span className="order-ref">{order.ref}</span>
+                              {order.isAdoption && (
+                                <span className="adoption-tag">Adoption</span>
+                              )}
+                            </div>
+                            <span className="order-type" title={order.type}>
+                              {order.type}
+                            </span>
+                            <span
+                              className="order-status"
+                              style={{
+                                backgroundColor: order.statusBg,
+                                color: order.statusColor,
+                              }}
+                            >
+                              {order.status === "Pending" && (
+                                <span className="status-pulse"></span>
+                              )}
+                              {order.status}
+                            </span>
+                            <span className="order-time">
+                              <Calendar size={12} />
+                              {order.time}
+                            </span>
+                          </div>
 
                     {order.isAdoption &&
                       order.status === "Pending" &&
@@ -2434,30 +2902,87 @@ const PetShopProfile = () => {
                         : "Submit Review"}
                   </button>
                 </div>
+              )}
 
-                <div className="glass-card reviews-list">
-                  <h3>Reviews ({reviews.length})</h3>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "14px",
-                    }}
-                  >
-                    {reviews.map((r) => (
-                      <TestimonialCard
-                        key={r.id}
-                        image={r.photo}
-                        name={r.name}
-                        date={r.date}
-                        review={r.review}
-                        rating={r.rating}
-                      />
-                    ))}
-                  </div>
+              <div className="glass-card reviews-list">
+                <h3>Reviews ({reviews.length})</h3>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "14px",
+                  }}
+                >
+                  {reviews.length === 0 ? (
+                    <p
+                      style={{
+                        textAlign: "center",
+                        color: "#6a7a6c",
+                        padding: "20px",
+                      }}
+                    >
+                      No reviews yet
+                    </p>
+                  ) : (
+                    reviews.map((r) => {
+                      const isCurrentUser = r.reviewer?._id === user?._id;
+                      const fetchedDetails =
+                        reviewerDetails[r.reviewer?._id] || {};
+                      const reviewer = {
+                        name: fetchedDetails.name || r.reviewer?.name || null,
+                        shopName:
+                          fetchedDetails.shopName ||
+                          r.reviewer?.shopName ||
+                          null,
+                        image:
+                          fetchedDetails.image || r.reviewer?.image || null,
+                        role: fetchedDetails.role || r.reviewer?.role || null,
+                      };
+                      const reviewerName = isCurrentUser
+                        ? user?.name || user?.shopName || "You"
+                        : reviewer.name ||
+                          reviewer.shopName ||
+                          "Anonymous User";
+                      const rawImage = isCurrentUser
+                        ? user?.image
+                        : reviewer.image;
+                      const getDefaultAvatar = () => {
+                        if (isCurrentUser) {
+                          if (user?.shopName || user?.role === "petshop")
+                            return DEFAULT_AVATAR;
+                          if (user?.role === "veterinarian")
+                            return VET_DEFAULT_AVATAR;
+                          return USER_DEFAULT_AVATAR;
+                        } else {
+                          if (reviewer.shopName || reviewer.role === "petshop")
+                            return DEFAULT_AVATAR;
+                          if (reviewer.role === "veterinarian")
+                            return VET_DEFAULT_AVATAR;
+                          return USER_DEFAULT_AVATAR;
+                        }
+                      };
+                      const finalImage = rawImage?.trim()
+                        ? getImageUrl(rawImage)
+                        : getDefaultAvatar();
+
+                      return (
+                        <TestimonialCard
+                          key={r._id}
+                          image={finalImage}
+                          name={reviewerName}
+                          date={new Date(r.createdAt).toLocaleDateString(
+                            "en-US",
+                            { month: "long", year: "numeric" },
+                          )}
+                          review={r.comment}
+                          rating={r.rating}
+                        />
+                      );
+                    })
+                  )}
                 </div>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>

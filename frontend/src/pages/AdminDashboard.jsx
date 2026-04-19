@@ -19,7 +19,7 @@ export default function AdminDashboard() {
   const [admin, setAdmin] = useState({ name: 'Admin', role: 'Super Admin', photo: '/vet-default.jpg' });
   const [stats, setStats] = useState({ users: 0, shops: 0, vets: 0, pending: 0, flagged: 0 });
   const [loading, setLoading] = useState(true);
-  const [activeNav, setActiveNav] = useState("Overview");
+  const [, setActiveNav] = useState("Overview");
 
   // Load admin data — identical to ReportsManagement
   useEffect(() => {
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    navigate('/admin-login');
+    navigate('/admin/login');
   };
 
   // Fetch summary stats

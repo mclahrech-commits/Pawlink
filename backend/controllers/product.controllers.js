@@ -1,5 +1,6 @@
 const Product = require("../models/product.model");
 const PetShop = require("../models/petShop.model");
+const { createNotification } = require("../utils/notifications");
 
 //GET ALL PRODUCTS 
 const getAllProducts = async (req, res) => {
@@ -163,6 +164,12 @@ const createProduct = async (req, res) => {
 
     shop.products.push(product._id);
     await shop.save();
+    await createNotification(
+      req.user.id,
+      "product",
+      "Product Created",
+      `Your product "${product.name}" has been created successfully.`,
+    );
 
     res.status(201).json({ success: true, data: product });
   } catch (error) {
@@ -211,6 +218,12 @@ const updateProduct = async (req, res) => {
         runValidators: true,
       }
     );
+    await createNotification(
+      req.user.id,
+      "product",
+      "Product Updated",
+      `Your product "${updated.name}" has been updated successfully.`,
+    );
 
     res.status(200).json({ success: true, data: updated });
   } catch (error) {
@@ -247,6 +260,12 @@ const deleteProduct = async (req, res) => {
     await PetShop.findByIdAndUpdate(product.owner, {
       $pull: { products: product._id },
     });
+    await createNotification(
+      req.user.id,
+      "product",
+      "Product Deleted",
+      `Your product "${product.name}" has been deleted successfully.`,
+    );
 
     res.status(200).json({
       success: true,

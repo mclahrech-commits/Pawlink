@@ -388,8 +388,8 @@ const ShopPage = () => {
     cartCount,
     setCartOpen,
   } = useUser();
-  const [searchParams] = useSearchParams()
-  const ownerFilter = searchParams.get('owner')
+  const [searchParams] = useSearchParams();
+  const ownerFilter = searchParams.get("owner");
 
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
@@ -415,19 +415,19 @@ const ShopPage = () => {
   const isPetShop = user?.role === "petshop";
   const isVerified = user?.verificationStatus === "approved";
   useEffect(() => {
-  const loadProducts = async () => {
-    try {
-      setLoading(true);
-      const data = await fetchProducts({ owner: ownerFilter });
-      setProducts(data);
-    } catch (err) {
-      setError("Failed to load products");
-    } finally {
-      setLoading(false);
-    }
-  };
-  loadProducts();
-}, [ownerFilter]);
+    const loadProducts = async () => {
+      try {
+        setLoading(true);
+        const data = await fetchProducts({ owner: ownerFilter });
+        setProducts(data);
+      } catch (err) {
+        setError("Failed to load products");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProducts();
+  }, [ownerFilter]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -446,16 +446,22 @@ const ShopPage = () => {
     }
   };
 
-  const wishlistSet = new Set(user?.productWishlist || []);
+  const wishlistSet = new Set(
+    (user?.productWishlist || []).map((id) => String(id)),
+  );
   const toggleWishlist = (productId) => {
     const current = user?.productWishlist || [];
-    const isWishlisted = current.includes(productId);
-    if (isWishlisted) syncWishlist("remove", productId);
-    else syncWishlist("add", productId);
+    const isWishlisted = current.some((id) => String(id) === String(productId));
     const next = isWishlisted
-      ? current.filter((id) => id !== productId)
+      ? current.filter((id) => String(id) !== String(productId))
       : [...current, productId];
     updateUser({ productWishlist: next });
+
+    if (isWishlisted) {
+      syncWishlist("remove", productId);
+    } else {
+      syncWishlist("add", productId);
+    }
   };
 
   const addToCart = (product) => {
@@ -479,14 +485,14 @@ const ShopPage = () => {
           const t = tag.toLowerCase();
           return (
             p.name.toLowerCase().includes(t) ||
-            (p.tag || '').toLowerCase().includes(t) ||
+            (p.tag || "").toLowerCase().includes(t) ||
             p.description.toLowerCase().includes(t)
           );
         });
       const matchText =
         !inputValue ||
         p.name.toLowerCase().includes(inputValue.toLowerCase()) ||
-        (p.tag || '').toLowerCase().includes(inputValue.toLowerCase())
+        (p.tag || "").toLowerCase().includes(inputValue.toLowerCase());
       const matchCategory = categoryF === "All" || p.category === categoryF;
       const matchSpecies = speciesF === "All" || p.species.includes(speciesF);
       const matchWilaya = wilayaF === "All" || p.wilaya === wilayaF;

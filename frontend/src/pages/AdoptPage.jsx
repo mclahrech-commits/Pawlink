@@ -117,6 +117,7 @@ const AdoptPage = () => {
         const data = await response.json();
 
         if (data.success) {
+          console.log(data.data)
           setPet(data.data);
         } else {
           setError(data.message || "Pet not found");
@@ -133,37 +134,34 @@ const AdoptPage = () => {
   }, [id]);
 
   // Check for existing adoption request
-  useEffect(() => {
-    const fetchExistingRequest = async () => {
-      if (!user) return;
-      try {
-        const response = await fetch(`${API_URL}/animals/my-requests`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        const data = await response.json();
-        if (data.success) {
-          const pending = data.data.find(
-            (req) => req.pet._id === id && req.status === "pending",
-          );
-          if (pending) {
-            setExistingReq({
-              ...pending,
-              submittedAt: pending.submittedAt || pending.createdAt,
-              shopName: pending.shopName || shopName,
-            });
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching requests:", err);
-      }
-    };
+  // Check for existing adoption request
+useEffect(() => {
+  const fetchExistingRequest = async () => {
+    if (!user || !id) return;
+    try {
+      const response = await fetch(`${API_URL}/animals/my-requests`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      });
+      const data = await response.json();
 
-    if (user && id) {
-      fetchExistingRequest();
+      if (data.success) {
+        const pending = data.data.find((req) => {
+          const petId = req.pet?._id || req.pet;
+          return petId === id && req.status === "pending";
+        });
+        if (pending) {
+          setExistingReq({
+            ...pending,
+            submittedAt: pending.submittedAt || pending.createdAt,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching requests:", err);
     }
-  }, [user, id, shopName]);
+  };
+  fetchExistingRequest();
+}, [user, id]);
 
   const canNext = () => {
     if (step === 1) return !!form.housing && !!form.hasGarden;
@@ -198,7 +196,6 @@ const AdoptPage = () => {
         body: JSON.stringify(requestBody),
       });
       const data = await response.json();
-      console.log("Response data:", data);
       
       if (!response.ok) {
         throw new Error(data.message || "Failed to submit request");
@@ -226,10 +223,40 @@ const AdoptPage = () => {
     }
   };
 
-  const handleCancel = () => {
+   const handleCancel = async () => {
+  if (!existingReq?._id) return;
+
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`${API_URL}/animals/requests/${existingReq._id}/status`, {
+      method: "PATCH",
+      headers: { 
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ status: "cancelled" })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to cancel");
+    }
+
     setExistingReq(null);
     setShowCancelConfirm(false);
-  };
+
+  } catch (err) {
+    console.error("Cancel request failed:", err);
+    alert(err.message || "Failed to cancel request. Please try again.");
+  }
+};
+  if (loading) return (
+  <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
+  </div>
+)
 
   if (loading)
     return (
