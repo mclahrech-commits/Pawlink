@@ -17,7 +17,7 @@ const getReviews = async (req, res) => {
     const reviews = await Review.find({
       target: targetId,
       targetModel,
-    }).populate("reviewer", "name image");
+    }).populate("reviewer", "name image role");
 
     res.status(200).json({ success: true, data: reviews });
   } catch (error) {
@@ -80,7 +80,7 @@ const createReview = async (req, res) => {
     target.totalReviews = total;
     await target.save();
 
-    const populated = await review.populate("reviewer", "name image");
+    const populated = await review.populate("reviewer", "name image role");
     await createNotification(
       target._id,
       " review",
@@ -98,7 +98,7 @@ const getProductReviews = async (req, res) => {
     const reviews = await Review.find({
       target: req.params.id,
       targetModel: "Product",
-    }).populate("reviewer", "name image");
+    }).populate("reviewer", "name image role");
     res.status(200).json({ success: true, data: reviews });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -145,7 +145,7 @@ const createProductReview = async (req, res) => {
       reviews: total,
     });
 
-    const populated = await review.populate("reviewer", "name image");
+    const populated = await review.populate("reviewer", "name image role");
     await createNotification(
       review.target,
       "review",
