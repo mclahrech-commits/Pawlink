@@ -39,11 +39,11 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
-      monthlyVisits: {
+    monthlyVisits: {
       type: Number,
       default: 0,
     },
-    
+
     visitHistory: [
       {
         month: { type: String, required: true }, // Format: "2026-04"
@@ -103,7 +103,7 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
-   shoppingCart: [
+    shoppingCart: [
       {
         product: {
           type: mongoose.Schema.Types.ObjectId,
@@ -116,18 +116,18 @@ const userSchema = new mongoose.Schema(
         },
       },
     ],
-    wishlist: [       
-  {
-    product: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Product",
-    },
-    animal: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Animal",
-    },
-  },
-],
+    wishlist: [
+      {
+        product: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+        },
+        animal: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Animal",
+        },
+      },
+    ],
   },
   {
     timestamps: true,

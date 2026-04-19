@@ -4,7 +4,7 @@ import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Sa
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from "../components/UserContext";
-import { getImageUrl } from "../utils/getImageUrl";
+import { getImageUrl, getUserAvatar } from "../utils/getImageUrl";
 
 const cardStyle = {
   backgroundColor: 'rgba(255,255,255,0.75)',
@@ -249,12 +249,8 @@ const EditProfile = () => {
     )
   }
 
-  const avatarSrc = getImageUrl(photo || user?.image || user?.profilePhoto) ||
-    (user?.role === "veterinarian"
-      ? "/vet-default.jpg"
-      : user?.role === "petshop"
-      ? "/petshop-default.jpg"
-      : "/default-avatar.jpg");
+  const avatarSrc =
+    getImageUrl(photo) || getUserAvatar(user);
   return (
     <div className="edit-profile-page" style={{marginTop:"-70px"}}>
       <style>{`

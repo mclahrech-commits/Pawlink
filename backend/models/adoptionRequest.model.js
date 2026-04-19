@@ -62,9 +62,28 @@ const AdoptionRequestSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  },
 );
 
+// Backward-compatible aliases for legacy code paths.
+AdoptionRequestSchema.virtual("animal")
+  .get(function () {
+    return this.pet;
+  })
+  .set(function (value) {
+    this.pet = value;
+  });
 
+AdoptionRequestSchema.virtual("requester")
+  .get(function () {
+    return this.user;
+  })
+  .set(function (value) {
+    this.user = value;
+  });
+
+AdoptionRequestSchema.index({ pet: 1, user: 1, status: 1 });
 
 module.exports = mongoose.model("AdoptionRequest", AdoptionRequestSchema);

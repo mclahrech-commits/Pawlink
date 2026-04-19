@@ -2,21 +2,16 @@ const AdoptionRequest = require("../models/adoptionRequest.model");
 const Animal = require("../models/Animal.model");
 const { createNotification } = require("../utils/notifications");
 
-
-// GET ALL ADOPTION REQUESTS
-// Admins see everything
-// Petshops only see requests for animals they own
 const getAllAdoptionRequests = async (req, res) => {
   try {
     let adoptionRequests;
 
     if (req.user.role === "admin") {
-      // Admin sees all requests
       adoptionRequests = await AdoptionRequest.find()
-        .populate("pet", "name species owner")
-        .populate("user", "name email");
+        .populate("pet", "name species owner status")
+        .populate("user", "name email")
+        .sort({ createdAt: -1 });
     } else {
-      // Petshop — first find all animals they own, then filter requests
       const theirAnimals = await Animal.find({ owner: req.user.id }).select(
         "_id",
       );
@@ -25,8 +20,9 @@ const getAllAdoptionRequests = async (req, res) => {
       adoptionRequests = await AdoptionRequest.find({
         pet: { $in: animalIds },
       })
-        .populate("pet", "name species owner")
-        .populate("user", "name email");
+        .populate("pet", "name species owner status")
+        .populate("user", "name email")
+        .sort({ createdAt: -1 });
     }
 
     res.status(200).json({ success: true, data: adoptionRequests });
@@ -35,26 +31,22 @@ const getAllAdoptionRequests = async (req, res) => {
   }
 };
 
-// GET SINGLE ADOPTION REQUEST BY ID
-// Petshops can only view requests for animals they own
-// Admins can view any request
 const getAdoptionRequestById = async (req, res) => {
   try {
     const adoptionRequest = await AdoptionRequest.findById(req.params.id)
-      .populate("pet", "name species owner") // include owner for the check below
+      .populate("pet", "name species owner status")
       .populate("user", "name email");
 
     if (!adoptionRequest) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Adoption request not found" });
+      return res.status(404).json({
+        success: false,
+        message: "Adoption request not found",
+      });
     }
 
-    // Ownership check — petshop can only see requests for their own animals
-    // Admins bypass this check entirely
     if (
       req.user.role === "petshop" &&
-      adoptionRequest.pet.owner.toString() !== req.user.id
+      adoptionRequest.pet?.owner?.toString() !== req.user.id
     ) {
       return res.status(403).json({
         success: false,
@@ -68,28 +60,39 @@ const getAdoptionRequestById = async (req, res) => {
   }
 };
 
-//  function — lets a user see all their own requests and statuses
 const getMyAdoptionRequests = async (req, res) => {
   try {
-    const requests = await AdoptionRequest.find({ requester: req.user.id })
-      .populate("animal", "name species image adoptionStatus")
-      .populate("requester", "_id name email") // ADD THIS LINE
+    const requests = await AdoptionRequest.find({ user: req.user.id })
+      .populate("pet", "name species image status")
+      .populate("user", "_id name email")
       .sort({ createdAt: -1 });
+
     res.status(200).json({ success: true, data: requests });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// CREATE ADOPTION REQUEST
-// Only authenticated users can submit (enforced in routes)
-
 const createAdoptionRequest = async (req, res) => {
   try {
-    const { animal, animalId } = req.body;
-    const targetAnimalId = animal || animalId;
+    const { animal, animalId, pet, contactPhone, message, address, reason } =
+      req.body;
+    const targetAnimalId = animal || animalId || pet;
 
-    //  Make sure the animal exists
+    if (!targetAnimalId) {
+      return res.status(400).json({
+        success: false,
+        message: "Animal id is required",
+      });
+    }
+
+    if (!contactPhone) {
+      return res.status(400).json({
+        success: false,
+        message: "contactPhone is required",
+      });
+    }
+
     const animalDoc = await Animal.findById(targetAnimalId);
     if (!animalDoc) {
       return res
@@ -97,20 +100,19 @@ const createAdoptionRequest = async (req, res) => {
         .json({ success: false, message: "Animal not found" });
     }
 
-    //  Make sure the animal is still available for adoption
-    if (animalDoc.adoptionStatus !== "available") {
+    if ((animalDoc.status || "Available") !== "Available") {
       return res.status(400).json({
         success: false,
         message: "This animal is not available for adoption",
       });
     }
 
-    // Prevent duplicate pending requests from the same user
     const existing = await AdoptionRequest.findOne({
       pet: targetAnimalId,
       user: req.user.id,
       status: "pending",
     });
+
     if (existing) {
       return res.status(400).json({
         success: false,
@@ -121,83 +123,141 @@ const createAdoptionRequest = async (req, res) => {
     const adoptionRequest = await AdoptionRequest.create({
       pet: targetAnimalId,
       user: req.user.id,
-      message: "",
-      contactPhone: "",
+      contactPhone,
+      message: message || "",
+      address: address || "",
+      reason: reason || "",
     });
+
     await createNotification(
-      user._id,
+      req.user.id,
       "adoption request",
-      "adoption request created",
-      `Your adoption request for ${adoptionRequest.animal.name} has been created.`,
+      "Adoption Request Created",
+      `Your adoption request for ${animalDoc.name} has been created.`,
     );
+
+    if (animalDoc.owner?.toString() !== req.user.id) {
+      await createNotification(
+        animalDoc.owner,
+        "adoption request",
+        "New Adoption Request",
+        `A new adoption request was submitted for ${animalDoc.name}.`,
+      );
+    }
+
     res.status(201).json({ success: true, data: adoptionRequest });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
   }
 };
 
-// APPROVE ADOPTION REQUEST
-// DELETE ADOPTION REQUEST (User cancels their own request)
 const deleteAdoptionRequest = async (req, res) => {
   try {
-    // Convert string user ID to ObjectId for proper comparison
-    const userObjectId = new mongoose.Types.ObjectId(req.user.id);
-    
-    const adoptionRequest = await AdoptionRequest.findOneAndDelete({
-      _id: req.params.id,
-      requester: userObjectId  // Now both are ObjectIds
-    });
-    
+    const adoptionRequest = await AdoptionRequest.findById(
+      req.params.id,
+    ).populate("pet", "name owner");
+
     if (!adoptionRequest) {
       return res.status(404).json({
         success: false,
-        message: "Adoption request not found or you don't have permission"
+        message: "Adoption request not found",
       });
+    }
+
+    if (adoptionRequest.user.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only cancel your own request",
+      });
+    }
+
+    if (adoptionRequest.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending requests can be cancelled",
+      });
+    }
+
+    adoptionRequest.status = "cancelled";
+    await adoptionRequest.save();
+
+    await createNotification(
+      req.user.id,
+      "adoption request",
+      "Adoption Request Cancelled",
+      `Your adoption request for ${adoptionRequest.pet.name} has been cancelled.`,
+    );
+
+    if (adoptionRequest.pet?.owner?.toString() !== req.user.id) {
+      await createNotification(
+        adoptionRequest.pet.owner,
+        "adoption request",
+        "Adoption Request Cancelled",
+        `An adoption request for ${adoptionRequest.pet.name} was cancelled by the requester.`,
+      );
     }
 
     res.status(200).json({
       success: true,
-      message: "Adoption request deleted successfully"
+      message: "Adoption request cancelled successfully",
+      data: adoptionRequest,
     });
   } catch (error) {
-    console.error("Delete error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
-};  
+};
+
 const approveAdoptionRequest = async (req, res) => {
   try {
-    const adoptionRequest = await AdoptionRequest.findById(req.params.id);
+    const adoptionRequest = await AdoptionRequest.findById(
+      req.params.id,
+    ).populate("pet", "name owner");
+
     if (!adoptionRequest) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Adoption request not found" });
+      return res.status(404).json({
+        success: false,
+        message: "Adoption request not found",
+      });
     }
 
-    //  Mark this request as approved
+    if (
+      req.user.role === "petshop" &&
+      adoptionRequest.pet?.owner?.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Forbidden - You can only approve requests for your own animals",
+      });
+    }
+
     adoptionRequest.status = "approved";
-    adoptionRequest.decisionDate = Date.now();
+    adoptionRequest.reviewedBy = req.user.id;
+    adoptionRequest.reviewedAt = new Date();
     await adoptionRequest.save();
 
-    // Mark the animal as adopted so it's no longer available
-    await Animal.findByIdAndUpdate(adoptionRequest.pet, {
-      adoptionStatus: "adopted",
+    await Animal.findByIdAndUpdate(adoptionRequest.pet._id, {
+      status: "Adopted",
     });
-    await createNotification(
-          user._id,
-          "adoption request",
-          "adoption request submitted",
-          `Your adoption request for ${adoptionRequest.animal.name} has been submitted.`,
-      );
 
-    //  Auto-reject all other pending requests for this same animal
-    // $ne means "not equal" — skips the request we just approved
+    await createNotification(
+      adoptionRequest.user,
+      "adoption request",
+      "Adoption Request Approved",
+      `Your adoption request for ${adoptionRequest.pet.name} has been approved.`,
+    );
+
     await AdoptionRequest.updateMany(
       {
-        pet: adoptionRequest.pet,
+        pet: adoptionRequest.pet._id,
         _id: { $ne: adoptionRequest._id },
         status: "pending",
       },
-      { status: "rejected", decisionDate: Date.now() },
+      {
+        status: "rejected",
+        reviewedBy: req.user.id,
+        reviewedAt: new Date(),
+      },
     );
 
     res.status(200).json({ success: true, data: adoptionRequest });
@@ -206,30 +266,47 @@ const approveAdoptionRequest = async (req, res) => {
   }
 };
 
-// REJECT ADOPTION REQUEST
-
 const rejectAdoptionRequest = async (req, res) => {
   try {
-    const adoptionRequest = await AdoptionRequest.findByIdAndUpdate(
+    const adoptionRequest = await AdoptionRequest.findById(
       req.params.id,
-      {
-        status: "rejected",
-        decisionDate: Date.now(),
-        rejectionReason: req.body.rejectionReason, // optional reason from petshop
-      },
-      { new: true, runValidators: true },
-    );
+    ).populate("pet", "name owner");
+
     if (!adoptionRequest) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Adoption request not found" });
+      return res.status(404).json({
+        success: false,
+        message: "Adoption request not found",
+      });
     }
+
+    if (
+      req.user.role === "petshop" &&
+      adoptionRequest.pet?.owner?.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Forbidden - You can only reject requests for your own animals",
+      });
+    }
+
+    adoptionRequest.status = "rejected";
+    adoptionRequest.notes = req.body.rejectionReason || adoptionRequest.notes;
+    adoptionRequest.reviewedBy = req.user.id;
+    adoptionRequest.reviewedAt = new Date();
+    await adoptionRequest.save();
+
+    await Animal.findByIdAndUpdate(adoptionRequest.pet._id, {
+      status: "Available",
+    });
+
     await createNotification(
-      user._id,
+      adoptionRequest.user,
       "adoption request",
-      "adoption request rejected",
-      `Your adoption request for ${adoptionRequest.animal.name} has been rejected.`,
+      "Adoption Request Rejected",
+      `Your adoption request for ${adoptionRequest.pet.name} has been rejected.`,
     );
+
     res.status(200).json({ success: true, data: adoptionRequest });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

@@ -51,7 +51,6 @@ app.use("/api/animals", animalRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/petshops", petShopRoutes);
 app.use("/api/veterinarians", veterinarianRoutes);
-app.use("/api/adoption-requests", adoptionRequestRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/posts", postRoutes);

@@ -1,31 +1,14 @@
 const IMAGE_KEYS = [
+  "image",
   "url",
   "path",
   "src",
   "filename",
   "file",
-  "image",
-  "photo",
-  "profilePhoto",
-  "profilePicture",
-  "profileImage",
-  "avatar",
   "picture",
-  "googleImage",
-  "googlePhoto",
 ];
 
-const USER_IMAGE_KEYS = [
-  "image",
-  "profilePhoto",
-  "profilePicture",
-  "profileImage",
-  "avatar",
-  "photo",
-  "picture",
-  "googleImage",
-  "googlePhoto",
-];
+const USER_IMAGE_KEYS = ["image", "googleImage", "facebookImage"];
 
 const resolveImageCandidate = (value) => {
   if (!value) return null;

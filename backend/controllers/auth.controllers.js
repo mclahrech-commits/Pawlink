@@ -213,7 +213,6 @@ exports.login = async (req, res) => {
         role: user.role,
         verified: user.verified,
         image: user.image,
-        profilePhoto: user.image,
         verificationStatus: user.verificationStatus ?? null,
       },
     });
@@ -396,10 +395,10 @@ exports.forgotPassword = async (req, res) => {
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     await sendEmail(email, resetUrl, "reset-password", user.name);
     await createNotification(
-    user._id,
-    "password reset",
-    "Password Reset Requested",
-    `A new password reset request was received for your account.`,
+      user._id,
+      "password reset",
+      "Password Reset Requested",
+      `A new password reset request was received for your account.`,
     );
 
     res.json({ success: true, message: "Password reset email sent" });
@@ -438,10 +437,10 @@ exports.resetPassword = async (req, res) => {
     user.password = await bcrypt.hash(password, 10);
     await user.save();
     await createNotification(
-    user._id,
-    "reset password",
-    "Password Reset Successfully",
-    `Your password has been reset successfully.`,
+      user._id,
+      "reset password",
+      "Password Reset Successfully",
+      `Your password has been reset successfully.`,
     );
 
     res.json({ success: true, message: "Password updated successfully" });
@@ -486,7 +485,6 @@ exports.getMe = async (req, res) => {
       email: user.email,
       role: user.role,
       image: user.image,
-      profilePhoto: user.image,
       verified: user.verified,
       verificationStatus: user.verificationStatus ?? null,
     };

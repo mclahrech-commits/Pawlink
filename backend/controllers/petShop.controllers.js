@@ -95,7 +95,9 @@ const updatePetShop = async (req, res) => {
       updates.ownershipProof = toRelativePath(ownershipProofFile.path);
     }
     if (req.files?.businessLicense?.[0]) {
-      updates.businessLicense = toRelativePath(req.files.businessLicense[0].path);
+      updates.businessLicense = toRelativePath(
+        req.files.businessLicense[0].path,
+      );
     }
     if (req.files?.businessRegistration?.[0]) {
       updates.businessRegistration = toRelativePath(
@@ -119,6 +121,7 @@ const updatePetShop = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Pet shop not found" });
     }
+
     res.status(200).json({ success: true, data: updatedPetShop });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });

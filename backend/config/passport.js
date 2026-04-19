@@ -107,14 +107,15 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
               const existingUser = await User.findOne({ email });
               if (existingUser) {
                 await createNotification(
-                existingUser._id,
-                "login",
-                "New Login",
-                `A new login to your account was detected.`,
+                  existingUser._id,
+                  "login",
+                  "New Login",
+                  `A new login to your account was detected.`,
                 );
                 existingUser.facebookId = profile.id;
                 existingUser.verified = true;
                 existingUser.image = facebookImage || existingUser.image;
+
                 await existingUser.save();
                 return done(null, existingUser);
               }

@@ -246,164 +246,62 @@ useEffect(() => {
     alert(err.message || "Failed to cancel request. Please try again.");
   }
 };
-  if (loading) return (
-  <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-    <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
-  </div>
-)
-
   if (loading)
     return (
-      <div className="adopt-page loading-state">
+      <div
+        className="adopt-page loading-state"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F5F2EC",
+          padding: "110px 20px 20px",
+        }}
+      >
         <p>Loading pet details…</p>
       </div>
     );
 
   if (error)
     return (
-      <div className="adopt-page error-state">
+      <div
+        className="adopt-page error-state"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F5F2EC",
+          padding: "110px 20px 20px",
+        }}
+      >
         <p>{error}</p>
       </div>
     );
 
   if (!pet)
     return (
-      <div className="adopt-page not-found">
+      <div
+        className="adopt-page not-found"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F5F2EC",
+          padding: "110px 20px 20px",
+        }}
+      >
         <p>Pet not found.</p>
       </div>
     );
 
   if (submitted)
     return (
-      <div style={{
-        marginTop:"-70px",
-        minHeight: '100vh',
-        backgroundColor: '#F5F2EC',
-        fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
-        padding: '40px 20px',
-        boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingTop: '110px'
-      }}>
-        <div style={{
-          backgroundColor: 'white',
-          borderRadius: '24px',
-          padding: '56px 48px',
-          border: '1px solid #E0DDD6',
-          boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
-          textAlign: 'center',
-          maxWidth: '520px',
-          width: '100%',
-          position: 'relative',
-          overflow: 'hidden',
-          animation: 'fadeUp 0.6s ease'
-        }}>
-          {/* Top gradient line */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '4px',
-            background: 'linear-gradient(90deg, #3A5A40, #588157, #3A5A40)',
-            backgroundSize: '200% 100%',
-            animation: 'shimmer 2s infinite'
-          }} />
-          
-          {/* Icon */}
-          <div style={{
-            fontSize: '72px',
-            marginBottom: '24px',
-            display: 'block',
-            animation: 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
-            filter: 'drop-shadow(0 4px 12px rgba(58,90,64,0.2))'
-          }}>
-            🐾
-          </div>
-          
-          {/* Title */}
-          <h2 style={{
-            margin: '0 0 16px',
-            fontSize: '2rem',
-            fontWeight: 800,
-            color: '#2d3a2e',
-            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
-            animation: 'slideUp 0.5s ease 0.2s both'
-          }}>
-            Request Sent!
-          </h2>
-          
-          {/* Description */}
-          <p style={{
-            margin: '0 0 32px',
-            fontSize: '16px',
-            color: '#5a6a5c',
-            lineHeight: 1.7,
-            fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
-            animation: 'slideUp 0.5s ease 0.3s both'
-          }}>
-            Your adoption request for <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.name}</strong> has been submitted to <strong style={{ color: '#3A5A40', fontWeight: 700 }}>{pet.shop?.name || "the shop"}</strong>. They'll review your application and get back to you soon.
-          </p>
-          
-          {/* Buttons */}
-          <div style={{
-  display: 'flex',
-  gap: '16px',
-  justifyContent: 'center',
-  flexWrap: 'wrap',
-  animation: 'slideUp 0.5s ease 0.4s both'
-}}>
-  <button 
-    onClick={() => navigate("/pets")}
-    style={{
-      padding: '14px 32px',
-      borderRadius: '14px',
-      border: '2px solid #E0DDD6',
-      fontSize: '14px',
-      fontWeight: 700,
-      cursor: 'pointer',
-      fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
-      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '8px',
-      backgroundColor: '#F5F2EC',
-      color: '#3A5A40',
-      textDecoration: 'none',
-      position: 'relative',
-      overflow: 'hidden',
-      transform: 'translateY(0)',
-      boxShadow: 'none'
-    }}
-    onMouseEnter={(e) => {
-      e.target.style.backgroundColor = '#E8E5DF';
-      e.target.style.borderColor = '#3A5A40';
-      e.target.style.transform = 'translateY(-3px)';
-      e.target.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
-    }}
-    onMouseLeave={(e) => {
-      e.target.style.backgroundColor = '#F5F2EC';
-      e.target.style.borderColor = '#E0DDD6';
-      e.target.style.transform = 'translateY(0)';
-      e.target.style.boxShadow = 'none';
-    }}
-    onMouseDown={(e) => {
-      e.target.style.transform = 'translateY(-1px)';
-    }}
-    onMouseUp={(e) => {
-      e.target.style.transform = 'translateY(-3px)';
-    }}
-  >
-    Browse More Pets
-  </button>
-</div>
-        </div>
-        {/* Inject keyframes */}
+      <div className="adopt-page success-page">
         <style>{`
           .adopt-page.success-page {
-            margin-top: -70px;
             min-height: 100vh;
             background-color: #F5F2EC;
             font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -426,7 +324,7 @@ useEffect(() => {
             width: 100%;
             position: relative;
             overflow: hidden;
-            animation: fadeUp 0.6s ease forwards;
+            animation: completionFadeUp 0.6s ease forwards;
           }
 
           .success-page .success-content::before {
@@ -438,14 +336,14 @@ useEffect(() => {
             height: 4px;
             background: linear-gradient(90deg, #3A5A40, #588157, #3A5A40);
             background-size: 200% 100%;
-            animation: shimmer 2s infinite;
+            animation: completionShimmer 2s linear infinite;
           }
 
           .success-page .success-icon {
             font-size: 72px;
             margin-bottom: 24px;
             display: block;
-            animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            animation: completionBounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
             filter: drop-shadow(0 4px 12px rgba(58,90,64,0.2));
             position: relative;
             z-index: 1;
@@ -457,7 +355,7 @@ useEffect(() => {
             font-weight: 800;
             color: #2d3a2e;
             font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-            animation: slideUp 0.5s ease 0.2s both;
+            animation: completionSlideUp 0.5s ease 0.2s both;
           }
 
           .success-page .success-content p {
@@ -466,7 +364,7 @@ useEffect(() => {
             color: #5a6a5c;
             line-height: 1.7;
             font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-            animation: slideUp 0.5s ease 0.3s both;
+            animation: completionSlideUp 0.5s ease 0.3s both;
           }
 
           .success-page .success-content strong {
@@ -479,7 +377,7 @@ useEffect(() => {
             gap: 16px;
             justify-content: center;
             flex-wrap: wrap;
-            animation: slideUp 0.5s ease 0.4s both;
+            animation: completionSlideUp 0.5s ease 0.4s both;
           }
 
           .success-page .btn-primary,
@@ -533,26 +431,37 @@ useEffect(() => {
             transform: translateY(-1px);
           }
 
-          @keyframes fadeUp {
+          @keyframes completionFadeUp {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
           }
 
-          @keyframes shimmer {
+          @keyframes completionShimmer {
             0% { background-position: -200% 0; }
             100% { background-position: 200% 0; }
           }
 
-          @keyframes bounceIn {
+          @keyframes completionBounceIn {
             0% { opacity: 0; transform: scale(0.3) translateY(-30px); }
             50% { transform: scale(1.05) translateY(0); }
             70% { transform: scale(0.9); }
             100% { opacity: 1; transform: scale(1); }
           }
 
-          @keyframes slideUp {
+          @keyframes completionSlideUp {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .success-page .success-content,
+            .success-page .success-content::before,
+            .success-page .success-icon,
+            .success-page .success-content h2,
+            .success-page .success-content p,
+            .success-page .success-buttons {
+              animation: none !important;
+            }
           }
 
           @media (max-width: 600px) {
@@ -591,8 +500,8 @@ useEffect(() => {
             <button onClick={() => navigate("/pets")} className="btn-secondary">
               Browse More Pets
             </button>
-            <button onClick={() => navigate(`/pets/${pet._id}`)} className="btn-primary">
-              Visit Pet Page
+            <button onClick={() => navigate("/my-adoption-requests")} className="btn-primary">
+              See My Adoption Request
             </button>
           </div>
         </div>
@@ -600,7 +509,7 @@ useEffect(() => {
     );
 
   return (
-    <div className="adopt-page" style={{marginTop:"-70px"}}>
+    <div className="adopt-page">
       <style>{`
       
         .adopt-page {
@@ -2030,7 +1939,9 @@ useEffect(() => {
                     {pet.gender}
                   </span>
                 </div>
-                <p className="pet-bio">{pet.bio}</p>
+                <p className="pet-bio">
+                  {pet.description || pet.bio || "No description available."}
+                </p>
                 <p className="traits-label">Traits</p>
                 <div className="traits-container">
                   {pet.traits?.length > 0 ? (
