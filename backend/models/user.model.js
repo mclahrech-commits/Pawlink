@@ -60,14 +60,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
-    googleImage: {
-      type: String,
-      default: "",
-    },
-    facebookImage: {
-      type: String,
-      default: "",
-    },
     role: {
       type: String,
       enum: ["user", "admin", "veterinarian", "petshop"],
