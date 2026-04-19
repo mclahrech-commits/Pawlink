@@ -20,6 +20,7 @@ router.put(
     { name: "businessLicense", maxCount: 1 },
     { name: "businessRegistration", maxCount: 1 },
     { name: "ownershipProof", maxCount: 1 },
+    { name: "taxIdentificationNumber", maxCount: 1 },
     // Kept for compatibility with shared EditProfile uploader field naming.
     { name: "licenseCertificate", maxCount: 1 },
   ]),
