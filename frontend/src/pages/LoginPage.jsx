@@ -12,6 +12,8 @@ const schema = z.object({
 
 const images = ["/slider1.jpg", "/slider2.jpg", "/slider3.jpg"];
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
 const oauthErrorMessage = (code) => {
   const map = {
     google_auth_failed: "Google sign-in failed. Please try again.",
@@ -551,9 +553,7 @@ const LoginPage = () => {
                 type="button"
                 className="social-button"
                 onClick={() =>
-                  window.location.assign(
-                    "http://localhost:3000/api/auth/google",
-                  )
+                  window.location.assign(`${API_URL}/auth/google`)
                 }
               >
                 <img src="/Google.svg" alt="Google" /> Google
@@ -562,9 +562,7 @@ const LoginPage = () => {
                 type="button"
                 className="social-button"
                 onClick={() =>
-                  window.location.assign(
-                    "http://localhost:3000/api/auth/facebook",
-                  )
+                  window.location.assign(`${API_URL}/auth/facebook`)
                 }
               >
                 <img src="/Facebook2.svg" alt="Facebook" /> Facebook
