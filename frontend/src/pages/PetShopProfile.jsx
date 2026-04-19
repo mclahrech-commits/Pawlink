@@ -395,19 +395,19 @@ const PetShopProfile = () => {
       const details = {};
 
       for (const review of reviews) {
-        if (review.reviewer?._id && !reviewerDetails[review.reviewer._id]) {
+        const rid = review.reviewer?._id;
+        // Use ref to track fetched IDs — avoids adding reviewerDetails to deps (infinite loop)
+        if (rid && !fetchedReviewerIdsRef.current.has(rid)) {
+          fetchedReviewerIdsRef.current.add(rid);
           try {
-            const res = await fetch(
-              `http://localhost:3000/api/users/${review.reviewer._id}`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              },
-            );
+            const res = await fetch(`http://localhost:3000/api/users/${rid}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
             const data = await res.json();
 
             if (data.success) {
               const userData = data.user || data.data || {};
-              details[review.reviewer._id] = {
+              details[rid] = {
                 name: userData.name || null,
                 shopName: userData.shopName || null,
                 image: userData.image || null,
@@ -415,7 +415,7 @@ const PetShopProfile = () => {
               };
             }
           } catch (err) {
-            console.error("Failed to fetch user:", err);
+            console.error("Failed to fetch reviewer:", err);
           }
         }
       }
@@ -2447,7 +2447,13 @@ const PetShopProfile = () => {
             <div className="glass-card profile-card">
               <div className="avatar-container">
                 <div className="avatar">
-                  <img src={getImageUrl(shop.image || shop.profilePhoto) || DEFAULT_AVATAR} alt="shop" />
+                  <img
+                    src={
+                      getImageUrl(shop.image || shop.profilePhoto) ||
+                      DEFAULT_AVATAR
+                    }
+                    alt="shop"
+                  />
                 </div>
                 <div className="verified-badge">
                   <ShieldCheck size={12} color="white" />

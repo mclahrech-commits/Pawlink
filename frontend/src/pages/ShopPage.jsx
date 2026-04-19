@@ -421,7 +421,8 @@ const ShopPage = () => {
         const data = await fetchProducts({ owner: ownerFilter });
         setProducts(data);
       } catch (err) {
-        setError("Failed to load products");
+        console.error("Failed to load products:", err);
+        setError("Failed to load products. Please refresh.");
       } finally {
         setLoading(false);
       }
@@ -1700,8 +1701,9 @@ const ShopPage = () => {
             <p className="shop-header-title">Pawlink Store</p>
             <h1>Pet Shop</h1>
             <p className="shop-header-count">
-              {filtered.length} product{filtered.length !== 1 ? "s" : ""}{" "}
-              available
+              {loading
+                ? "Loading products…"
+                : `${filtered.length} product${filtered.length !== 1 ? "s" : ""} available`}
             </p>
           </div>
 
@@ -1725,6 +1727,19 @@ const ShopPage = () => {
             </button>
           </div>
         </div>
+
+        {error && (
+          <p
+            style={{
+              color: "#c0392b",
+              fontSize: "13px",
+              fontWeight: "600",
+              marginBottom: "16px",
+            }}
+          >
+            {error}
+          </p>
+        )}
 
         <TagSearchBar
           tags={searchTags}

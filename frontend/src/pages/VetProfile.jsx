@@ -193,7 +193,6 @@ const AdminModal = ({
   onClose,
 }) => {
   if (!modal) return null;
-  const isReport = modal === "report";
   const colors = {
     ban: "#c0392b",
     delete: "#c0392b",
@@ -553,7 +552,7 @@ const VetProfile = () => {
     };
 
     loadVet();
-  }, [id]);
+  }, [id, navigate]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {

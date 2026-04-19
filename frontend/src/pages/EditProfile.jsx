@@ -6,28 +6,6 @@ import '@fontsource/sail'
 import { useUser } from "../components/UserContext";
 import { getImageUrl, getUserAvatar } from "../utils/getImageUrl";
 
-const cardStyle = {
-  backgroundColor: 'rgba(255,255,255,0.75)',
-  backdropFilter: 'blur(10px)',
-  borderRadius: '20px',
-  border: '1px solid rgba(255,255,255,0.9)',
-  boxShadow: '0 2px 20px rgba(58,90,64,0.08)',
-}
-
-const inputStyle = {
-  width: '100%',
-  padding: '11px 14px',
-  borderRadius: '12px',
-  border: '1px solid rgba(58,90,64,0.2)',
-  backgroundColor: 'rgba(255,255,255,0.8)',
-  fontSize: '13px',
-  color: '#2d3a2e',
-  fontFamily: 'Manrope, sans-serif',
-  boxSizing: 'border-box',
-  outline: 'none',
-  transition: 'border-color 0.2s',
-}
-
 const roleLabel = {
   user: "User",
   veterinarian: "Vet",
@@ -35,15 +13,20 @@ const roleLabel = {
   admin: "Admin",
 };
 
-const formatCardNumber = (v) => v.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim()
-const formatExpiry = (v) => { 
-  const d = v.replace(/\D/g,'').slice(0,4); 
-  return d.length > 2 ? d.slice(0,2)+'/'+d.slice(2) : d 
-}
+const formatCardNumber = (v) =>
+  v
+    .replace(/\D/g, "")
+    .slice(0, 16)
+    .replace(/(.{4})/g, "$1 ")
+    .trim();
+const formatExpiry = (v) => {
+  const d = v.replace(/\D/g, "").slice(0, 4);
+  return d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
+};
 
 const EditProfile = () => {
-  const { user, updateUser, logout } = useUser()
-  const navigate = useNavigate()
+  const { user, updateUser, logout } = useUser();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!user) {
@@ -79,8 +62,7 @@ const EditProfile = () => {
   const photoRef = useRef();
   const licenseCertRef = useRef();
   const idDocRef = useRef();
-
-  const userId = user?._id || user?.id
+  const formInitializedRef = useRef(false);
 
   useEffect(() => {
     if (!user && !localStorage.getItem("token")) {
@@ -88,7 +70,10 @@ const EditProfile = () => {
       return;
     }
 
-    if (user) {
+    if (user && !formInitializedRef.current) {
+      formInitializedRef.current = true;
+      // Form initialization from async-loaded user context — one-shot sync, not a cascading pattern
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm({
         displayName: user.name || "",
         location: user.location || user.address || "",
@@ -107,18 +92,18 @@ const EditProfile = () => {
   }, [user, navigate]);
 
   const handleChange = (field) => (e) => {
-    let value = e.target.value
-    
-    if (field === 'cardNumber') {
-      value = formatCardNumber(value)
-    } else if (field === 'cardExpiry') {
-      value = formatExpiry(value)
-    } else if (field === 'cardCvv') {
-      value = value.replace(/\D/g,'').slice(0,4)
+    let value = e.target.value;
+
+    if (field === "cardNumber") {
+      value = formatCardNumber(value);
+    } else if (field === "cardExpiry") {
+      value = formatExpiry(value);
+    } else if (field === "cardCvv") {
+      value = value.replace(/\D/g, "").slice(0, 4);
     }
-    
-    setForm(prev => ({ ...prev, [field]: value }))
-  }
+
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handlePhotoChange = (e) => {
     const file = e.target.files[0]
@@ -159,7 +144,7 @@ const handleBack = () => {
     } else if (user.role === "petshop") {
       payload.shopName = form.jobTitle;
       payload.address = form.location;
-      payload.cardNumber = form.cardNumber.replace(/\s/g, '');
+      payload.cardNumber = form.cardNumber.replace(/\s/g, "");
       payload.cardExpiry = form.cardExpiry;
       payload.cardCvv = form.cardCvv;
       payload.cardHolderName = form.cardHolderName;
@@ -180,13 +165,16 @@ const handleBack = () => {
 
     try {
       const formData = new FormData();
-      Object.keys(payload).forEach(key => {
+      Object.keys(payload).forEach((key) => {
         if (payload[key] != null) formData.append(key, payload[key]);
       });
-      
-      if (photoRef.current?.files[0]) formData.append("image", photoRef.current.files[0]);
-      if (licenseCertRef.current?.files[0]) formData.append("licenseCertificate", licenseCertRef.current.files[0]);
-      if (idDocRef.current?.files[0]) formData.append("identificationDocument", idDocRef.current.files[0]);
+
+      if (photoRef.current?.files[0])
+        formData.append("image", photoRef.current.files[0]);
+      if (licenseCertRef.current?.files[0])
+        formData.append("licenseCertificate", licenseCertRef.current.files[0]);
+      if (idDocRef.current?.files[0])
+        formData.append("identificationDocument", idDocRef.current.files[0]);
 
       const res = await fetch(endpoint, {
         method: "PUT",
@@ -225,7 +213,7 @@ const handleBack = () => {
           telegram: updated.telegram ?? form.telegram,
           licenseNumber: updated.licenseNumber ?? form.licenseNumber,
         });
-        setPhoto(updated.image || user.image); 
+        setPhoto(updated.image || user.image);
         setSaved(true);
         setTimeout(() => setSaved(false), 2500);
       } else {
@@ -238,9 +226,9 @@ const handleBack = () => {
   };
 
   const handleLogout = () => {
-    logout()
-    navigate('/')
-  }
+    logout();
+    navigate("/");
+  };
 
   const sideNavItems = [
     { icon: <User size={16} />, label: 'Personal Info' },
@@ -250,26 +238,21 @@ const handleBack = () => {
 
   const handleNavClick = (item) => {
     if (item.danger) {
-      handleLogout()
-    } else if (item.label === 'Add Profile') {
-      navigate('/register?mode=add')
+      handleLogout();
+    } else if (item.label === "Add Profile") {
+      navigate("/register?mode=add");
     } else {
-      setActiveNav(item.label)
+      setActiveNav(item.label);
     }
-  }
+  };
 
   if (!user) {
-    return (
-      <div className="loading-screen">
-        Loading...
-      </div>
-    )
+    return <div className="loading-screen">Loading...</div>;
   }
 
-  const avatarSrc =
-    getImageUrl(photo) || getUserAvatar(user);
+  const avatarSrc = getImageUrl(photo) || getUserAvatar(user);
   return (
-    <div className="edit-profile-page" style={{marginTop:"-70px"}}>
+    <div className="edit-profile-page" style={{ marginTop: "-70px" }}>
       <style>{`
         .edit-profile-page {
           min-height: 100vh;
@@ -875,10 +858,7 @@ const handleBack = () => {
             <h2 className="sidebar-title">Settings</h2>
 
             <div className="user-badge">
-              <img
-                src={avatarSrc}
-                alt=""
-              />
+              <img src={avatarSrc} alt="" />
               <div className="user-info">
                 <p className="user-name">{user.name}</p>
                 <p className="user-role">{roleLabel[user.role] || user.role}</p>
@@ -891,7 +871,7 @@ const handleBack = () => {
               {sideNavItems.map((item) => (
                 <button
                   key={item.label}
-                  className={`nav-item ${activeNav === item.label ? 'active' : ''} ${item.danger ? 'danger' : ''}`}
+                  className={`nav-item ${activeNav === item.label ? "active" : ""} ${item.danger ? "danger" : ""}`}
                   onClick={() => handleNavClick(item)}
                 >
                   {item.icon} <span>{item.label}</span>
@@ -915,14 +895,13 @@ const handleBack = () => {
             </div>
           </div>
 
-          {error && (
-            <div className="error-banner">
-              {error}
-            </div>
-          )}
+          {error && <div className="error-banner">{error}</div>}
 
           <div className="avatar-section">
-            <div className="avatar-upload" onClick={() => photoRef.current.click()}>
+            <div
+              className="avatar-upload"
+              onClick={() => photoRef.current.click()}
+            >
               <div className="avatar-preview">
                 <img src={avatarSrc} alt="profile" />
               </div>
@@ -930,27 +909,41 @@ const handleBack = () => {
                 <Camera size={12} color="white" />
               </div>
             </div>
-            <input ref={photoRef} type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: "none" }} />
+            <input
+              ref={photoRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              style={{ display: "none" }}
+            />
             <p className="avatar-hint">JPG, GIF or PNG. Max size of 5MB</p>
           </div>
 
-          {(user.role === 'veterinarian' || user.role === 'petshop') && (
-            <div className={`verification-banner ${user.verificationStatus || 'pending'}`}>
+          {(user.role === "veterinarian" || user.role === "petshop") && (
+            <div
+              className={`verification-banner ${user.verificationStatus || "pending"}`}
+            >
               <span className="verification-icon">
-                {user.verificationStatus === 'approved' ? '✅' : user.verificationStatus === 'rejected' ? '❌' : '⏳'}
+                {user.verificationStatus === "approved"
+                  ? "✅"
+                  : user.verificationStatus === "rejected"
+                    ? "❌"
+                    : "⏳"}
               </span>
               <div className="verification-content">
                 <h4>
-                  {user.verificationStatus === 'approved' ? 'Account Verified' : 
-                   user.verificationStatus === 'rejected' ? 'Verification Rejected' : 
-                   'Pending Verification'}
+                  {user.verificationStatus === "approved"
+                    ? "Account Verified"
+                    : user.verificationStatus === "rejected"
+                      ? "Verification Rejected"
+                      : "Pending Verification"}
                 </h4>
                 <p>
-                  {user.verificationStatus === 'approved' ? 
-                    'Your account is fully verified. All features are unlocked.' :
-                    user.verificationStatus === 'rejected' ? 
-                    'Your documents were rejected. Please re-upload valid documents below.' :
-                    'Your documents are under review. Booking and posting will be unlocked once approved.'}
+                  {user.verificationStatus === "approved"
+                    ? "Your account is fully verified. All features are unlocked."
+                    : user.verificationStatus === "rejected"
+                      ? "Your documents were rejected. Please re-upload valid documents below."
+                      : "Your documents are under review. Booking and posting will be unlocked once approved."}
                 </p>
               </div>
             </div>
@@ -960,21 +953,21 @@ const handleBack = () => {
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">Display Name</label>
-                <input 
-                  value={form.displayName} 
-                  onChange={handleChange('displayName')} 
-                  className="form-input" 
-                  placeholder='Your name' 
+                <input
+                  value={form.displayName}
+                  onChange={handleChange("displayName")}
+                  className="form-input"
+                  placeholder="Your name"
                 />
               </div>
               <div className="form-group">
                 <label className="form-label">Location</label>
                 <div className="input-wrapper">
-                  <input 
-                    value={form.location} 
-                    onChange={handleChange('location')} 
-                    className="form-input" 
-                    placeholder='Your city' 
+                  <input
+                    value={form.location}
+                    onChange={handleChange("location")}
+                    className="form-input"
+                    placeholder="Your city"
                   />
                   <MapPin size={14} className="input-icon" />
                 </div>
@@ -986,11 +979,11 @@ const handleBack = () => {
               <div className="form-group">
                 <label className="form-label">Phone Number</label>
                 <div className="input-wrapper">
-                  <input 
-                    value={form.phone} 
-                    onChange={handleChange('phone')} 
-                    className="form-input" 
-                    placeholder='+1 234 567 890' 
+                  <input
+                    value={form.phone}
+                    onChange={handleChange("phone")}
+                    className="form-input"
+                    placeholder="+1 234 567 890"
                   />
                   <Phone size={14} className="input-icon" />
                 </div>
@@ -998,11 +991,11 @@ const handleBack = () => {
               <div className="form-group">
                 <label className="form-label">Telegram</label>
                 <div className="input-wrapper">
-                  <input 
-                    value={form.telegram} 
-                    onChange={handleChange('telegram')} 
-                    className="form-input" 
-                    placeholder='@username' 
+                  <input
+                    value={form.telegram}
+                    onChange={handleChange("telegram")}
+                    className="form-input"
+                    placeholder="@username"
                   />
                   <MessageCircle size={14} className="input-icon" />
                 </div>
@@ -1020,7 +1013,11 @@ const handleBack = () => {
                     value={form.jobTitle}
                     onChange={handleChange("jobTitle")}
                     className="form-input"
-                    placeholder={user.role === "veterinarian" ? "e.g. Small Animal Medicine" : "Your shop name"}
+                    placeholder={
+                      user.role === "veterinarian"
+                        ? "e.g. Small Animal Medicine"
+                        : "Your shop name"
+                    }
                   />
                   <Briefcase size={14} className="input-icon" />
                 </div>
@@ -1061,16 +1058,17 @@ const handleBack = () => {
                   <h3>Payout Card Details</h3>
                 </div>
                 <p className="card-hint">
-                  Enter your bank card details for receiving payouts from sales. This information is encrypted and stored securely.
+                  Enter your bank card details for receiving payouts from sales.
+                  This information is encrypted and stored securely.
                 </p>
 
                 <div className="form-grid">
                   <div className="form-group">
                     <label className="form-label">Card Number</label>
-                    <input 
-                      value={form.cardNumber} 
-                      onChange={handleChange('cardNumber')} 
-                      placeholder='0000 0000 0000 0000' 
+                    <input
+                      value={form.cardNumber}
+                      onChange={handleChange("cardNumber")}
+                      placeholder="0000 0000 0000 0000"
                       className="form-input"
                       maxLength={19}
                     />
@@ -1079,20 +1077,20 @@ const handleBack = () => {
                   <div className="form-row">
                     <div className="form-group">
                       <label className="form-label">Expiry Date</label>
-                      <input 
-                        value={form.cardExpiry} 
-                        onChange={handleChange('cardExpiry')} 
-                        placeholder='MM/YY' 
+                      <input
+                        value={form.cardExpiry}
+                        onChange={handleChange("cardExpiry")}
+                        placeholder="MM/YY"
                         className="form-input"
                         maxLength={5}
                       />
                     </div>
                     <div className="form-group">
                       <label className="form-label">CVV</label>
-                      <input 
-                        value={form.cardCvv} 
-                        onChange={handleChange('cardCvv')} 
-                        placeholder='•••' 
+                      <input
+                        value={form.cardCvv}
+                        onChange={handleChange("cardCvv")}
+                        placeholder="•••"
                         type="password"
                         className="form-input"
                         maxLength={4}
@@ -1102,10 +1100,10 @@ const handleBack = () => {
 
                   <div className="form-group">
                     <label className="form-label">Cardholder Name</label>
-                    <input 
-                      value={form.cardHolderName} 
-                      onChange={handleChange('cardHolderName')} 
-                      placeholder='Name on card' 
+                    <input
+                      value={form.cardHolderName}
+                      onChange={handleChange("cardHolderName")}
+                      placeholder="Name on card"
                       className="form-input"
                     />
                   </div>
@@ -1114,7 +1112,7 @@ const handleBack = () => {
             )}
 
             <div className="form-actions">
-              {(user.role === "veterinarian" || user.role === "petshop") ? (
+              {user.role === "veterinarian" || user.role === "petshop" ? (
                 <div className="id-upload">
                   {user.role === "veterinarian" && (
                     <>
@@ -1130,7 +1128,9 @@ const handleBack = () => {
                         onClick={() => licenseCertRef.current.click()}
                       >
                         <FileText size={14} />
-                        {licenseCertFile ? licenseCertFile.name : "Upload License Certificate"}
+                        {licenseCertFile
+                          ? licenseCertFile.name
+                          : "Upload License Certificate"}
                       </button>
                     </>
                   )}
@@ -1147,13 +1147,17 @@ const handleBack = () => {
                     onClick={() => idDocRef.current.click()}
                   >
                     <FileText size={14} />
-                    {idDocFile ? idDocFile.name : (user.role === "veterinarian" ? "Upload National ID" : "Upload National Identity Card")}
+                    {idDocFile
+                      ? idDocFile.name
+                      : user.role === "veterinarian"
+                        ? "Upload National ID"
+                        : "Upload National Identity Card"}
                   </button>
 
                   <p className="id-hint">
                     <CreditCard size={21} />
-                    {user.role === "veterinarian" 
-                      ? "License Certificate + National ID required for verification must be jpeg, jpg, png, gif, webp (photos)  " 
+                    {user.role === "veterinarian"
+                      ? "License Certificate + National ID required for verification must be jpeg, jpg, png, gif, webp (photos)  "
                       : "National Identity Card required for verification must be jpeg, jpg, png, gif, webp (photos)"}
                   </p>
                 </div>
@@ -1161,10 +1165,7 @@ const handleBack = () => {
                 <div />
               )}
 
-              <button
-                className="save-btn"
-                onClick={handleSave}
-              >
+              <button className="save-btn" onClick={handleSave}>
                 <Save size={14} /> {saved ? "Saved ✓" : "Save Changes"}
               </button>
             </div>
@@ -1172,7 +1173,7 @@ const handleBack = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default EditProfile
+export default EditProfile;
