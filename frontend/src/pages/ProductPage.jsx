@@ -1,67 +1,158 @@
-import React, { useState, useRef, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, Plus, Minus, ShoppingCart, Star, Package, CheckCircle, ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react'
-import '@fontsource/manrope'
-import '@fontsource/sail'
-import { useUser } from '../components/UserContext'
-import CartDrawer from '../components/CartDrawer'
-import { fetchProductById } from '../utils/products'
-import { getImageUrl, getUserAvatar } from '../utils/getImageUrl'
+import React, { useState, useRef, useEffect } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  MapPin,
+  Phone,
+  Truck,
+  Building2,
+  CreditCard,
+  Banknote,
+  Plus,
+  Minus,
+  ShoppingCart,
+  Star,
+  Package,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  X,
+} from "lucide-react";
+import "@fontsource/manrope";
+import "@fontsource/sail";
+import CartDrawer from "../components/CartDrawer";
+import { fetchProductById } from "../utils/products";
+import { getImageUrl } from "../utils/getImageUrl";
 const WILAYAS = [
-  'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
-  'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
-  'Djelfa','Jijel','Sétif','Saïda','Skikda','Sidi Bel Abbès','Annaba','Guelma',
-  'Constantine','Médéa','Mostaganem','M\'Sila','Mascara','Ouargla','Oran','El Bayadh',
-  'Illizi','Bordj Bou Arréridj','Boumerdès','El Tarf','Tindouf','Tissemsilt',
-  'El Oued','Khenchela','Souk Ahras','Tipaza','Mila','Aïn Defla','Naâma',
-  'Aïn Témouchent','Ghardaïa','Relizane','Timimoun','Bordj Badji Mokhtar',
-  'Ouled Djellal','Béni Abbès','In Salah','In Guezzam','Touggourt','Djanet',
-  'El M\'Ghair','El Meniaa',
-]
+  "Adrar",
+  "Chlef",
+  "Laghouat",
+  "Oum El Bouaghi",
+  "Batna",
+  "Béjaïa",
+  "Biskra",
+  "Béchar",
+  "Blida",
+  "Bouira",
+  "Tamanrasset",
+  "Tébessa",
+  "Tlemcen",
+  "Tiaret",
+  "Tizi Ouzou",
+  "Alger",
+  "Djelfa",
+  "Jijel",
+  "Sétif",
+  "Saïda",
+  "Skikda",
+  "Sidi Bel Abbès",
+  "Annaba",
+  "Guelma",
+  "Constantine",
+  "Médéa",
+  "Mostaganem",
+  "M'Sila",
+  "Mascara",
+  "Ouargla",
+  "Oran",
+  "El Bayadh",
+  "Illizi",
+  "Bordj Bou Arréridj",
+  "Boumerdès",
+  "El Tarf",
+  "Tindouf",
+  "Tissemsilt",
+  "El Oued",
+  "Khenchela",
+  "Souk Ahras",
+  "Tipaza",
+  "Mila",
+  "Aïn Defla",
+  "Naâma",
+  "Aïn Témouchent",
+  "Ghardaïa",
+  "Relizane",
+  "Timimoun",
+  "Bordj Badji Mokhtar",
+  "Ouled Djellal",
+  "Béni Abbès",
+  "In Salah",
+  "In Guezzam",
+  "Touggourt",
+  "Djanet",
+  "El M'Ghair",
+  "El Meniaa",
+];
 
 const finalPrice = (price, discount) =>
-  discount > 0 ? price * (1 - discount / 100) : price
+  discount > 0 ? price * (1 - discount / 100) : price;
 
-const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
+const fmt = (n) => Math.round(n).toLocaleString("fr-DZ") + " DZD";
 
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
-  const [step, setStep] = useState('form')
-  const [card, setCard] = useState({ number: '', expiry: '', cvv: '', name: '' })
+  const [step, setStep] = useState("form");
+  const [card, setCard] = useState({
+    number: "",
+    expiry: "",
+    cvv: "",
+    name: "",
+  });
 
-  const formatCardNumber = (v) => v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim()
+  const formatCardNumber = (v) =>
+    v
+      .replace(/\D/g, "")
+      .slice(0, 16)
+      .replace(/(.{4})/g, "$1 ")
+      .trim();
   const formatExpiry = (v) => {
-    const digits = v.replace(/\D/g, '').slice(0, 4)
-    return digits.length > 2 ? digits.slice(0,2) + '/' + digits.slice(2) : digits
-  }
+    const digits = v.replace(/\D/g, "").slice(0, 4);
+    return digits.length > 2
+      ? digits.slice(0, 2) + "/" + digits.slice(2)
+      : digits;
+  };
 
-  const canPay = card.number.replace(/\s/g,'').length === 16 && card.expiry.length === 5 && card.cvv.length >= 3 && card.name.trim().length > 2
+  const canPay =
+    card.number.replace(/\s/g, "").length === 16 &&
+    card.expiry.length === 5 &&
+    card.cvv.length >= 3 &&
+    card.name.trim().length > 2;
 
   const handlePay = () => {
-    setStep('processing')
-    setTimeout(() => { setStep('done'); setTimeout(onSuccess, 1500) }, 2000)
-  }
+    setStep("processing");
+    setTimeout(() => {
+      setStep("done");
+      setTimeout(onSuccess, 1500);
+    }, 2000);
+  };
 
   return (
     <div className="card-modal-overlay" onClick={onClose}>
-      <div className="card-modal-content" onClick={e => e.stopPropagation()}>
-        {step === 'processing' && (
+      <div className="card-modal-content" onClick={(e) => e.stopPropagation()}>
+        {step === "processing" && (
           <div className="card-modal-processing">
             <div className="card-modal-icon">💳</div>
             <p className="card-modal-title">Processing payment…</p>
             <p className="card-modal-subtitle">Please wait</p>
           </div>
         )}
-        {step === 'done' && (
+        {step === "done" && (
           <div className="card-modal-success">
-            <CheckCircle size={48} color='#3A5A40' className="card-modal-check" />
+            <CheckCircle
+              size={48}
+              color="#3A5A40"
+              className="card-modal-check"
+            />
             <p className="card-modal-title">Payment successful!</p>
           </div>
         )}
-        {step === 'form' && (
+        {step === "form" && (
           <>
             <div className="card-modal-header">
               <h3>Card Payment</h3>
-              <button onClick={onClose}><X size={18} color='#aaa' /></button>
+              <button onClick={onClose}>
+                <X size={18} color="#aaa" />
+              </button>
             </div>
             <div className="card-modal-total">
               <span>Total to pay</span>
@@ -70,56 +161,110 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
             <div className="card-modal-form">
               <div>
                 <label>Card Number</label>
-                <input value={card.number} onChange={e => setCard(p => ({ ...p, number: formatCardNumber(e.target.value) }))} placeholder='0000 0000 0000 0000' />
+                <input
+                  value={card.number}
+                  onChange={(e) =>
+                    setCard((p) => ({
+                      ...p,
+                      number: formatCardNumber(e.target.value),
+                    }))
+                  }
+                  placeholder="0000 0000 0000 0000"
+                />
               </div>
               <div className="card-modal-row">
                 <div>
                   <label>Expiry</label>
-                  <input value={card.expiry} onChange={e => setCard(p => ({ ...p, expiry: formatExpiry(e.target.value) }))} placeholder='MM/YY' />
+                  <input
+                    value={card.expiry}
+                    onChange={(e) =>
+                      setCard((p) => ({
+                        ...p,
+                        expiry: formatExpiry(e.target.value),
+                      }))
+                    }
+                    placeholder="MM/YY"
+                  />
                 </div>
                 <div>
                   <label>CVV</label>
-                  <input value={card.cvv} onChange={e => setCard(p => ({ ...p, cvv: e.target.value.replace(/\D/g,'').slice(0,4) }))} placeholder='•••' />
+                  <input
+                    value={card.cvv}
+                    onChange={(e) =>
+                      setCard((p) => ({
+                        ...p,
+                        cvv: e.target.value.replace(/\D/g, "").slice(0, 4),
+                      }))
+                    }
+                    placeholder="•••"
+                  />
                 </div>
               </div>
               <div>
                 <label>Cardholder Name</label>
-                <input value={card.name} onChange={e => setCard(p => ({ ...p, name: e.target.value }))} placeholder='Name on card' />
+                <input
+                  value={card.name}
+                  onChange={(e) =>
+                    setCard((p) => ({ ...p, name: e.target.value }))
+                  }
+                  placeholder="Name on card"
+                />
               </div>
             </div>
-            <button onClick={handlePay} disabled={!canPay} className="card-modal-pay-btn">
+            <button
+              onClick={handlePay}
+              disabled={!canPay}
+              className="card-modal-pay-btn"
+            >
               Pay {fmt(total)}
             </button>
           </>
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
 const WilayaDropdown = ({ value, onChange, error }) => {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const ref = useRef(null)
-  const inputRef = useRef(null)
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const ref = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setSearch('') } }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+        setSearch("");
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
-  const filtered = WILAYAS.filter(w => w.toLowerCase().includes(search.toLowerCase()))
+  const filtered = WILAYAS.filter((w) =>
+    w.toLowerCase().includes(search.toLowerCase()),
+  );
 
   return (
     <div ref={ref} className="wilaya-dropdown">
       <button
-        type='button'
-        onClick={() => { setOpen(o => !o); setTimeout(() => inputRef.current?.focus(), 50) }}
-        className={`wilaya-dropdown-toggle ${error ? 'error' : ''} ${open ? 'open' : ''}`}>
-        <MapPin size={13} color='#aaa' />
-        <span className="wilaya-dropdown-value">{value || 'Select wilaya…'}</span>
-        <ChevronDown size={13} color='#aaa' className={`wilaya-dropdown-chevron ${open ? 'open' : ''}`} />
+        type="button"
+        onClick={() => {
+          setOpen((o) => !o);
+          setTimeout(() => inputRef.current?.focus(), 50);
+        }}
+        className={`wilaya-dropdown-toggle ${error ? "error" : ""} ${open ? "open" : ""}`}
+      >
+        <MapPin size={13} color="#aaa" />
+        <span className="wilaya-dropdown-value">
+          {value || "Select wilaya…"}
+        </span>
+        <ChevronDown
+          size={13}
+          color="#aaa"
+          className={`wilaya-dropdown-chevron ${open ? "open" : ""}`}
+        />
       </button>
 
       {open && (
@@ -128,215 +273,385 @@ const WilayaDropdown = ({ value, onChange, error }) => {
             <input
               ref={inputRef}
               value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder='Search wilaya…'
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search wilaya…"
             />
           </div>
           <div className="wilaya-dropdown-options">
             {filtered.length === 0 ? (
               <p className="wilaya-dropdown-empty">No results</p>
-            ) : filtered.map(w => (
-              <button
-                key={w}
-                type='button'
-                onMouseDown={() => { onChange(w); setOpen(false); setSearch('') }}
-                className={`wilaya-dropdown-option ${w === value ? 'active' : ''}`}>
-                {w}
-                {w === value && <span>✓</span>}
-              </button>
-            ))}
+            ) : (
+              filtered.map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onMouseDown={() => {
+                    onChange(w);
+                    setOpen(false);
+                    setSearch("");
+                  }}
+                  className={`wilaya-dropdown-option ${w === value ? "active" : ""}`}
+                >
+                  {w}
+                  {w === value && <span>✓</span>}
+                </button>
+              ))
+            )}
           </div>
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
 const ProductPage = () => {
-  const { addToCart, setCartOpen } = useUser()
-  const { id } = useParams()
-  const navigate = useNavigate()
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-  const [product, setProduct] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [qty, setQty] = useState(1)
-  const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [qty, setQty] = useState(1);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const [form, setForm] = useState({
-    name: '', phone: '', wilaya: '', delivery: 'desk', address: '', payment: 'cash',
-  })
-  const [showCardModal, setShowCardModal] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  const [errors, setErrors] = useState({})
-  const [reviews, setReviews] = useState([])
-  const [hoverRating, setHoverRating] = useState(0)
-  const [selectedRating, setSelectedRating] = useState(0)
-  const [reviewComment, setReviewComment] = useState('')
-  const [reviewSubmitting, setReviewSubmitting] = useState(false)
+    name: "",
+    phone: "",
+    wilaya: "",
+    delivery: "desk",
+    address: "",
+    payment: "cash",
+  });
+  const [showCardModal, setShowCardModal] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [reviews, setReviews] = useState([]);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await fetchProductById(id)
-        setProduct(data)
-        const reviewsRes = await fetch(`http://localhost:3000/api/products/${id}/reviews`)
-        const reviewsData = await reviewsRes.json()
-        if (reviewsData.success) setReviews(reviewsData.data)
+        const data = await fetchProductById(id);
+        setProduct(data);
+        const reviewsRes = await fetch(
+          `http://localhost:3000/api/products/${id}/reviews`,
+        );
+        const reviewsData = await reviewsRes.json();
+        if (reviewsData.success) setReviews(reviewsData.data);
       } catch (err) {
-        console.error(err)
+        console.error(err);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    load()
-  }, [id])
+    };
+    load();
+  }, [id]);
 
   useEffect(() => {
-    setActiveImageIndex(0)
-  }, [product?.images, product?.image])
+    setActiveImageIndex(0);
+  }, [product?.images, product?.image]);
 
   const placeOrder = async () => {
     try {
-      const token = localStorage.getItem("token")
-      if (!token) { navigate('/login'); return }
+      const token = localStorage.getItem("token");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
       // ✅ After
-const cartRes = await fetch("http://localhost:3000/api/cart", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-  body: JSON.stringify({ productId: product._id, quantity: qty })
-})
-const cartData = await cartRes.json()
-if (!cartData.success) {
-  alert(cartData.message)
-  return  // ← stop here, don't place order
-}
+      const cartRes = await fetch("http://localhost:3000/api/cart", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ productId: product._id, quantity: qty }),
+      });
+      const cartData = await cartRes.json();
+      if (!cartData.success) {
+        alert(cartData.message);
+        return; // ← stop here, don't place order
+      }
       const res = await fetch("http://localhost:3000/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-          shippingAddress: form.delivery === 'home'
-            ? `${form.address}, ${form.wilaya}`
-            : `Desk pickup - ${form.wilaya}`
-        })
-      })
-      const data = await res.json()
+          shippingAddress:
+            form.delivery === "home"
+              ? `${form.address}, ${form.wilaya}`
+              : `Desk pickup - ${form.wilaya}`,
+        }),
+      });
+      const data = await res.json();
       if (data.success) {
-        setSubmitted(true)
+        setSubmitted(true);
       } else {
-        alert(data.message)
+        alert(data.message);
       }
     } catch (err) {
-      console.error(err)
-      alert("Something went wrong!")
+      console.error(err);
+      alert("Something went wrong!");
     }
-  }
+  };
 
-  if (loading) return (
-    <div className="product-page-loading">
-      <p>Loading product...</p>
-    </div>
-  )
-
-  if (!product) return (
-    <div className="product-page-loading">
-      <div className="product-page-not-found">
-        <p>🛍️</p>
-        <p>Product not found.</p>
-        <Link to='/shop'>Back to Shop</Link>
+  if (loading)
+    return (
+      <div className="product-page-loading">
+        <p>Loading product...</p>
       </div>
-    </div>
-  )
+    );
+
+  if (!product)
+    return (
+      <div className="product-page-loading">
+        <div className="product-page-not-found">
+          <p>🛍️</p>
+          <p>Product not found.</p>
+          <Link to="/shop">Back to Shop</Link>
+        </div>
+      </div>
+    );
 
   const productImages = product
-    ? [...new Set([...(Array.isArray(product.images) ? product.images : []), product.image].filter(Boolean))]
-    : []
-  const currentProductImage = getImageUrl(productImages[activeImageIndex]) || getImageUrl(product.image) || '/placeholder.jpg'
+    ? [
+        ...new Set(
+          [
+            ...(Array.isArray(product.images) ? product.images : []),
+            product.image,
+          ].filter(Boolean),
+        ),
+      ]
+    : [];
+  const currentProductImage =
+    getImageUrl(productImages[activeImageIndex]) ||
+    getImageUrl(product.image) ||
+    "/placeholder.jpg";
 
-  const fp = finalPrice(product.price, product.discount)
-  const hasDiscount = product.discount > 0
-  const deliveryFee = form.delivery === 'home' ? 500 : 200
-  const total = fp * qty + deliveryFee
-  const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
+  const fp = finalPrice(product.price, product.discount);
+  const hasDiscount = product.discount > 0;
+  const deliveryFee = form.delivery === "home" ? 500 : 200;
+  const total = fp * qty + deliveryFee;
+  const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
   const validate = () => {
-    const e = {}
-    if (!form.name.trim())   e.name   = 'Required'
-    if (form.phone.length !== 10) e.phone = 'Must be 10 digits'
-    if (!form.wilaya)        e.wilaya = 'Required'
-    if (form.delivery === 'home' && !form.address.trim()) e.address = 'Required for home delivery'
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
+    const e = {};
+    if (!form.name.trim()) e.name = "Required";
+    if (form.phone.length !== 10) e.phone = "Must be 10 digits";
+    if (!form.wilaya) e.wilaya = "Required";
+    if (form.delivery === "home" && !form.address.trim())
+      e.address = "Required for home delivery";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
   const handleSubmitReview = async () => {
-  if (!selectedRating || !reviewComment.trim()) return
-  setReviewSubmitting(true)
-  try {
-    const token = localStorage.getItem('token')
-    const res = await fetch(`http://localhost:3000/api/products/${id}/reviews`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ rating: selectedRating, comment: reviewComment })
-    })
-    const data = await res.json()
-    if (data.success) {
-      setReviews(prev => [data.data, ...prev])
-      setSelectedRating(0)
-      setReviewComment('')
-        setProduct(prev => ({
-    ...prev,
-    reviews: prev.reviews + 1,
-    rating: parseFloat(((prev.rating * prev.reviews + selectedRating) / (prev.reviews + 1)).toFixed(1))
-  }))
-    } else {
-      alert(data.message)
+    if (!selectedRating || !reviewComment.trim()) return;
+    setReviewSubmitting(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(
+        `http://localhost:3000/api/products/${id}/reviews`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            rating: selectedRating,
+            comment: reviewComment,
+          }),
+        },
+      );
+      const data = await res.json();
+      if (data.success) {
+        setReviews((prev) => [data.data, ...prev]);
+        setSelectedRating(0);
+        setReviewComment("");
+        setProduct((prev) => ({
+          ...prev,
+          reviews: prev.reviews + 1,
+          rating: parseFloat(
+            (
+              (prev.rating * prev.reviews + selectedRating) /
+              (prev.reviews + 1)
+            ).toFixed(1),
+          ),
+        }));
+      } else {
+        alert(data.message);
+      }
+    } catch {
+      alert("Something went wrong!");
+    } finally {
+      setReviewSubmitting(false);
     }
-  } catch (err) {
-    alert('Something went wrong!')
-  } finally {
-    setReviewSubmitting(false)
-  }
-}
+  };
   const handleBuy = async () => {
     if (qty === 0) {
-    alert(product.quantity === 0 ? "Sorry, this product is out of stock!" : "Please select a quantity!")
-    return
-  }
-    if (!validate()) return
-    if (form.payment === 'card') {
-      setShowCardModal(true)
-    } else {
-      placeOrder()
+      alert(
+        product.quantity === 0
+          ? "Sorry, this product is out of stock!"
+          : "Please select a quantity!",
+      );
+      return;
     }
-  }
+    if (!validate()) return;
+    if (form.payment === "card") {
+      setShowCardModal(true);
+    } else {
+      placeOrder();
+    }
+  };
 
-  if (submitted) return (
-  <div style={{minHeight: '100vh', backgroundColor: '#F5F2EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Manrope, sans-serif', padding: '40px 20px'}}>
-    <div style={{textAlign: 'center', maxWidth: '440px', width: '100%'}}>
-      <div style={{fontSize: '60px', marginBottom: '16px'}}>🎉</div>
-      <h2 style={{margin: '0 0 10px', fontSize: 'clamp(1.4rem, 4vw, 1.8rem)', fontWeight: 800, color: '#2d3a2e', fontFamily: 'Sail, serif', fontStyle: 'italic'}}>Order Placed!</h2>
-      <p style={{margin: '0 0 8px', fontSize: '14px', color: '#5a6a5c', lineHeight: 1.7}}>Your order of <strong style={{color: '#3A5A40'}}>{qty}x {product.name}</strong> has been sent to <strong style={{color: '#3A5A40'}}>{product?.owner?.shopName || 'Pet Shop'}</strong>.</p>
-      
-      <div style={{backgroundColor: 'white', borderRadius: '16px', padding: '16px', margin: '20px 0', border: '1px solid #E0DDD6', textAlign: 'left'}}>
-        <div style={{display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F5F2EC', fontSize: '13px'}}>
-          <span style={{color: '#888', fontWeight: 600}}>Delivery</span>
-          <span style={{color: '#2d3a2e', fontWeight: 700}}>{form.delivery === 'home' ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`}</span>
-        </div>
-        <div style={{display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #F5F2EC', fontSize: '13px'}}>
-          <span style={{color: '#888', fontWeight: 600}}>Payment</span>
-          <span style={{color: '#2d3a2e', fontWeight: 700}}>{form.payment === 'card' ? 'Paid by card' : 'Cash on delivery'}</span>
-        </div>
-        <div style={{display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '13px'}}>
-          <span style={{color: '#888', fontWeight: 600}}>Total</span>
-          <span style={{color: '#2d3a2e', fontWeight: 700}}>{fmt(total)}</span>
+  if (submitted)
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          backgroundColor: "#F5F2EC",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "Manrope, sans-serif",
+          padding: "40px 20px",
+        }}
+      >
+        <div style={{ textAlign: "center", maxWidth: "440px", width: "100%" }}>
+          <div style={{ fontSize: "60px", marginBottom: "16px" }}>🎉</div>
+          <h2
+            style={{
+              margin: "0 0 10px",
+              fontSize: "clamp(1.4rem, 4vw, 1.8rem)",
+              fontWeight: 800,
+              color: "#2d3a2e",
+              fontFamily: "Sail, serif",
+              fontStyle: "italic",
+            }}
+          >
+            Order Placed!
+          </h2>
+          <p
+            style={{
+              margin: "0 0 8px",
+              fontSize: "14px",
+              color: "#5a6a5c",
+              lineHeight: 1.7,
+            }}
+          >
+            Your order of{" "}
+            <strong style={{ color: "#3A5A40" }}>
+              {qty}x {product.name}
+            </strong>{" "}
+            has been sent to{" "}
+            <strong style={{ color: "#3A5A40" }}>
+              {product?.owner?.shopName || "Pet Shop"}
+            </strong>
+            .
+          </p>
+
+          <div
+            style={{
+              backgroundColor: "white",
+              borderRadius: "16px",
+              padding: "16px",
+              margin: "20px 0",
+              border: "1px solid #E0DDD6",
+              textAlign: "left",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                padding: "6px 0",
+                borderBottom: "1px solid #F5F2EC",
+                fontSize: "13px",
+              }}
+            >
+              <span style={{ color: "#888", fontWeight: 600 }}>Delivery</span>
+              <span style={{ color: "#2d3a2e", fontWeight: 700 }}>
+                {form.delivery === "home"
+                  ? `Home — ${form.wilaya}`
+                  : `Desk — ${form.wilaya}`}
+              </span>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                padding: "6px 0",
+                borderBottom: "1px solid #F5F2EC",
+                fontSize: "13px",
+              }}
+            >
+              <span style={{ color: "#888", fontWeight: 600 }}>Payment</span>
+              <span style={{ color: "#2d3a2e", fontWeight: 700 }}>
+                {form.payment === "card" ? "Paid by card" : "Cash on delivery"}
+              </span>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                padding: "6px 0",
+                fontSize: "13px",
+              }}
+            >
+              <span style={{ color: "#888", fontWeight: 600 }}>Total</span>
+              <span style={{ color: "#2d3a2e", fontWeight: 700 }}>
+                {fmt(total)}
+              </span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "12px",
+              justifyContent: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <button
+              onClick={() => navigate("/shop")}
+              style={{
+                padding: "12px 24px",
+                borderRadius: "12px",
+                border: "1.5px solid #E0DDD6",
+                backgroundColor: "white",
+                color: "#3A5A40",
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: "pointer",
+                fontFamily: "Manrope, sans-serif",
+              }}
+            >
+              Continue Shopping
+            </button>
+            <button
+              onClick={() => navigate("/profile")}
+              style={{
+                padding: "12px 24px",
+                borderRadius: "12px",
+                border: "1.5px solid #3A5A40",
+                backgroundColor: "#3A5A40",
+                color: "white",
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: "pointer",
+                fontFamily: "Manrope, sans-serif",
+              }}
+            >
+              My Orders
+            </button>
+          </div>
         </div>
       </div>
-
-      <div style={{display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap'}}>
-        <button onClick={() => navigate('/shop')} style={{padding: '12px 24px', borderRadius: '12px', border: '1.5px solid #E0DDD6', backgroundColor: 'white', color: '#3A5A40', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Manrope, sans-serif'}}>Continue Shopping</button>
-        <button onClick={() => navigate('/profile')} style={{padding: '12px 24px', borderRadius: '12px', border: '1.5px solid #3A5A40', backgroundColor: '#3A5A40', color: 'white', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Manrope, sans-serif'}}>My Orders</button>
-      </div>
-    </div>
-  </div>
-)
+    );
 
   return (
     <div className="product-page">
@@ -1439,7 +1754,7 @@ if (!cartData.success) {
       `}</style>
 
       <div className="product-container">
-        <button onClick={() => navigate('/shop')} className="product-back-btn">
+        <button onClick={() => navigate("/shop")} className="product-back-btn">
           <ArrowLeft size={15} /> Back to Shop
         </button>
 
@@ -1447,14 +1762,24 @@ if (!cartData.success) {
           <div className="product-left">
             <div className="product-main-card">
               <div className="product-image-container">
-                <img src={currentProductImage} alt={product.name} className="product-image" />
-                {hasDiscount && <span className="product-discount-badge">-{product.discount}%</span>}
+                <img
+                  src={currentProductImage}
+                  alt={product.name}
+                  className="product-image"
+                />
+                {hasDiscount && (
+                  <span className="product-discount-badge">
+                    -{product.discount}%
+                  </span>
+                )}
                 {productImages.length > 1 && (
                   <div className="product-image-nav">
                     <button
                       type="button"
                       disabled={activeImageIndex === 0}
-                      onClick={() => setActiveImageIndex((i) => Math.max(i - 1, 0))}
+                      onClick={() =>
+                        setActiveImageIndex((i) => Math.max(i - 1, 0))
+                      }
                       className="product-image-arrow"
                     >
                       <ChevronLeft size={18} />
@@ -1462,7 +1787,11 @@ if (!cartData.success) {
                     <button
                       type="button"
                       disabled={activeImageIndex === productImages.length - 1}
-                      onClick={() => setActiveImageIndex((i) => Math.min(i + 1, productImages.length - 1))}
+                      onClick={() =>
+                        setActiveImageIndex((i) =>
+                          Math.min(i + 1, productImages.length - 1),
+                        )
+                      }
                       className="product-image-arrow"
                     >
                       <ChevronRight size={18} />
@@ -1481,136 +1810,292 @@ if (!cartData.success) {
                 <p className="product-description">{product.description}</p>
                 <div className="product-rating">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} size={14} fill={i < Math.floor(product.rating) ? '#D4830A' : 'none'} color='#D4830A' />
+                    <Star
+                      key={i}
+                      size={14}
+                      fill={i < Math.floor(product.rating) ? "#D4830A" : "none"}
+                      color="#D4830A"
+                    />
                   ))}
                   <span className="product-rating-value">{product.rating}</span>
-                  <span className="product-rating-count">({product.reviews} reviews)</span>
+                  <span className="product-rating-count">
+                    ({product.reviews} reviews)
+                  </span>
                 </div>
                 <div className="product-price-row">
-                  {hasDiscount && <span className="product-old-price">{fmt(product.price)}</span>}
+                  {hasDiscount && (
+                    <span className="product-old-price">
+                      {fmt(product.price)}
+                    </span>
+                  )}
                   <span className="product-price">{fmt(fp)}</span>
-                  {hasDiscount && <span className="product-save-badge">Save {fmt(product.price - fp)}</span>}
+                  {hasDiscount && (
+                    <span className="product-save-badge">
+                      Save {fmt(product.price - fp)}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
             <div className="product-details-card">
-              <h3><Package size={15} color='#3A5A40' /> Product Details</h3>
+              <h3>
+                <Package size={15} color="#3A5A40" /> Product Details
+              </h3>
               <p>{product.details}</p>
             </div>
-             {/* Reviews */}
-<div style={{ backgroundColor: 'white', borderRadius: '20px', padding: '22px', border: '1px solid #E0DDD6', boxShadow: '0 2px 12px rgba(58,90,64,0.05)' }}>
-  <h3 style={{ margin: '0 0 16px', fontSize: '14px', fontWeight: '800', color: '#2d3a2e' }}>Reviews ({product.reviews})</h3>
-  <div style={{ display: 'flex', gap: '4px', marginBottom: '12px' }}>
-    {Array.from({ length: 5 }).map((_, i) => (
-      <span key={i}
-        onMouseEnter={() => setHoverRating(i + 1)}
-        onMouseLeave={() => setHoverRating(0)}
-        onClick={() => setSelectedRating(i + 1)}
-        style={{ fontSize: '24px', cursor: 'pointer', color: i < (hoverRating || selectedRating) ? '#D4830A' : '#ccc', transition: 'color 0.15s' }}>
-        ★
-      </span>
-    ))}
-    {selectedRating > 0 && (
-      <span style={{ marginLeft: '8px', fontSize: '13px', color: '#3A5A40', fontWeight: '600', alignSelf: 'center' }}>
-        {['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'][selectedRating]}
-      </span>
-    )}
-  </div>
-  <textarea
-    value={reviewComment}
-    onChange={e => setReviewComment(e.target.value)}
-    placeholder='Share your experience with this product...'
-    rows={3}
-    style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #E0DDD6', fontSize: '13px', fontFamily: 'Manrope, sans-serif', resize: 'none', outline: 'none', boxSizing: 'border-box', marginBottom: '10px' }}
-  />
-  <button onClick={handleSubmitReview} disabled={!selectedRating || !reviewComment.trim() || reviewSubmitting}
-    style={{ backgroundColor: !selectedRating || !reviewComment.trim() ? '#E0DDD6' : '#3A5A40', color: 'white', border: 'none', borderRadius: '12px', padding: '10px 18px', fontSize: '13px', fontWeight: '700', cursor: !selectedRating || !reviewComment.trim() ? 'not-allowed' : 'pointer', fontFamily: 'Manrope, sans-serif', marginBottom: '16px' }}>
-    {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
-  </button>
-  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-    {reviews.length === 0 ? (
-      <p style={{ color: '#aaa', fontSize: '13px', margin: 0 }}>No reviews yet. Be the first!</p>
-    ) : reviews.map(r => (
-      <div key={r._id} style={{ backgroundColor: '#F5F2EC', borderRadius: '12px', padding: '14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-          <img 
-  src={(() => {
-    const reviewer = r.reviewer
-    const img = reviewer?.image
-    
-    // If has valid image, use it
-    if (img && img.trim() !== '') {
-      if (img.startsWith('http')) return img
-      const cleanPath = img.replace(/\\/g, '/').split('/').pop()
-      return `http://localhost:3000/uploads/${cleanPath}`
-    }
-    
-    // Check role field to determine avatar type
-    const role = reviewer?.role
+            {/* Reviews */}
+            <div
+              style={{
+                backgroundColor: "white",
+                borderRadius: "20px",
+                padding: "22px",
+                border: "1px solid #E0DDD6",
+                boxShadow: "0 2px 12px rgba(58,90,64,0.05)",
+              }}
+            >
+              <h3
+                style={{
+                  margin: "0 0 16px",
+                  fontSize: "14px",
+                  fontWeight: "800",
+                  color: "#2d3a2e",
+                }}
+              >
+                Reviews ({product.reviews})
+              </h3>
+              <div
+                style={{ display: "flex", gap: "4px", marginBottom: "12px" }}
+              >
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <span
+                    key={i}
+                    onMouseEnter={() => setHoverRating(i + 1)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    onClick={() => setSelectedRating(i + 1)}
+                    style={{
+                      fontSize: "24px",
+                      cursor: "pointer",
+                      color:
+                        i < (hoverRating || selectedRating)
+                          ? "#D4830A"
+                          : "#ccc",
+                      transition: "color 0.15s",
+                    }}
+                  >
+                    ★
+                  </span>
+                ))}
+                {selectedRating > 0 && (
+                  <span
+                    style={{
+                      marginLeft: "8px",
+                      fontSize: "13px",
+                      color: "#3A5A40",
+                      fontWeight: "600",
+                      alignSelf: "center",
+                    }}
+                  >
+                    {
+                      ["", "Poor", "Fair", "Good", "Very Good", "Excellent"][
+                        selectedRating
+                      ]
+                    }
+                  </span>
+                )}
+              </div>
+              <textarea
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Share your experience with this product..."
+                rows={3}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  borderRadius: "12px",
+                  border: "1px solid #E0DDD6",
+                  fontSize: "13px",
+                  fontFamily: "Manrope, sans-serif",
+                  resize: "none",
+                  outline: "none",
+                  boxSizing: "border-box",
+                  marginBottom: "10px",
+                }}
+              />
+              <button
+                onClick={handleSubmitReview}
+                disabled={
+                  !selectedRating || !reviewComment.trim() || reviewSubmitting
+                }
+                style={{
+                  backgroundColor:
+                    !selectedRating || !reviewComment.trim()
+                      ? "#E0DDD6"
+                      : "#3A5A40",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "12px",
+                  padding: "10px 18px",
+                  fontSize: "13px",
+                  fontWeight: "700",
+                  cursor:
+                    !selectedRating || !reviewComment.trim()
+                      ? "not-allowed"
+                      : "pointer",
+                  fontFamily: "Manrope, sans-serif",
+                  marginBottom: "16px",
+                }}
+              >
+                {reviewSubmitting ? "Submitting..." : "Submit Review"}
+              </button>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
+                {reviews.length === 0 ? (
+                  <p style={{ color: "#aaa", fontSize: "13px", margin: 0 }}>
+                    No reviews yet. Be the first!
+                  </p>
+                ) : (
+                  reviews.map((r) => (
+                    <div
+                      key={r._id}
+                      style={{
+                        backgroundColor: "#F5F2EC",
+                        borderRadius: "12px",
+                        padding: "14px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "10px",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <img
+                          src={(() => {
+                            const reviewer = r.reviewer;
+                            const img = reviewer?.image;
 
-    if (role === 'petshop') {
-      return '/petshop-default.jpg'
-    }
-    
-    if (role === 'veterinarian') {
-      return '/vet-default.jpg'
-    }
-    
-    // Default for 'user', 'admin', or undefined
-    return '/default-avatar.jpg'
-  })()} 
-  alt={r.reviewer?.name || 'Reviewer'} 
-  style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} 
-  onError={(e) => {
-    e.target.src = '/default-avatar.jpg'
-  }}
-/>
-          <div>
-            <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#2d3a2e' }}>{r.reviewer?.name}</p>
-            <div style={{ display: 'flex', gap: '2px' }}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <span key={i} style={{ color: i < r.rating ? '#D4830A' : '#ccc', fontSize: '12px' }}>★</span>
-              ))}
+                            // If has valid image, use it
+                            if (img && img.trim() !== "") {
+                              if (img.startsWith("http")) return img;
+                              const cleanPath = img
+                                .replace(/\\/g, "/")
+                                .split("/")
+                                .pop();
+                              return `http://localhost:3000/uploads/${cleanPath}`;
+                            }
+
+                            // Check role field to determine avatar type
+                            const role = reviewer?.role;
+
+                            if (role === "petshop") {
+                              return "/petshop-default.jpg";
+                            }
+
+                            if (role === "veterinarian") {
+                              return "/vet-default.jpg";
+                            }
+
+                            // Default for 'user', 'admin', or undefined
+                            return "/default-avatar.jpg";
+                          })()}
+                          alt={r.reviewer?.name || "Reviewer"}
+                          style={{
+                            width: "36px",
+                            height: "36px",
+                            borderRadius: "50%",
+                            objectFit: "cover",
+                          }}
+                          onError={(e) => {
+                            e.target.src = "/default-avatar.jpg";
+                          }}
+                        />
+                        <div>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "13px",
+                              fontWeight: "700",
+                              color: "#2d3a2e",
+                            }}
+                          >
+                            {r.reviewer?.name}
+                          </p>
+                          <div style={{ display: "flex", gap: "2px" }}>
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <span
+                                key={i}
+                                style={{
+                                  color: i < r.rating ? "#D4830A" : "#ccc",
+                                  fontSize: "12px",
+                                }}
+                              >
+                                ★
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: "13px",
+                          color: "#5a6a5c",
+                        }}
+                      >
+                        {r.comment}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#5a6a5c' }}>{r.comment}</p>
-      </div>
-    ))}
-  </div>
-</div>
             <div className="product-shop-card">
               <div className="product-shop-info">
                 <p>Sold by</p>
-                <p>{product?.owner?.shopName || 'Pet Shop'}</p>
+                <p>{product?.owner?.shopName || "Pet Shop"}</p>
               </div>
-              <Link to={`/petshop/${product?.owner?._id}`} className="product-shop-link">
+              <Link
+                to={`/petshop/${product?.owner?._id}`}
+                className="product-shop-link"
+              >
                 Visit Shop <ChevronRight size={14} />
               </Link>
             </div>
           </div>
-
 
           <div className="product-right">
             <div className="product-order-section">
               <h3>Your Order</h3>
               <label className="product-quantity-label">Quantity</label>
               <div className="product-quantity-selector">
-                <button onClick={() => setQty(q => Math.max(1, q - 1))} className="product-quantity-btn">
-                  <Minus size={14} color='#3A5A40' />
+                <button
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="product-quantity-btn"
+                >
+                  <Minus size={14} color="#3A5A40" />
                 </button>
                 <span className="product-quantity-value">{qty}</span>
-                <button onClick={() => setQty(q => q + 1)} className="product-quantity-btn">
-                  <Plus size={14} color='#3A5A40' />
+                <button
+                  onClick={() => setQty((q) => q + 1)}
+                  className="product-quantity-btn"
+                >
+                  <Plus size={14} color="#3A5A40" />
                 </button>
               </div>
 
               <div className="product-price-summary">
                 {[
-                  ['Unit price', fmt(fp)],
-                  ['Quantity', `× ${qty}`],
-                  ['Delivery fee', fmt(deliveryFee)]
+                  ["Unit price", fmt(fp)],
+                  ["Quantity", `× ${qty}`],
+                  ["Delivery fee", fmt(deliveryFee)],
                 ].map(([label, value]) => (
                   <div key={label} className="product-price-row-summary">
                     <span>{label}</span>
@@ -1627,36 +2112,86 @@ if (!cartData.success) {
             <div className="product-order-section">
               <h3>Delivery Info</h3>
               <div className="product-form-group">
-                <div className={`product-input-group ${errors.name ? 'error' : ''}`}>
+                <div
+                  className={`product-input-group ${errors.name ? "error" : ""}`}
+                >
                   <label>Full Name</label>
-                  <input value={form.name} onChange={e => set('name', e.target.value)} placeholder='Your full name' className="product-input" />
-                  {errors.name && <p className="product-error-text">{errors.name}</p>}
+                  <input
+                    value={form.name}
+                    onChange={(e) => set("name", e.target.value)}
+                    placeholder="Your full name"
+                    className="product-input"
+                  />
+                  {errors.name && (
+                    <p className="product-error-text">{errors.name}</p>
+                  )}
                 </div>
 
-                <div className={`product-input-group ${errors.phone ? 'error' : ''}`}>
+                <div
+                  className={`product-input-group ${errors.phone ? "error" : ""}`}
+                >
                   <label>Phone Number</label>
                   <div className="product-input-with-icon">
-                    <Phone size={13} color='#aaa' />
-                    <input value={form.phone} onChange={e => set('phone', e.target.value.replace(/\D/g,'').slice(0,10))} placeholder='0xxxxxxxxx' inputMode='numeric' className="product-input" />
+                    <Phone size={13} color="#aaa" />
+                    <input
+                      value={form.phone}
+                      onChange={(e) =>
+                        set(
+                          "phone",
+                          e.target.value.replace(/\D/g, "").slice(0, 10),
+                        )
+                      }
+                      placeholder="0xxxxxxxxx"
+                      inputMode="numeric"
+                      className="product-input"
+                    />
                   </div>
-                  {errors.phone && <p className="product-error-text">{errors.phone}</p>}
-                  {form.phone.length > 0 && form.phone.length < 10 && <p className="product-hint-text">{form.phone.length}/10 digits</p>}
+                  {errors.phone && (
+                    <p className="product-error-text">{errors.phone}</p>
+                  )}
+                  {form.phone.length > 0 && form.phone.length < 10 && (
+                    <p className="product-hint-text">
+                      {form.phone.length}/10 digits
+                    </p>
+                  )}
                 </div>
 
-                <div className={`product-input-group ${errors.wilaya ? 'error' : ''}`}>
+                <div
+                  className={`product-input-group ${errors.wilaya ? "error" : ""}`}
+                >
                   <label>Wilaya</label>
-                  <WilayaDropdown value={form.wilaya} onChange={v => set('wilaya', v)} error={errors.wilaya} />
-                  {errors.wilaya && <p className="product-error-text">{errors.wilaya}</p>}
+                  <WilayaDropdown
+                    value={form.wilaya}
+                    onChange={(v) => set("wilaya", v)}
+                    error={errors.wilaya}
+                  />
+                  {errors.wilaya && (
+                    <p className="product-error-text">{errors.wilaya}</p>
+                  )}
                 </div>
 
                 <div>
                   <label className="product-form-label">Delivery Method</label>
                   <div className="product-option-grid">
                     {[
-                      { value: 'desk', icon: <Building2 size={15} />, label: 'Desk', sub: 'Pickup point' },
-                      { value: 'home', icon: <Truck size={15} />, label: 'Home', sub: 'Door delivery' },
-                    ].map(opt => (
-                      <button key={opt.value} onClick={() => set('delivery', opt.value)} className={`product-option-btn ${form.delivery === opt.value ? 'active' : ''}`}>
+                      {
+                        value: "desk",
+                        icon: <Building2 size={15} />,
+                        label: "Desk",
+                        sub: "Pickup point",
+                      },
+                      {
+                        value: "home",
+                        icon: <Truck size={15} />,
+                        label: "Home",
+                        sub: "Door delivery",
+                      },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => set("delivery", opt.value)}
+                        className={`product-option-btn ${form.delivery === opt.value ? "active" : ""}`}
+                      >
                         {opt.icon}
                         <span>{opt.label}</span>
                         <span>{opt.sub}</span>
@@ -1665,11 +2200,21 @@ if (!cartData.success) {
                   </div>
                 </div>
 
-                {form.delivery === 'home' && (
-                  <div className={`product-input-group ${errors.address ? 'error' : ''}`}>
+                {form.delivery === "home" && (
+                  <div
+                    className={`product-input-group ${errors.address ? "error" : ""}`}
+                  >
                     <label>Street Address</label>
-                    <textarea value={form.address} onChange={e => set('address', e.target.value)} rows={2} placeholder='Street, building, apartment…' className="product-textarea" />
-                    {errors.address && <p className="product-error-text">{errors.address}</p>}
+                    <textarea
+                      value={form.address}
+                      onChange={(e) => set("address", e.target.value)}
+                      rows={2}
+                      placeholder="Street, building, apartment…"
+                      className="product-textarea"
+                    />
+                    {errors.address && (
+                      <p className="product-error-text">{errors.address}</p>
+                    )}
                   </div>
                 )}
 
@@ -1677,10 +2222,24 @@ if (!cartData.success) {
                   <label className="product-form-label">Payment</label>
                   <div className="product-option-grid">
                     {[
-                      { value: 'cash', icon: <Banknote size={15} />, label: 'Cash', sub: 'Pay on delivery' },
-                      { value: 'card', icon: <CreditCard size={15} />, label: 'Card', sub: 'Pay now' },
-                    ].map(opt => (
-                      <button key={opt.value} onClick={() => set('payment', opt.value)} className={`product-option-btn ${form.payment === opt.value ? 'active' : ''}`}>
+                      {
+                        value: "cash",
+                        icon: <Banknote size={15} />,
+                        label: "Cash",
+                        sub: "Pay on delivery",
+                      },
+                      {
+                        value: "card",
+                        icon: <CreditCard size={15} />,
+                        label: "Card",
+                        sub: "Pay now",
+                      },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => set("payment", opt.value)}
+                        className={`product-option-btn ${form.payment === opt.value ? "active" : ""}`}
+                      >
                         {opt.icon}
                         <span>{opt.label}</span>
                         <span>{opt.sub}</span>
@@ -1690,7 +2249,15 @@ if (!cartData.success) {
                 </div>
 
                 <button onClick={handleBuy} className="product-buy-btn">
-                  {form.payment === 'card' ? <><CreditCard size={16} /> Pay {fmt(total)}</> : <><ShoppingCart size={16} /> Place Order — {fmt(total)}</>}
+                  {form.payment === "card" ? (
+                    <>
+                      <CreditCard size={16} /> Pay {fmt(total)}
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart size={16} /> Place Order — {fmt(total)}
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -1698,10 +2265,19 @@ if (!cartData.success) {
         </div>
       </div>
 
-      {showCardModal && <CardPaymentModal total={total} onClose={() => setShowCardModal(false)} onSuccess={() => { setShowCardModal(false); placeOrder() }} />}
+      {showCardModal && (
+        <CardPaymentModal
+          total={total}
+          onClose={() => setShowCardModal(false)}
+          onSuccess={() => {
+            setShowCardModal(false);
+            placeOrder();
+          }}
+        />
+      )}
       <CartDrawer />
     </div>
-  )
-}
+  );
+};
 
-export default ProductPage
+export default ProductPage;
