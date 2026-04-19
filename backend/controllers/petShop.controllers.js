@@ -54,32 +54,14 @@ const updatePetShop = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const {
-      shopName,
-      address,
-      licenseNumber,
-      name,
-      bio,
-      phone,
-      telegram,
-      cardNumber,
-      cardExpiry,
-      cardCvv,
-      cardHolderName,
-    } = req.body;
+    const { shopName, address, licenseNumber, name, bio, telegram } = req.body;
     const updates = {};
     if (shopName) updates.shopName = shopName;
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
     if (name) updates.name = name;
     if (bio) updates.bio = bio;
-    if (typeof phone === "string") updates.phone = phone.trim();
     if (typeof telegram === "string") updates.telegram = telegram.trim();
-    if (typeof cardNumber === "string") updates.cardNumber = cardNumber.trim();
-    if (typeof cardExpiry === "string") updates.cardExpiry = cardExpiry.trim();
-    if (typeof cardCvv === "string") updates.cardCvv = cardCvv.trim();
-    if (typeof cardHolderName === "string")
-      updates.cardHolderName = cardHolderName.trim();
 
     const toRelativePath = (absolutePath) => {
       const path = require("path");
@@ -105,13 +87,12 @@ const updatePetShop = async (req, res) => {
     }
 
     // ID/business docs upload support for shop profile verification.
-    if (req.files?.identificationDocument?.[0]) {
-      updates.ownershipProof = toRelativePath(
-        req.files.identificationDocument[0].path,
-      );
-    }
-    if (req.files?.ownershipProof?.[0]) {
-      updates.ownershipProof = toRelativePath(req.files.ownershipProof[0].path);
+    // Prefer the canonical ownershipProof field and only fall back to the
+    // legacy/alias identificationDocument field when ownershipProof is absent.
+    const ownershipProofFile =
+      req.files?.ownershipProof?.[0] ?? req.files?.identificationDocument?.[0];
+    if (ownershipProofFile) {
+      updates.ownershipProof = toRelativePath(ownershipProofFile.path);
     }
     if (req.files?.businessLicense?.[0]) {
       updates.businessLicense = toRelativePath(

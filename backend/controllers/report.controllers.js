@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Report = require("../models/report.model");
 
 const allowedStatuses = ["pending", "reviewed", "resolved", "rejected"];
@@ -19,6 +20,13 @@ exports.createReport = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "reportedUserId is required",
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(reportedUserId)) {
+      return res.status(400).json({
+        success: false,
+        message: "reportedUserId must be a valid ObjectId",
       });
     }
 

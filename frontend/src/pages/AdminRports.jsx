@@ -128,14 +128,33 @@ const AdminReports = () => {
   }, [loadAdmin]);
 
   useEffect(() => {
+    let isActive = true;
+    let inFlight = false;
+    let pollId;
+
+    const pollReports = async () => {
+      if (!isActive || inFlight) return;
+
+      inFlight = true;
+      try {
+        await fetchReports();
+      } finally {
+        inFlight = false;
+        if (isActive) {
+          pollId = window.setTimeout(pollReports, 20000);
+        }
+      }
+    };
+
     setLoading(true);
-    fetchReports();
+    pollReports();
 
-    const pollId = window.setInterval(() => {
-      fetchReports();
-    }, 20000);
-
-    return () => window.clearInterval(pollId);
+    return () => {
+      isActive = false;
+      if (pollId) {
+        window.clearTimeout(pollId);
+      }
+    };
   }, [fetchReports]);
 
   const handleStatusUpdate = async (reportId, nextStatus) => {
@@ -360,7 +379,7 @@ const AdminReports = () => {
             <input
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Filter by user name / reason..."
+              placeholder="Filter by reason / details / target name..."
               style={{
                 border: "none",
                 background: "transparent",

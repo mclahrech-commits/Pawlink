@@ -2,6 +2,12 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 
 const UserContext = createContext(null);
 
+const decodeBase64Url = (value) => {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const paddingLength = (4 - (base64.length % 4)) % 4;
+  return atob(base64.padEnd(base64.length + paddingLength, "="));
+};
+
 export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,9 +38,7 @@ export const UserProvider = ({ children }) => {
           throw new Error("Malformed token");
         }
 
-        const payload = JSON.parse(
-          atob(tokenParts[1].replace(/-/g, "+").replace(/_/g, "/")),
-        );
+        const payload = JSON.parse(decodeBase64Url(tokenParts[1]));
         if (payload?.exp && Date.now() >= payload.exp * 1000) {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
