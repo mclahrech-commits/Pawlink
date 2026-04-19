@@ -108,7 +108,7 @@ const useAuthFetch = () => {
         try {
           const data = await response.json();
           errorMessage = data.message || errorMessage;
-        } catch (e) {
+        } catch {
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
         throw new Error(errorMessage);
@@ -338,9 +338,6 @@ const AgeInput = React.memo(
 const PetCard = React.memo(({ pet, wishlisted, onWishlist, myRequest }) => {
   const navigate = useNavigate();
   const isPending = pet.status === "Pending";
-  const imageUrl = pet.image
-    ? `http://localhost:3000/${pet.image.replace(/^\/+/, "")}`
-    : "/placeholder-pet.jpg";
 
   const handleWishlist = useCallback(
     (e) => {
@@ -562,8 +559,7 @@ const PetsPage = () => {
     maxAgeUnit,
   ]);
 
-  // Fetch user-specific data (wishlist and requests) - FIXED VERSION
-  // REMOVE the entire wishlist part from fetchUserData, keep only adoption requests:
+  // Fetch only adoption requests here; wishlist data is intentionally handled elsewhere.
   useEffect(() => {
     if (!user || userDataFetched.current) return;
 
@@ -589,7 +585,7 @@ const PetsPage = () => {
     };
 
     fetchUserData();
-  }, [user?._id]);
+  }, [user, fetchWithAuth, updateUser]);
 
   // Reset fetch flags when user logs out/logs in
   useEffect(() => {
@@ -597,7 +593,7 @@ const PetsPage = () => {
       userDataFetched.current = false;
       initialFetchDone.current = false;
     }
-  }, [user?._id]);
+  }, [user]);
 
   // Memoized values
   const wishlistSet = useMemo(
@@ -610,7 +606,6 @@ const PetsPage = () => {
   );
 
   // Handlers with useCallback
-  // Fix toggleWishlist — optimistic update first, rollback on error:
   const toggleWishlist = useCallback(
     async (petId) => {
       if (!user) {

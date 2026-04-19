@@ -25,7 +25,7 @@ import {
   Ban,
 } from "lucide-react";
 import { useUser } from "../components/UserContext";
-import { getImageUrl } from "../utils/getImageUrl";
+import { getImageUrl, getUserAvatar } from "../utils/getImageUrl";
 import { responsiveGlobalStyles } from "../Styles/ResponsiveStyles";
 
 const yearJoined = (dateString) => {
@@ -68,6 +68,20 @@ const formatAppointmentTime = (iso) =>
     minute: "2-digit",
   });
 const isUpcoming = (iso) => new Date(iso) > new Date();
+
+const normalizeTelegramUsername = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+
+  const withoutUrl = raw
+    .replace(/^https?:\/\/(www\.)?t\.me\//i, "")
+    .replace(/^@/, "");
+
+  return /^[a-zA-Z0-9_]{5,32}$/.test(withoutUrl) ? withoutUrl : "";
+};
+
+const buildTelegramLink = (username) =>
+  username ? `https://t.me/${username}` : "";
 
 const AppointmentIcon = ({ type }) => (
   <div
@@ -834,7 +848,36 @@ const UserProfile = () => {
       } else if (action === "warn") {
         console.log("warn not implemented yet");
       } else if (action === "report") {
-        console.log("report not implemented yet");
+        const reportedUserId = user?._id || user?.id || targetId;
+        const res = await fetch("http://localhost:3000/api/reports", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            reportedUserId,
+            category: "user",
+            reason: adminReason,
+            targetType: "user",
+            targetId: reportedUserId,
+            targetName: user?.name || user?.email || "User",
+          }),
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.message || "Failed to submit report");
+        }
+
+        alert("Report submitted successfully. Admin team will review it.");
       }
 
       setAdminDone(action);
@@ -845,6 +888,7 @@ const UserProfile = () => {
       }, 1800);
     } catch (err) {
       console.error("Admin action failed:", err);
+      alert(err.message || "Action failed. Please try again.");
     }
   };
 
@@ -874,6 +918,8 @@ const UserProfile = () => {
   const displayName = user.firstName
     ? `${user.firstName} ${user.lastName || ""}`.trim()
     : user.name || "Unknown";
+  const telegramUsername = normalizeTelegramUsername(user?.telegram);
+  const telegramLink = buildTelegramLink(telegramUsername);
 
   return (
     <div
@@ -1146,7 +1192,7 @@ const UserProfile = () => {
               }}
             >
               <img
-                src={getImageUrl(user.image || user.profilePhoto) || "/default-avatar.jpg"}
+                src={getUserAvatar(user)}
                 alt="profile"
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
@@ -1285,24 +1331,33 @@ const UserProfile = () => {
                 style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}
               >
                 <button
-                  onClick={() =>
-                    window.open(`https://t.me/${user.telegram}`, "_blank")
-                  }
+                  onClick={() => {
+                    if (!telegramLink) {
+                      alert("This user does not have a valid Telegram username.");
+                      return;
+                    }
+                    window.open(telegramLink, "_blank", "noopener,noreferrer");
+                  }}
                   style={{
-                    backgroundColor: "#598158",
+                    backgroundColor: telegramLink ? "#598158" : "#8fa890",
                     color: "white",
                     border: "none",
                     borderRadius: "12px",
                     padding: "10px 20px",
-                    cursor: "pointer",
+                    cursor: telegramLink ? "pointer" : "not-allowed",
                     fontSize: "13px",
                     fontWeight: "bold",
                     display: "flex",
                     alignItems: "center",
                     gap: "6px",
                   }}
+                  title={
+                    telegramLink
+                      ? `Open @${telegramUsername} on Telegram`
+                      : "No valid Telegram username"
+                  }
                 >
-                  <Send size={13} /> Telegram
+                  <Send size={13} /> Message
                 </button>
                 <button
                   style={{

@@ -181,7 +181,11 @@ const bookAppointment = async (req, res) => {
     // Prevent booking in the past by comparing calendar dates only.
     const appointmentDate = new Date(date);
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
 
     if (appointmentDate < todayStart) {
       return res.status(400).json({

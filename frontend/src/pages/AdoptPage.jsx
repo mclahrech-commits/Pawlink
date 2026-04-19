@@ -252,29 +252,53 @@ useEffect(() => {
     alert(err.message || "Failed to cancel request. Please try again.");
   }
 };
-  if (loading) return (
-  <div className="adopt-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-    <p style={{ color: '#888', fontFamily: 'Manrope, sans-serif' }}>Loading...</p>
-  </div>
-)
-
   if (loading)
     return (
-      <div className="adopt-page loading-state">
+      <div
+        className="adopt-page loading-state"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F5F2EC",
+          padding: "110px 20px 20px",
+        }}
+      >
         <p>Loading pet details…</p>
       </div>
     );
 
   if (error)
     return (
-      <div className="adopt-page error-state">
+      <div
+        className="adopt-page error-state"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F5F2EC",
+          padding: "110px 20px 20px",
+        }}
+      >
         <p>{error}</p>
       </div>
     );
 
   if (!pet)
     return (
-      <div className="adopt-page not-found">
+      <div
+        className="adopt-page not-found"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F5F2EC",
+          padding: "110px 20px 20px",
+        }}
+      >
         <p>Pet not found.</p>
       </div>
     );

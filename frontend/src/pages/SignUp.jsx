@@ -10,6 +10,18 @@ const ROLES = [
   { value: 'petshop', label: 'Pet Shop' },
 ]
 
+const oauthErrorMessage = (code) => {
+  const map = {
+    google_auth_failed: 'Google sign-up failed. Please try again.',
+    facebook_auth_failed: 'Facebook sign-up failed. Please try again.',
+    google_not_configured: 'Google sign-up is not configured on server.',
+    facebook_not_configured: 'Facebook sign-up is not configured on server.',
+    account_banned: 'Your account has been banned. Contact support.',
+  }
+  if (!code) return null
+  return map[code] || 'Social sign-up failed. If you use an ad blocker, allow Google domains and try again.'
+}
+
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = {
@@ -198,6 +210,14 @@ const SignUp = () => {
     return () => clearInterval(interval)
   }, [])
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const errorCode = params.get('error')
+    if (errorCode) {
+      setSubmitError(oauthErrorMessage(errorCode))
+    }
+  }, [])
+
   const onSubmit = async (data) => {
     setSubmitting(true)
     setSubmitError(null)
@@ -377,7 +397,7 @@ const SignUp = () => {
                 style={s.socialBtn}
                 onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#3A5A40')}
                 onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#DAD7CD')}
-                onClick={() => (window.location.href = 'http://localhost:3000/api/auth/google')}
+                onClick={() => window.location.assign('http://localhost:3000/api/auth/google')}
               >
                 <img src="/Google.svg" alt="Google" /> Google
               </button>
@@ -386,7 +406,7 @@ const SignUp = () => {
                 style={s.socialBtn}
                 onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#1877F2')}
                 onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#DAD7CD')}
-                onClick={() => (window.location.href = 'http://localhost:3000/api/auth/facebook')}
+                onClick={() => window.location.assign('http://localhost:3000/api/auth/facebook')}
               >
                 <img src="/Facebook2.svg" alt="Facebook" /> Facebook
               </button>

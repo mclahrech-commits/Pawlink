@@ -5,7 +5,7 @@ const Animal = require("../models/Animal.model");
 const AdoptionRequest = require("../models/adoptionRequest.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
-const { createNotification } = require("./notification.controllers");
+const { createNotification } = require("../utils/notifications");
 
 // ADMIN LOGIN
 const adminLogin = async (req, res) => {
@@ -86,6 +86,13 @@ const getUserById = async (req, res) => {
 
 const banUser = async (req, res) => {
   try {
+    if (req.params.id === String(req.user.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Admins cannot ban their own account",
+      });
+    }
+
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { isBanned: true },
@@ -333,8 +340,12 @@ const approveVet = async (req, res) => {
   try {
     const vet = await Veterinarian.findByIdAndUpdate(
       req.params.id,
-      { verified: true, verificationStatus: "approved" },
-      { new: true },
+      {
+        verified: true,
+        verificationStatus: "approved",
+        rejectionReason: null,
+      },
+      { returnDocument: "after", runValidators: true },
     ).select("-password");
     if (!vet)
       return res.status(404).json({ success: false, message: "Vet not found" });
@@ -360,7 +371,7 @@ const rejectVet = async (req, res) => {
         verificationStatus: "rejected",
         rejectionReason: rejectionReason || null,
       },
-      { new: true },
+      { returnDocument: "after", runValidators: true },
     ).select("-password");
     if (!vet)
       return res.status(404).json({ success: false, message: "Vet not found" });
@@ -403,8 +414,12 @@ const approvePetShop = async (req, res) => {
   try {
     const petShop = await PetShop.findByIdAndUpdate(
       req.params.id,
-      { verified: true, verificationStatus: "approved" },
-      { new: true },
+      {
+        verified: true,
+        verificationStatus: "approved",
+        rejectionReason: null,
+      },
+      { returnDocument: "after", runValidators: true },
     ).select("-password");
     if (!petShop)
       return res
@@ -434,7 +449,7 @@ const rejectPetShop = async (req, res) => {
         verificationStatus: "rejected",
         rejectionReason: rejectionReason || null,
       },
-      { new: true },
+      { returnDocument: "after", runValidators: true },
     ).select("-password");
     if (!petShop)
       return res

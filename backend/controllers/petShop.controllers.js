@@ -54,13 +54,21 @@ const updatePetShop = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const { shopName, address, licenseNumber, name, bio } = req.body;
+    const { shopName, address, licenseNumber, name, bio, telegram } = req.body;
     const updates = {};
     if (shopName) updates.shopName = shopName;
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
     if (name) updates.name = name;
     if (bio) updates.bio = bio;
+    if (typeof telegram === "string") updates.telegram = telegram.trim();
+
+    const toRelativePath = (absolutePath) => {
+      const path = require("path");
+      return path
+        .relative(path.join(__dirname, ".."), absolutePath)
+        .replace(/\\/g, "/");
+    };
 
     if (req.files?.image) {
       const imagePath = req.files.image[0].path;
@@ -75,13 +83,31 @@ const updatePetShop = async (req, res) => {
           message: "Invalid file path detected",
         });
       }
-      const relativePath = path
-        .relative(
-          path.join(__dirname, ".."), // backend root
-          imagePath,
-        )
-        .replace(/\\/g, "/");
-      updates.image = relativePath;
+      updates.image = toRelativePath(imagePath);
+    }
+
+    // ID/business docs upload support for shop profile verification.
+    // Prefer the canonical ownershipProof field and only fall back to the
+    // legacy/alias identificationDocument field when ownershipProof is absent.
+    const ownershipProofFile =
+      req.files?.ownershipProof?.[0] ?? req.files?.identificationDocument?.[0];
+    if (ownershipProofFile) {
+      updates.ownershipProof = toRelativePath(ownershipProofFile.path);
+    }
+    if (req.files?.businessLicense?.[0]) {
+      updates.businessLicense = toRelativePath(
+        req.files.businessLicense[0].path,
+      );
+    }
+    if (req.files?.businessRegistration?.[0]) {
+      updates.businessRegistration = toRelativePath(
+        req.files.businessRegistration[0].path,
+      );
+    }
+    if (req.files?.licenseCertificate?.[0]) {
+      updates.businessLicense = toRelativePath(
+        req.files.licenseCertificate[0].path,
+      );
     }
 
     const updatedPetShop = await PetShop.findByIdAndUpdate(
@@ -95,6 +121,7 @@ const updatePetShop = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Pet shop not found" });
     }
+
     res.status(200).json({ success: true, data: updatedPetShop });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });

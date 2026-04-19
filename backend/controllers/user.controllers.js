@@ -53,7 +53,8 @@ const updateUser = async (req, res) => {
       });
     }
 
-    const { name, contact, password, email, bio, location } = req.body || {};
+    const { name, contact, password, email, bio, location, telegram } =
+      req.body || {};
 
     const updates = {};
     if (name) updates.name = name;
@@ -61,6 +62,7 @@ const updateUser = async (req, res) => {
     if (email) updates.email = email;
     if (bio) updates.bio = bio;
     if (location) updates.location = location;
+    if (typeof telegram === "string") updates.telegram = telegram.trim();
 
     if (req.files?.image) {
       const imagePath = req.files.image[0].path;

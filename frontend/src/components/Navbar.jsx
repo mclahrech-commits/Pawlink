@@ -15,7 +15,7 @@ import {
   Heart,
 } from "lucide-react";
 import { useUser } from "../components/UserContext";
-import { getImageUrl } from "../utils/getImageUrl";
+import { getUserAvatar as resolveUserAvatar } from "../utils/getImageUrl";
 import {
   getNotifications,
   deleteNotification,
@@ -107,13 +107,32 @@ const Navbar = () => {
   useEffect(() => {
     if (!user || !token) return;
 
-    getNotifications(token).then((res) => {
-      const next = (res.data || []).map((n) => ({
-        ...n,
-        read: isNotificationRead(n),
-      }));
-      setNotifications(next);
-    });
+    let isMounted = true;
+
+    getNotifications(token)
+      .then((res) => {
+        if (!isMounted) return;
+        const next = (res.data || []).map((n) => ({
+          ...n,
+          read: isNotificationRead(n),
+        }));
+        setNotifications(next);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+
+        // Expired/invalid token is handled by auth flow; keep navbar stable.
+        if (String(err?.message || "").includes("401")) {
+          setNotifications([]);
+          return;
+        }
+
+        console.error("Failed to load notifications:", err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [user, token]);
   useEffect(() => {
     const handler = (e) => {
@@ -172,12 +191,7 @@ const Navbar = () => {
   };
 
   const isLoggedIn = !!user;
-  const getUserAvatar = () => {
-    if (user?.image?.trim()) return getImageUrl(user.image);
-    if (user?.role === "veterinarian") return "/vet-default.jpg";
-    if (user?.role === "petshop") return "/petshop-default.jpg";
-    return "/default-avatar.jpg";
-  };
+  const getUserAvatar = () => resolveUserAvatar(user);
   return (
     <>
       <style>{`

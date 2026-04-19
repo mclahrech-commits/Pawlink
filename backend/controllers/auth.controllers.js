@@ -20,6 +20,9 @@ exports.register = async (req, res) => {
       shopName,
     } = req.body;
 
+    const normalizedLicenseNumber =
+      typeof licenseNumber === "string" ? licenseNumber.trim() : "";
+
     //  combine firstName + lastName
     const name = `${firstName || ""} ${lastName || ""}`.trim();
 
@@ -83,12 +86,21 @@ exports.register = async (req, res) => {
     // Pick the right model based on role
     let user;
     if (mappedRole === "veterinarian") {
-      user = await Veterinarian.create({ ...userData, licenseNumber, address });
+      user = await Veterinarian.create({
+        ...userData,
+        address,
+        ...(normalizedLicenseNumber
+          ? { licenseNumber: normalizedLicenseNumber }
+          : {}),
+      });
     } else if (mappedRole === "petshop") {
       user = await PetShop.create({
         ...userData,
         shopName,
         address,
+        ...(normalizedLicenseNumber
+          ? { licenseNumber: normalizedLicenseNumber }
+          : {}),
       });
     } else {
       user = await User.create(userData);
@@ -111,6 +123,17 @@ exports.register = async (req, res) => {
     });
   } catch (error) {
     console.error("Registration error:", error);
+
+    if (error?.code === 11000) {
+      const duplicateField = Object.keys(error.keyPattern || {})[0];
+      return res.status(400).json({
+        success: false,
+        message: duplicateField
+          ? `${duplicateField} already exists`
+          : "Duplicate value already exists",
+      });
+    }
+
     res.status(500).json({
       success: false,
       message: "Server error during registration",
@@ -190,7 +213,6 @@ exports.login = async (req, res) => {
         role: user.role,
         verified: user.verified,
         image: user.image,
-        profilePhoto: user.image,
         verificationStatus: user.verificationStatus ?? null,
       },
     });
@@ -373,10 +395,10 @@ exports.forgotPassword = async (req, res) => {
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     await sendEmail(email, resetUrl, "reset-password", user.name);
     await createNotification(
-    user._id,
-    "password reset",
-    "Password Reset Requested",
-    `A new password reset request was received for your account.`,
+      user._id,
+      "password reset",
+      "Password Reset Requested",
+      `A new password reset request was received for your account.`,
     );
 
     res.json({ success: true, message: "Password reset email sent" });
@@ -415,10 +437,10 @@ exports.resetPassword = async (req, res) => {
     user.password = await bcrypt.hash(password, 10);
     await user.save();
     await createNotification(
-    user._id,
-    "reset password",
-    "Password Reset Successfully",
-    `Your password has been reset successfully.`,
+      user._id,
+      "reset password",
+      "Password Reset Successfully",
+      `Your password has been reset successfully.`,
     );
 
     res.json({ success: true, message: "Password updated successfully" });
@@ -463,7 +485,6 @@ exports.getMe = async (req, res) => {
       email: user.email,
       role: user.role,
       image: user.image,
-      profilePhoto: user.image,
       verified: user.verified,
       verificationStatus: user.verificationStatus ?? null,
     };
