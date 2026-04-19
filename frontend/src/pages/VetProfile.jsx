@@ -9,18 +9,18 @@ import {
   FileText,
   Star,
   ArrowRight,
-  Activity,
   MessageSquare,
   ClipboardList,
-  TrendingUp,
-  TrendingDown,
-  MessageCircle,
   Flag,
   ShieldAlert,
   AlertTriangle,
   Trash2,
   Ban,
   X,
+  Heart,
+  ShoppingBag,
+  Package,
+  ChevronRight,
 } from "lucide-react";
 import "@fontsource/manrope";
 import "@fontsource/sail";
@@ -39,10 +39,6 @@ const MOCK_VET = {
   totalPatients: 120,
   rating: 4.9,
   totalReviews: 120,
-  patientsServed: 42,
-  avgConsultation: "24m",
-  patientsChange: "+12%",
-  consultationChange: "-5%",
 };
 
 const MOCK_PUBLIC_VETS = {
@@ -60,36 +56,17 @@ const MOCK_PUBLIC_VETS = {
   },
 };
 
-const MOCK_ACTIVITY = [
-  {
-    id: 1,
-    icon: "record",
-    title: "Updated Luna's vaccination record",
-    subtitle: "Domestic Short Hair • Today, 10:45 AM",
-  },
-  {
-    id: 2,
-    icon: "appointment",
-    title: "New appointment booked: Cooper",
-    subtitle: "Golden Retriever • Tomorrow, 02:00 PM",
-  },
-  {
-    id: 3,
-    icon: "message",
-    title: "Message from Mrs. Higgins",
-    subtitle: "Regarding dietary follow-up • Yesterday, 04:30 PM",
-  },
-];
-
 const DEFAULT_AVATAR = "/vet-default.jpg";
 const USER_DEFAULT_AVATAR = "/default-avatar.jpg";
 
-const cardStyle = {
-  backgroundColor: "rgba(255,255,255,0.82)",
-  backdropFilter: "blur(8px)",
+// Enhanced glassmorphism style - matches PetShopProfile
+const glassCardStyle = {
+  backgroundColor: "rgba(255,255,255,0.25)",
+  backdropFilter: "blur(12px)",
+  WebkitBackdropFilter: "blur(12px)",
   borderRadius: "20px",
-  border: "1px solid rgba(255,255,255,0.9)",
-  boxShadow: "0 2px 16px rgba(58,90,64,0.07)",
+  border: "1px solid rgba(255,255,255,0.35)",
+  boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
 };
 
 const darkCardStyle = {
@@ -132,30 +109,6 @@ const OVERVIEW_CARDS = (vet, ownId) => [
     disabled: false,
   },
 ];
-
-const ActivityIcon = ({ type }) => {
-  const icons = {
-    record: <ClipboardList size={16} color="#588157" />,
-    appointment: <Calendar size={16} color="#588157" />,
-    message: <MessageSquare size={16} color="#588157" />,
-  };
-  return (
-    <div
-      style={{
-        width: "36px",
-        height: "36px",
-        borderRadius: "10px",
-        backgroundColor: "rgba(88,129,87,0.12)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-      }}
-    >
-      {icons[type]}
-    </div>
-  );
-};
 
 const TestimonialCard = ({ review: r }) => (
   <div
@@ -435,14 +388,66 @@ const VetProfile = () => {
   const [adminReason, setAdminReason] = useState("");
   const [adminDone, setAdminDone] = useState(null);
 
+  // New state for orders and wishlist
+  const [orders, setOrders] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [showAllOrders, setShowAllOrders] = useState(false);
+  const [showAllWishlist, setShowAllWishlist] = useState(false);
+
   const { id } = useParams();
   const isOwnProfile = !id || id === "profile";
 
   // Admin: real token in prod, mock role check in dev
-  // TODO: in production, replace with: !!localStorage.getItem('adminToken')
   const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
   const ownId = savedUser?.id || savedUser?._id;
   const isAdmin = savedUser?.role === "admin" || user?.role === "admin";
+
+  // Helper functions for wishlist
+  const getWishlistItem = (item) => item.product || item.animal || item;
+  const getWishlistId = (item) => item.product?._id || item.animal?._id || item._id || item.id;
+  const getWishlistLink = (item) => item.type === 'animal' ? `/adopt/${getWishlistId(item)}` : `/product/${getWishlistId(item)}`;
+  const wishlistSet = new Set((wishlist || []).map(item => item.product?._id || item.animal?._id || item._id || item.id));
+
+  const refreshWishlist = async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      const res = await fetch(`http://localhost:3000/api/wishlist`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) setWishlist(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to refresh wishlist:', err);
+    }
+  };
+
+  const removeFromWishlist = async (itemId, type = 'product') => {
+    const token = localStorage.getItem('token');
+    if (!token) { navigate('/login'); return; }
+    try {
+      const url = type === 'animal' 
+        ? `http://localhost:3000/api/wishlist/animal/${itemId}`
+        : `http://localhost:3000/api/wishlist/product/${itemId}`;
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        navigate('/login');
+        return;
+      }
+      if (res.ok) {
+        setWishlist(prev => prev.filter(item => getWishlistId(item) !== itemId));
+      }
+    } catch (err) {
+      console.error('Failed to remove from wishlist:', err);
+    }
+  };
 
   useEffect(() => {
     const loadVet = async () => {
@@ -477,13 +482,23 @@ const VetProfile = () => {
           if (data.success) setVet(data.data);
 
           // Fetch reviews for this vet
-          // TODO: reviews system not built yet on backend  DONE YA 7ABIBI BY MAHDI
-          // GET /api/veterinarians/:id/reviews
           const reviewsRes = await fetch(
             `http://localhost:3000/api/veterinarians/${id}/reviews`,
           );
           const reviewsData = await reviewsRes.json();
           if (reviewsData.success) setReviews(reviewsData.data);
+
+          // Fetch personal orders and wishlist for logged in user viewing public profile
+          if (token) {
+            const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (ordersRes.ok) {
+              const ordersData = await ordersRes.json();
+              if (ordersData.success) setOrders(ordersData.data);
+            }
+            await refreshWishlist();
+          }
         } else {
           // ── OWN PROFILE VIEW ──
           const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
@@ -512,17 +527,22 @@ const VetProfile = () => {
           const data = await res.json();
           if (data.success) setVet(data.data);
 
-          // TODO: fetch real appointments count
-          // GET /api/veterinarians/:id/appointments
-          // TODO: fetch real patients count
-          // GET /api/veterinarians/:id/patients
-
           const reviewsRes = await fetch(
             `http://localhost:3000/api/veterinarians/${userId}/reviews`,
             { headers: { Authorization: `Bearer ${token}` } },
           );
           const reviewsData = await reviewsRes.json();
           if (reviewsData.success) setReviews(reviewsData.data);
+
+          // Fetch personal orders and wishlist
+          const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (ordersRes.ok) {
+            const ordersData = await ordersRes.json();
+            if (ordersData.success) setOrders(ordersData.data);
+          }
+          await refreshWishlist();
         }
       } catch (err) {
         console.error("Failed to load vet profile:", err);
@@ -671,6 +691,9 @@ const VetProfile = () => {
     setAdminReason("");
   };
 
+  const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
+  const visibleWishlist = showAllWishlist ? wishlist : wishlist.slice(0, 4);
+
   if (loading || !vet)
     return (
       <div
@@ -707,6 +730,142 @@ const VetProfile = () => {
         .overview-card { transition: transform 0.2s, box-shadow 0.2s; }
         .overview-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(58,90,64,0.13) !important; }
         .admin-action:hover { opacity: 0.8; }
+        .user-section-card { animation: fadeUp 0.5s ease forwards; animation-delay: 0.4s; opacity: 0; }
+        .order-card-personal { 
+          display: flex; 
+          align-items: center; 
+          gap: 12px; 
+          background-color: rgba(255,255,255,0.3); 
+          border-radius: 12px; 
+          padding: 10px 14px; 
+          cursor: pointer; 
+          transition: background-color 0.2s; 
+          margin-bottom: 8px; 
+          text-decoration: none; 
+          color: inherit; 
+        }
+        .order-card-personal:hover { background-color: rgba(255,255,255,0.45); }
+        .wishlist-grid-personal { 
+          display: grid; 
+          grid-template-columns: 1fr 1fr; 
+          gap: 12px; 
+        }
+        .wishlist-card-personal { 
+          position: relative; 
+          background-color: rgba(255,255,255,0.3); 
+          border-radius: 12px; 
+          overflow: hidden; 
+          cursor: pointer; 
+          transition: transform 0.2s; 
+          text-decoration: none; 
+          color: inherit; 
+        }
+        .wishlist-card-personal:hover { transform: translateY(-2px); }
+        .wishlist-card-personal img { 
+          width: 100%; 
+          height: 100px; 
+          object-fit: cover; 
+          display: block; 
+        }
+        .wishlist-card-info { padding: 8px 10px; }
+        .wishlist-card-info p { 
+          margin: 0; 
+          font-size: 12px; 
+          font-weight: 600; 
+          color: #2d3a2e; 
+          white-space: nowrap; 
+          overflow: hidden; 
+          text-overflow: ellipsis; 
+        }
+        .wishlist-card-info span { font-size: 11px; color: #6a7a6c; }
+        .wishlist-remove-btn { 
+          position: absolute; 
+          top: 6px; 
+          right: 6px; 
+          width: 26px; 
+          height: 26px; 
+          border-radius: 50%; 
+          background-color: rgba(255,255,255,0.9); 
+          border: none; 
+          display: flex; 
+          align-items: center; 
+          justify-content: center; 
+          cursor: pointer; 
+          color: #c0392b; 
+          box-shadow: 0 2px 6px rgba(0,0,0,0.15); 
+          transition: transform 0.15s; 
+        }
+        .wishlist-remove-btn:hover { transform: scale(1.1); }
+        .view-all { 
+          text-align: center; 
+          color: #588157; 
+          font-size: 13px; 
+          cursor: pointer; 
+          margin: 12px 0 0; 
+          font-weight: 600; 
+          padding: 8px; 
+          border-radius: 8px; 
+          transition: background-color 0.2s; 
+        }
+        .view-all:hover { background-color: rgba(88,129,87,0.1); }
+        .empty-state { 
+          text-align: center; 
+          padding: 20px; 
+          color: #6a7a6c; 
+          font-size: 13px; 
+        }
+        .user-section-header { 
+          display: flex; 
+          justify-content: space-between; 
+          align-items: center; 
+          margin-bottom: 14px; 
+        }
+        .user-section-title { 
+          margin: 0; 
+          color: #2d3a2e; 
+          font-size: 15px; 
+          font-weight: 700; 
+          display: flex; 
+          align-items: center; 
+          gap: 8px; 
+        }
+        .user-section-count { 
+          font-size: 11px; 
+          font-weight: 700; 
+          color: #588157; 
+          background-color: rgba(88,129,87,0.12); 
+          padding: 2px 8px; 
+          border-radius: 10px; 
+        }
+        .order-card-icon { 
+          width: 36px; 
+          height: 36px; 
+          border-radius: 10px; 
+          display: flex; 
+          align-items: center; 
+          justify-content: center; 
+          background-color: rgba(88,129,87,0.15); 
+          flex-shrink: 0; 
+        }
+        .order-card-info { flex: 1; min-width: 0; }
+        .order-card-info p { 
+          margin: 0; 
+          font-size: 13px; 
+          font-weight: 600; 
+          color: #2d3a2e; 
+          white-space: nowrap; 
+          overflow: hidden; 
+          text-overflow: ellipsis; 
+        }
+        .order-card-info span { font-size: 11px; color: #6a7a6c; }
+        .order-card-arrow { color: #888; flex-shrink: 0; }
+
+        @media (max-width: 968px) {
+          .user-sections-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+          .wishlist-grid-personal { grid-template-columns: 1fr 1fr; }
+        }
       `}</style>
 
       <div
@@ -824,7 +983,7 @@ const VetProfile = () => {
         {/* ── PROFILE CARD ── */}
         <div
           style={{
-            ...cardStyle,
+            ...glassCardStyle,
             padding: "32px",
             display: "flex",
             gap: "28px",
@@ -974,7 +1133,7 @@ const VetProfile = () => {
                       cursor: "pointer",
                     }}
                   >
-                    <MessageCircle size={13} /> Message
+                    <MessageSquare size={13} /> Message
                   </button>
                   <button
                     onClick={handleShare}
@@ -1047,7 +1206,7 @@ const VetProfile = () => {
                 gap: "8px",
               }}
             >
-              <Activity size={16} color="#588157" /> Professional Overview
+              <ClipboardList size={16} color="#588157" /> Professional Overview
             </p>
             <div
               style={{
@@ -1061,7 +1220,7 @@ const VetProfile = () => {
                   <div
                     className={item.disabled ? "" : "overview-card"}
                     style={{
-                      ...cardStyle,
+                      ...glassCardStyle,
                       padding: "20px",
                       cursor: item.disabled ? "default" : "pointer",
                       opacity: item.disabled ? 0.6 : 1,
@@ -1140,7 +1299,7 @@ const VetProfile = () => {
             ].map((s, i) => (
               <div
                 key={i}
-                style={{ ...cardStyle, padding: "20px", textAlign: "center" }}
+                style={{ ...glassCardStyle, padding: "20px", textAlign: "center" }}
               >
                 <p
                   style={{
@@ -1160,332 +1319,255 @@ const VetProfile = () => {
           </div>
         )}
 
-        {/* ── BOTTOM SECTION ── */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: isOwnProfile ? "2fr 1fr" : "1fr",
-            gap: "20px",
-            animation: "fadeUp 0.5s ease forwards",
-            animationDelay: "0.2s",
-            opacity: 0,
-          }}
-        >
-          {isOwnProfile ? (
-            <div style={{ ...cardStyle, padding: "28px" }}>
+        {/* ── BOTTOM SECTION: My Orders + Wishlist for own profile ── */}
+        {isOwnProfile && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "20px",
+              animation: "fadeUp 0.5s ease forwards",
+              animationDelay: "0.2s",
+              opacity: 0,
+            }}
+          >
+            {/* My Orders */}
+            <div style={{ ...glassCardStyle, padding: "24px" }} className="user-section-card">
+              <div className="user-section-header">
+                <h3 className="user-section-title">
+                  <ShoppingBag size={16} color="#588157" /> My Orders
+                </h3>
+                {orders.length > 0 && (
+                  <span className="user-section-count">{orders.length}</span>
+                )}
+              </div>
+
+              {orders.length === 0 ? (
+                <div className="empty-state">No orders yet</div>
+              ) : (
+                <>
+                  {visibleOrders.map((order, i) => (
+                    <a 
+                      key={i} 
+                      href={`/order/${order._id || order.id}`}
+                      className="order-card-personal"
+                    >
+                      <div className="order-card-icon">
+                        <Package size={16} color="#588157" />
+                      </div>
+                      <div className="order-card-info">
+                        <p>{order.type || order.name || `Order #${order._id?.slice(-4) || order.id}`}</p>
+                        <span>{order.status || "Processing"}</span>
+                      </div>
+                      <ChevronRight size={14} className="order-card-arrow" />
+                    </a>
+                  ))}
+                  {orders.length > 3 && (
+                    <p
+                      onClick={() => setShowAllOrders((p) => !p)}
+                      className="view-all"
+                    >
+                      {showAllOrders
+                        ? "Show Less ↑"
+                        : `View All (${orders.length}) ↓`}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Wishlist */}
+            <div style={{ ...glassCardStyle, padding: "24px" }} className="user-section-card">
+              <div className="user-section-header">
+                <h3 className="user-section-title">
+                  <Heart size={16} color="#c0392b" /> Wishlist
+                </h3>
+                {wishlist.length > 0 && (
+                  <span className="user-section-count">{wishlist.length}</span>
+                )}
+              </div>
+
+              {wishlist.length === 0 ? (
+                <div className="empty-state">Your wishlist is empty</div>
+              ) : (
+                <>
+                  <div className="wishlist-grid-personal">
+                    {visibleWishlist.map((item, i) => {
+                      const wlItem = getWishlistItem(item);
+                      const wlId = getWishlistId(item);
+                      return (
+                        <div key={i} className="wishlist-card-personal">
+                          <a href={getWishlistLink(item)}>
+                            <img 
+                              src={getImageUrl(wlItem.image || wlItem.photo || DEFAULT_AVATAR)} 
+                              alt={wlItem.name || "Item"}
+                            />
+                            <div className="wishlist-card-info">
+                              <p>{wlItem.name || "Unnamed"}</p>
+                              <span>{item.type === 'animal' ? 'Pet' : 'Product'}</span>
+                            </div>
+                          </a>
+                          <button
+                            className="wishlist-remove-btn"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              removeFromWishlist(wlId, item.type === 'animal' ? 'animal' : 'product');
+                            }}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {wishlist.length > 4 && (
+                    <p
+                      onClick={() => setShowAllWishlist((p) => !p)}
+                      className="view-all"
+                    >
+                      {showAllWishlist
+                        ? "Show Less ↑"
+                        : `View All (${wishlist.length}) ↓`}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── PUBLIC PROFILE: Reviews Section ── */}
+        {!isOwnProfile && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+              animation: "fadeUp 0.5s ease forwards",
+              animationDelay: "0.2s",
+              opacity: 0,
+            }}
+          >
+            {/* Review Form */}
+            <div style={{ ...glassCardStyle, padding: "24px" }}>
               <h3
                 style={{
-                  margin: "0 0 20px",
-                  fontSize: "17px",
+                  margin: "0 0 16px",
+                  fontSize: "16px",
                   fontWeight: "600",
                   color: "#2d3a2e",
                 }}
               >
-                Recent Activity
+                Leave a Review
               </h3>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                {MOCK_ACTIVITY.map((item, i) => (
-                  <div
-                    key={item.id}
+              <div style={{ display: "flex", gap: "4px", marginBottom: "14px" }}>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <span
+                    key={i}
+                    onMouseEnter={() => setHoverRating(i + 1)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    onClick={() => setSelectedRating(i + 1)}
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "14px",
-                      padding: "14px 0",
-                      borderBottom:
-                        i < MOCK_ACTIVITY.length - 1
-                          ? "1px solid rgba(0,0,0,0.06)"
-                          : "none",
+                      fontSize: "28px",
+                      cursor: "pointer",
+                      color:
+                        i < (hoverRating || selectedRating)
+                          ? "#588157"
+                          : "#ccc",
+                      transition: "color 0.15s",
                     }}
                   >
-                    <ActivityIcon type={item.icon} />
-                    <div>
-                      <p
-                        style={{
-                          margin: "0 0 2px",
-                          fontSize: "14px",
-                          fontWeight: "600",
-                          color: "#2d3a2e",
-                        }}
-                      >
-                        {item.title}
-                      </p>
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: "12px",
-                          color: "#8a9a8c",
-                        }}
-                      >
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
+                    ★
+                  </span>
+                ))}
+                {selectedRating > 0 && (
+                  <span
+                    style={{
+                      marginLeft: "8px",
+                      fontSize: "13px",
+                      color: "#588157",
+                      fontWeight: "600",
+                      alignSelf: "center",
+                    }}
+                  >
+                    {
+                      ["", "Poor", "Fair", "Good", "Very Good", "Excellent"][
+                        selectedRating
+                      ]
+                    }
+                  </span>
+                )}
+              </div>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Share your experience with this vet..."
+                rows={3}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  borderRadius: "12px",
+                  border: "1px solid rgba(88,129,87,0.3)",
+                  backgroundColor: "rgba(88,129,87,0.05)",
+                  fontSize: "13px",
+                  color: "#2d3a2e",
+                  resize: "none",
+                  fontFamily: "Manrope, sans-serif",
+                  boxSizing: "border-box",
+                }}
+              />
+              <button
+                onClick={handleSubmitReview}
+                disabled={!selectedRating || !comment.trim() || submitting}
+                style={{
+                  marginTop: "10px",
+                  backgroundColor:
+                    !selectedRating || !comment.trim()
+                      ? "rgba(88,129,87,0.3)"
+                      : "#588157",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "100px",
+                  padding: "10px 22px",
+                  fontSize: "13px",
+                  fontWeight: "600",
+                  cursor:
+                    !selectedRating || !comment.trim()
+                      ? "not-allowed"
+                      : "pointer",
+                }}
+              >
+                {submitting ? "Submitting..." : "Submit Review"}
+              </button>
+            </div>
+
+            {/* Reviews List */}
+            <div style={{ ...glassCardStyle, padding: "24px" }}>
+              <h3
+                style={{
+                  margin: "0 0 16px",
+                  fontSize: "16px",
+                  fontWeight: "600",
+                  color: "#2d3a2e",
+                }}
+              >
+                Reviews ({reviews.length})
+              </h3>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "14px",
+                }}
+              >
+                {reviews.map((r) => (
+                  <TestimonialCard key={r._id} review={r} />
                 ))}
               </div>
             </div>
-          ) : (
-            <div
-              style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-            >
-              <div style={{ ...cardStyle, padding: "24px" }}>
-                <h3
-                  style={{
-                    margin: "0 0 16px",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    color: "#2d3a2e",
-                  }}
-                >
-                  Leave a Review
-                </h3>
-                <div
-                  style={{ display: "flex", gap: "4px", marginBottom: "14px" }}
-                >
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <span
-                      key={i}
-                      onMouseEnter={() => setHoverRating(i + 1)}
-                      onMouseLeave={() => setHoverRating(0)}
-                      onClick={() => setSelectedRating(i + 1)}
-                      style={{
-                        fontSize: "28px",
-                        cursor: "pointer",
-                        color:
-                          i < (hoverRating || selectedRating)
-                            ? "#588157"
-                            : "#ccc",
-                        transition: "color 0.15s",
-                      }}
-                    >
-                      ★
-                    </span>
-                  ))}
-                  {selectedRating > 0 && (
-                    <span
-                      style={{
-                        marginLeft: "8px",
-                        fontSize: "13px",
-                        color: "#588157",
-                        fontWeight: "600",
-                        alignSelf: "center",
-                      }}
-                    >
-                      {
-                        ["", "Poor", "Fair", "Good", "Very Good", "Excellent"][
-                          selectedRating
-                        ]
-                      }
-                    </span>
-                  )}
-                </div>
-                <textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Share your experience with this vet..."
-                  rows={3}
-                  style={{
-                    width: "100%",
-                    padding: "12px",
-                    borderRadius: "12px",
-                    border: "1px solid rgba(88,129,87,0.3)",
-                    backgroundColor: "rgba(88,129,87,0.05)",
-                    fontSize: "13px",
-                    color: "#2d3a2e",
-                    resize: "none",
-                    fontFamily: "Manrope, sans-serif",
-                    boxSizing: "border-box",
-                  }}
-                />
-                <button
-                  onClick={handleSubmitReview}
-                  disabled={!selectedRating || !comment.trim() || submitting}
-                  style={{
-                    marginTop: "10px",
-                    backgroundColor:
-                      !selectedRating || !comment.trim()
-                        ? "rgba(88,129,87,0.3)"
-                        : "#588157",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "100px",
-                    padding: "10px 22px",
-                    fontSize: "13px",
-                    fontWeight: "600",
-                    cursor:
-                      !selectedRating || !comment.trim()
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
-                >
-                  {submitting ? "Submitting..." : "Submit Review"}
-                </button>
-              </div>
-              <div style={{ ...cardStyle, padding: "24px" }}>
-                <h3
-                  style={{
-                    margin: "0 0 16px",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    color: "#2d3a2e",
-                  }}
-                >
-                  Reviews ({reviews.length})
-                </h3>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "14px",
-                  }}
-                >
-                  {reviews.map((r) => (
-                    <TestimonialCard key={r._id} review={r} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {isOwnProfile && (
-            <div
-              style={{
-                ...darkCardStyle,
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <h3
-                  style={{
-                    margin: "0 0 6px",
-                    fontSize: "17px",
-                    fontWeight: "600",
-                    color: "white",
-                  }}
-                >
-                  Practice Performance
-                </h3>
-                <p
-                  style={{
-                    margin: "0 0 28px",
-                    fontSize: "12px",
-                    color: "rgba(255,255,255,0.6)",
-                  }}
-                >
-                  Your weekly highlights overview
-                </p>
-                <div style={{ marginBottom: "24px" }}>
-                  <p
-                    style={{
-                      margin: "0 0 4px",
-                      fontSize: "11px",
-                      fontWeight: "700",
-                      color: "rgba(255,255,255,0.5)",
-                      letterSpacing: "1px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Patients Served
-                  </p>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-end",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: "42px",
-                        fontWeight: "700",
-                        color: "white",
-                        lineHeight: 1,
-                      }}
-                    >
-                      {vet.patientsServed}
-                    </p>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "#A3B18A",
-                        fontWeight: "600",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      <TrendingUp size={13} /> {vet.patientsChange}
-                    </span>
-                  </div>
-                </div>
-                <div style={{ marginBottom: "28px" }}>
-                  <p
-                    style={{
-                      margin: "0 0 4px",
-                      fontSize: "11px",
-                      fontWeight: "700",
-                      color: "rgba(255,255,255,0.5)",
-                      letterSpacing: "1px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Avg. Consultation
-                  </p>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-end",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: "42px",
-                        fontWeight: "700",
-                        color: "white",
-                        lineHeight: 1,
-                      }}
-                    >
-                      {vet.avgConsultation}
-                    </p>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "#e07070",
-                        fontWeight: "600",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      <TrendingDown size={13} /> {vet.consultationChange}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <button
-                style={{
-                  width: "100%",
-                  backgroundColor: "white",
-                  color: "#588157",
-                  border: "none",
-                  borderRadius: "100px",
-                  padding: "12px",
-                  fontSize: "13px",
-                  fontWeight: "700",
-                  cursor: "pointer",
-                }}
-              >
-                View Detailed Reports
-              </button>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -194,91 +194,89 @@ const AnimalUploadForm = () => {
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (!validate()) return;
+const handleSubmit = async () => {
+  if (!validate()) return;
 
-    if (!isVerified) {
-      setShowVerificationModal(true);
-      return;
+  if (!isVerified) {
+    setShowVerificationModal(true);
+    return;
+  }
+
+  setLoading(true);
+  setErrors((p) => ({ ...p, submit: null }));
+
+  try {
+    const formData = new FormData();
+    formData.append("name", form.name);
+    formData.append("species", form.species);
+    formData.append("breed", form.breed?.trim() || "Mixed/Unknown");
+    formData.append(
+      "gender",
+      form.gender === "male"
+        ? "Male"
+        : form.gender === "female"
+          ? "Female"
+          : "Male",
+    );
+    
+    // Convert age to weeks
+    const ageVal = Number(form.age) || 0;
+    let weeks = 0;
+    if (form.ageUnit === "years") weeks = Math.round(ageVal * 52);
+    else if (form.ageUnit === "months") weeks = Math.round(ageVal * 4.34812);
+    else if (form.ageUnit === "weeks") weeks = Math.round(ageVal);
+    else weeks = Math.round(ageVal * 52);
+    
+    formData.append("ageWeeks", weeks);
+    formData.append("location", form.location);
+    formData.append("healthInfo", form.healthNotes || "");
+    formData.append("description", form.description);
+    formData.append("vaccinated", "false");
+    formData.append("neutered", "false");
+
+    // ✅ FIX: Append traits (including custom trait)
+    const allTraits = [...form.traits];
+    if (form.customTrait?.trim()) {
+      allTraits.push(form.customTrait.trim());
+    }
+    if (allTraits.length > 0) {
+     allTraits.forEach((trait) => {
+  formData.append("traits", trait);
+});}
+
+    // Backend expects single 'image' field
+    if (images.length > 0) {
+      formData.append("image", images[0].file);
     }
 
-    setLoading(true);
-    setErrors((p) => ({ ...p, submit: null }));
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Please login first");
 
-    try {
-      const formData = new FormData();
-      formData.append("name", form.name);
-      formData.append("species", form.species);
-      formData.append("breed", form.breed?.trim() || "Mixed/Unknown"); // Backend expects "Male"/"Female"
-      formData.append(
-        "gender",
-        form.gender === "male"
-          ? "Male"
-          : form.gender === "female"
-            ? "Female"
-            : "Male",
-      );
-      // Convert provided age + unit to weeks for backend
-      const ageVal = Number(form.age) || 0;
-      let weeks = 0;
-      if (form.ageUnit === "years") weeks = Math.round(ageVal * 52);
-      else if (form.ageUnit === "months") weeks = Math.round(ageVal * 4.34812);
-      else if (form.ageUnit === "weeks") weeks = Math.round(ageVal);
-      else weeks = Math.round(ageVal * 52);
-      formData.append("ageWeeks", weeks);
-      formData.append("location", form.location); // ✅ Now properly included
-      formData.append("healthInfo", form.healthNotes || "");
-      formData.append("description", form.description);
-      formData.append("vaccinated", "false");
-      formData.append("neutered", "false");
+    const response = await fetch("http://localhost:3000/api/animals", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
 
-      // Backend expects single 'image' field
-      if (images.length > 0) {
-        formData.append("image", images[0].file);
-      }
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error("Backend validation error:", errorData);
+      throw new Error(errorData.message || `Upload failed: ${response.status}`);
+    }
 
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("Please login first");
-
-      const response = await fetch("http://localhost:3000/api/animals", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      // Better error handling to see exactly what's wrong
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error("Backend validation error:", errorData);
-
-        // Check if it's a validation error with specific field
-        if (errorData.message?.includes("required fields")) {
-          throw new Error(
-            `Missing fields. Required: name, species, gender, age, location, description, and image. ` +
-              `You provided: name=${form.name}, species=${form.species}, gender=${form.gender}, ` +
-              `age=${form.age}, location=${form.location}, hasImage=${images.length > 0}`,
-          );
-        }
-        throw new Error(
-          errorData.message || `Upload failed: ${response.status}`,
-        );
-      }
-
-      images.forEach((img) => URL.revokeObjectURL(img.preview));
-
-      setSuccess(true);
+    images.forEach((img) => URL.revokeObjectURL(img.preview));
+    setSuccess(true);
      
-    } catch (err) {
-      console.error("Upload error:", err);
-      setErrors((p) => ({ ...p, submit: err.message }));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-    if (success) {
+  } catch (err) {
+    console.error("Upload error:", err);
+    setErrors((p) => ({ ...p, submit: err.message }));
+  } finally {
+    setLoading(false);
+  }
+};
+  if (success) {
     return (
       <div style={{
         minHeight: '100vh',

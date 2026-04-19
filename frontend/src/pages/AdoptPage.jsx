@@ -66,6 +66,12 @@ const normalizeExperience = (value) => {
   return "none";
 };
 
+const normalizeGender = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (["male", "m", "boy", "stud"].includes(normalized)) return "Male";
+  if (["female", "f", "girl", "bitch"].includes(normalized)) return "Female";
+  return null; // Returns null for unknown/mixed/empty so you can handle fallback
+};
 const formatAge = (weeks) => {
   if (!weeks || isNaN(weeks) || weeks <= 0) return "Unknown";
   if (weeks < 4) return `${Math.round(weeks * 7)}d`;
@@ -297,219 +303,102 @@ useEffect(() => {
       </div>
     );
 
-  if (submitted)
-    return (
-      <div className="adopt-page success-page">
-        <style>{`
-          .adopt-page.success-page {
-            min-height: 100vh;
-            background-color: #F5F2EC;
-            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-            padding: 40px 20px;
-            box-sizing: border-box;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding-top: 110px;
-          }
-
-          .success-page .success-content {
-            background-color: white;
-            border-radius: 24px;
-            padding: 56px 48px;
-            border: 1px solid #E0DDD6;
-            box-shadow: 0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08);
-            text-align: center;
-            max-width: 520px;
-            width: 100%;
-            position: relative;
-            overflow: hidden;
-            animation: completionFadeUp 0.6s ease forwards;
-          }
-
-          .success-page .success-content::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, #3A5A40, #588157, #3A5A40);
-            background-size: 200% 100%;
-            animation: completionShimmer 2s linear infinite;
-          }
-
-          .success-page .success-icon {
-            font-size: 72px;
-            margin-bottom: 24px;
-            display: block;
-            animation: completionBounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            filter: drop-shadow(0 4px 12px rgba(58,90,64,0.2));
-            position: relative;
-            z-index: 1;
-          }
-
-          .success-page .success-content h2 {
-            margin: 0 0 16px;
-            font-size: 2rem;
-            font-weight: 800;
-            color: #2d3a2e;
-            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-            animation: completionSlideUp 0.5s ease 0.2s both;
-          }
-
-          .success-page .success-content p {
-            margin: 0 0 32px;
-            font-size: 16px;
-            color: #5a6a5c;
-            line-height: 1.7;
-            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-            animation: completionSlideUp 0.5s ease 0.3s both;
-          }
-
-          .success-page .success-content strong {
-            color: #3A5A40;
-            font-weight: 700;
-          }
-
-          .success-page .success-buttons {
-            display: flex;
-            gap: 16px;
-            justify-content: center;
-            flex-wrap: wrap;
-            animation: completionSlideUp 0.5s ease 0.4s both;
-          }
-
-          .success-page .btn-primary,
-          .success-page .btn-secondary {
-            padding: 14px 32px;
-            border-radius: 14px;
-            border: none;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            text-decoration: none;
-            position: relative;
-            overflow: hidden;
-          }
-
-          .success-page .btn-primary {
-            background-color: #3A5A40;
-            color: white;
-            box-shadow: 0 4px 16px rgba(58,90,64,0.3);
-          }
-
-          .success-page .btn-primary:hover {
-            background-color: #2d4431;
-            transform: translateY(-3px);
-            box-shadow: 0 8px 24px rgba(58,90,64,0.4);
-          }
-
-          .success-page .btn-primary:active {
-            transform: translateY(-1px);
-          }
-
-          .success-page .btn-secondary {
-            background-color: #F5F2EC;
-            color: #3A5A40;
-            border: 2px solid #E0DDD6;
-          }
-
-          .success-page .btn-secondary:hover {
-            background-color: #E8E5DF;
-            border-color: #3A5A40;
-            transform: translateY(-3px);
-            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-          }
-
-          .success-page .btn-secondary:active {
-            transform: translateY(-1px);
-          }
-
-          @keyframes completionFadeUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-
-          @keyframes completionShimmer {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-          }
-
-          @keyframes completionBounceIn {
-            0% { opacity: 0; transform: scale(0.3) translateY(-30px); }
-            50% { transform: scale(1.05) translateY(0); }
-            70% { transform: scale(0.9); }
-            100% { opacity: 1; transform: scale(1); }
-          }
-
-          @keyframes completionSlideUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-
-          @media (prefers-reduced-motion: reduce) {
-            .success-page .success-content,
-            .success-page .success-content::before,
-            .success-page .success-icon,
-            .success-page .success-content h2,
-            .success-page .success-content p,
-            .success-page .success-buttons {
-              animation: none !important;
-            }
-          }
-
-          @media (max-width: 600px) {
-            .success-page .success-content {
-              padding: 40px 24px;
-              margin: 20px;
-            }
-            
-            .success-page .success-content h2 {
-              font-size: 1.6rem;
-            }
-            
-            .success-page .success-buttons {
-              flex-direction: column;
-              width: 100%;
-            }
-            
-            .success-page .btn-primary,
-            .success-page .btn-secondary {
-              width: 100%;
-              justify-content: center;
-            }
-          }
-        `}</style>
-
-        <div className="success-content">
-          <div className="success-icon">🐾</div>
+if (submitted)
+  return (
+    <div style={{
+      marginTop: '-70px',
+      minHeight: '100vh',
+      backgroundColor: '#F5F2EC',
+      fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
+      padding: '110px 20px 40px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxSizing: 'border-box'
+    }}>
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '24px',
+        padding: 'clamp(32px, 5vw, 56px) clamp(24px, 4vw, 48px)',
+        border: '1px solid #E0DDD6',
+        boxShadow: '0 20px 60px rgba(58,90,64,0.15), 0 8px 24px rgba(58,90,64,0.08)',
+        textAlign: 'center',
+        maxWidth: '520px',
+        width: '100%',
+        position: 'relative',
+        overflow: 'hidden'
+      }}>
+        {/* Top gradient bar */}
+        <div style={{
+          position: 'absolute',
+          top: 0, left: 0, right: 0,
+          height: '4px',
+          background: 'linear-gradient(90deg, #3A5A40, #588157, #3A5A40)'
+        }} />
+        
+        <div style={{ fontSize: '72px', marginBottom: '24px', marginTop: '8px' }}>🐾</div>
+        
+        <h2 style={{
+          margin: '0 0 16px',
+          fontSize: 'clamp(1.5rem, 5vw, 2rem)',
+          fontWeight: 800,
+          color: '#2d3a2e',
+          fontFamily: "'Manrope', sans-serif"
+        }}>
+          Request Sent!
+        </h2>
+        
+        <p style={{
+          margin: '0 0 32px',
+          fontSize: '16px',
+          color: '#5a6a5c',
+          lineHeight: 1.7,
+          fontFamily: "'Manrope', sans-serif"
+        }}>
+          Your adoption request for <strong style={{ color: '#3A5A40' }}>{pet?.name}</strong> has been submitted to <strong style={{ color: '#3A5A40' }}>{shopName}</strong>. They'll review your application and get back to you soon.
+        </p>
+        
+        <div style={{
+          display: 'flex',
+          gap: '16px',
+          justifyContent: 'center',
+          flexWrap: 'wrap'
+        }}>
+          <button onClick={() => navigate("/pets")} style={{
+            padding: '14px 32px',
+            borderRadius: '14px',
+            border: '2px solid #E0DDD6',
+            backgroundColor: '#F5F2EC',
+            color: '#3A5A40',
+            fontSize: '14px',
+            fontWeight: 700,
+            fontFamily: "'Manrope', sans-serif",
+            cursor: 'pointer',
+            transition: 'all 0.2s'
+          }}>
+            Browse More Pets
+          </button>
           
-          <h2>Request Sent!</h2>
-          
-          <p>
-            Your adoption request for <strong>{pet.name}</strong> has been submitted to <strong>{pet.shop?.name || "the shop"}</strong>. They'll review your application and get back to you soon.
-          </p>
-          
-          <div className="success-buttons">
-            <button onClick={() => navigate("/pets")} className="btn-secondary">
-              Browse More Pets
-            </button>
-            <button onClick={() => navigate("/my-adoption-requests")} className="btn-primary">
-              See My Adoption Request
-            </button>
-          </div>
+          <button onClick={() => navigate(`/pets/${pet?._id}`)} style={{
+            padding: '14px 32px',
+            borderRadius: '14px',
+            border: 'none',
+            backgroundColor: '#3A5A40',
+            color: 'white',
+            fontSize: '14px',
+            fontWeight: 700,
+            fontFamily: "'Manrope', sans-serif",
+            cursor: 'pointer',
+            transition: 'all 0.2s',
+            boxShadow: '0 4px 16px rgba(58,90,64,0.3)'
+          }}>
+            Visit Pet Page
+          </button>
         </div>
       </div>
-    );
-
-  return (
-    <div className="adopt-page">
+    </div>
+  );  return (
+    <div className="adopt-page" style={{marginTop:"-70px"}}>
       <style>{`
       
         .adopt-page {
@@ -709,7 +598,10 @@ useEffect(() => {
           background-color: rgba(219,39,119,0.08);
           color: #db2777;
         }
-        
+        .pet-gender.unknown {
+  background-color: rgba(107, 114, 128, 0.08);
+  color: #6b7280;
+}
         .pet-bio {
           margin: 0 0 14px;
           font-size: 13px;
@@ -1933,32 +1825,37 @@ useEffect(() => {
                   <span className="pet-location">
                     <MapPin size={12} /> {pet.location}
                   </span>
-                  <span
-                    className={`pet-gender ${pet.gender === "Male" ? "male" : "female"}`}
-                  >
-                    {pet.gender}
-                  </span>
-                </div>
-                <p className="pet-bio">
-                  {pet.description || pet.bio || "No description available."}
-                </p>
-                <p className="traits-label">Traits</p>
-                <div className="traits-container">
-                  {pet.traits?.length > 0 ? (
-                    pet.traits.map((t) => (
-                      <span key={t} className="trait-tag">
-                        {t}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="trait-tag muted">No traits available</span>
-                  )}
-                </div>
-                <div className="shop-info">
-                  <p className="shop-label">Listed by</p>
-                  <p className="shop-name">{shopName}</p>
-                </div>
-              </div>
+{(() => {
+  const displayGender = normalizeGender(pet.gender);
+  return (
+    <span
+      className={`pet-gender ${displayGender === "Male" ? "male" : displayGender === "Female" ? "female" : "unknown"}`}
+    >
+      {displayGender || "Unknown"}
+    </span>
+  );
+})()}                </div>
+                <p className="pet-bio">{pet.bio}</p>
+<p className="traits-label">Traits</p>
+<div className="traits-container">
+  {(() => {
+    const raw = pet?.traits;
+    console.log("DEBUG pet.traits:", JSON.stringify(raw));
+    
+    if (!Array.isArray(raw) || raw.length === 0) {
+      return <span className="trait-tag" style={{ opacity: 0.5 }}>No traits available</span>;
+    }
+    
+    return raw.map((t, i) => {
+      const text = typeof t === 'string' ? t : t?.name || t?.label || t?.trait || String(t);
+      return (
+        <span key={`trait-${i}`} className="trait-tag">
+          {text}
+        </span>
+      );
+    });
+  })()}
+</div>          </div>
             </div>
           </div>
 
@@ -2162,7 +2059,9 @@ useEffect(() => {
                             placeholder='e.g. "I have a 3yr Labrador and a tabby cat."'
                             rows={3}
                             className="form-textarea"
+
                           />
+                          
                         </div>
                       )}
                     </div>
