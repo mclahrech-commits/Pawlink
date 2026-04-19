@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Save, Phone, MessageCircle } from 'lucide-react'
+import { User, Plus, LogOut, Camera, MapPin, Briefcase, FileText, CreditCard, Save, Phone, MessageCircle,ArrowLeft } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from "../components/UserContext";
@@ -124,6 +124,23 @@ const EditProfile = () => {
     const file = e.target.files[0]
     if (file) setPhoto(URL.createObjectURL(file))
   }
+const handleBack = () => {
+    if (!user) return;
+    
+    switch (user.role) {
+      case 'veterinarian':
+        navigate('/vet/profile');
+        break;
+      case 'petshop':
+        navigate('/petshop/profile');
+        break;
+      case 'admin':
+        navigate('/admin');
+        break;
+      default:
+        navigate('/profile');
+    }
+  };
 
   const handleSave = async () => {
     setError("");
@@ -227,7 +244,7 @@ const EditProfile = () => {
 
   const sideNavItems = [
     { icon: <User size={16} />, label: 'Personal Info' },
-    { icon: <Plus size={16} />, label: 'Add Profile' },
+    
     { icon: <LogOut size={16} />, label: 'Log Out', danger: true },
   ]
 
@@ -819,6 +836,29 @@ const EditProfile = () => {
             font-size: 1.35rem;
           }
         }
+          .back-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: none;
+          border: none;
+          color: #588157;
+          font-family: 'Manrope', sans-serif;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          padding: 6px 0;
+          margin-bottom: 12px;
+          transition: color 0.2s;
+        }
+        
+        .back-btn:hover {
+          color: #3A5A40;
+        }
+        
+        .page-header-with-back {
+          margin-bottom: 28px;
+        }
         
         /* Touch devices */
         @media (hover: none) and (pointer: coarse) {
@@ -863,9 +903,16 @@ const EditProfile = () => {
 
         {/* MAIN CONTENT */}
         <div className="main-content">
-          <div className="page-header">
-            <h1 className="page-title">Edit Profile</h1>
-            <p className="page-subtitle">Update your information and how you appear on the platform.</p>
+          <div className="page-header-with-back">
+            <button className="back-btn" onClick={handleBack}>
+              <ArrowLeft size={16} />
+              Back to Profile
+            </button>
+            
+            <div className="page-header">
+              <h1 className="page-title">Edit Profile</h1>
+              <p className="page-subtitle">Update your information and how you appear on the platform.</p>
+            </div>
           </div>
 
           {error && (

@@ -169,7 +169,7 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
 
 const CheckoutPage = () => {
   console.log("📄 CheckoutPage component rendering");
-  const { cart, cartTotal, clearCart, removeFromCart } = useUser()
+  const {user, cart, cartTotal, clearCart, removeFromCart } = useUser()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({ 
@@ -216,11 +216,9 @@ const CheckoutPage = () => {
     }
   }
 
-  const placeOrder = () => {
-    console.log("🛒 placeOrder called");
-    clearCart()
-    console.log("🛒 Cart cleared, setting submitted to true");
-    setSubmitted(true)
+ const placeOrder = () => {
+    setSubmitted(true)   // Set this FIRST so the success flag is immediate
+    clearCart()          // Then clear the cart
   }
 
   if (cart.length === 0 && !submitted) return (
@@ -233,69 +231,54 @@ const CheckoutPage = () => {
     </div>
   )
 
-  if (submitted) {
-    console.log("✅ SUCCESS PAGE RENDERING - Order placed successfully");
-    console.log("Form data:", { delivery: form.delivery, wilaya: form.wilaya, payment: form.payment, total });
-    
+if (submitted) {
     return (
-      <div className="min-h-screen bg-[#F5F2EC] flex items-center justify-center p-5 -mt-[70px]">
-        <div className="w-full max-w-md bg-white rounded-3xl p-14 border border-[#E0DDD6] shadow-xl text-center relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-[#3A5A40] via-[#588157] to-[#3A5A40]"></div>
+      <div className="checkout-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="success-content">
+          <div className="success-icon">🎉</div>
+          <h2>Order Placed!</h2>
+          <p>Your order has been sent to the shop. You will receive a confirmation soon.</p>
           
-          <div className="text-6xl mb-4 block drop-shadow-lg">🎉</div>
-          
-          <h2 className="text-3xl font-bold text-[#2d3a2e] mb-2 font-serif italic">
-            Order Placed!
-          </h2>
-          
-          <p className="text-sm text-[#5a6a5c] leading-relaxed mb-5">
-            Your order has been sent to the shop. You will receive a confirmation soon.
-          </p>
-
-          <div className="bg-white rounded-2xl p-4 mb-5 border border-[#E0DDD6] text-left">
-            <div className="flex justify-between py-1 border-b border-[#F5F2EC] text-sm">
-              <span className="font-semibold text-[#888]">Delivery</span>
-              <span className="font-bold text-[#2d3a2e]">
-                {form.delivery === "home" ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`}
-              </span>
+          <div className="success-details">
+            <div className="detail-row">
+              <span>Delivery</span>
+              <span>{form.delivery === "home" ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-[#F5F2EC] text-sm">
-              <span className="font-semibold text-[#888]">Payment</span>
-              <span className="font-bold text-[#2d3a2e]">
-                {form.payment === "card" ? "Paid by card" : "Cash on delivery"}
-              </span>
+            <div className="detail-row">
+              <span>Payment</span>
+              <span>{form.payment === "card" ? "Paid by card" : "Cash on delivery"}</span>
             </div>
-            <div className="flex justify-between py-1 text-sm">
-              <span className="font-semibold text-[#888]">Total</span>
-              <span className="font-bold text-[#2d3a2e]">{fmt(total)}</span>
+            <div className="detail-row">
+              <span>Total</span>
+              <span>{fmt(total)}</span>
             </div>
           </div>
 
-          <div className="flex gap-3 justify-center flex-wrap">
-            <button 
-              onClick={() => {
-                console.log("Navigating to /shop");
-                navigate("/shop");
-              }}
-              className="px-6 py-3 rounded-xl text-sm font-bold border-2 border-[#E0DDD6] bg-white text-[#3A5A40] hover:bg-[#E8E5DF] hover:border-[#3A5A40] transition-all"
-            >
+          <div className="success-buttons">
+            <button onClick={() => navigate("/shop")} className="btn-secondary">
               Continue Shopping
             </button>
-            <button 
-              onClick={() => {
-                console.log("Navigating to /profile");
-                navigate("/profile");
-              }}
-              className="px-6 py-3 rounded-xl text-sm font-bold bg-[#3A5A40] text-white shadow-lg hover:bg-[#2d4431] transition-all"
-            >
-              My Orders
-            </button>
+           <button 
+  onClick={() => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    const role = user.role?.toLowerCase?.() || 'user';
+    if (role === 'admin') navigate('/admin');
+    else if (role === 'vet' || role === 'veterinarian') navigate('/vet/profile');
+    else if (role === 'shop' || role === 'petshop' || role === 'seller') navigate('/petshop/profile');
+    else navigate('/profile');
+  }} 
+  className="btn-primary"
+>
+  My Orders
+</button>
           </div>
         </div>
       </div>
     );
-  }
-  return (
+  }   return (
     <div className="checkout-page">
       <style>{`
         .checkout-page {
