@@ -7,7 +7,7 @@ import TestimonialCard from "../components/TestimonialCard";
 import Post from "../components/Post";
 import { fadeIn } from "../utils/animations";
 import { Link } from "react-router-dom";
-import { getImageUrl } from "../utils/getImageUrl";
+import { getImageUrl, getUserAvatar } from "../utils/getImageUrl";
 
 const testimonials = [
   {
@@ -826,7 +826,7 @@ const HomePage = () => {
             <Link key={vet._id} to={`/vet/${vet._id}`} className="vet-card">
               <div className="vet-image-wrapper">
                 <img
-                  src={getImageUrl(vet.image) || "/vet-default.jpg"}
+                  src={getUserAvatar(vet)}
                   alt={vet.name}
                   className="vet-image"
                 />

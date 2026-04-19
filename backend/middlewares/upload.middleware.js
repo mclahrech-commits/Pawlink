@@ -10,7 +10,13 @@ const allowedMimetypes = [
   "image/webp",
 ];
 
-const createUploader = (folder) => {
+const createUploader = (folder, options = {}) => {
+  const { allowDocuments = false } = options;
+  const allowedMimeList = allowDocuments
+    ? [...allowedMimetypes, "application/pdf"]
+    : allowedMimetypes;
+  const allowedExts = allowDocuments ? /jpeg|jpg|png|gif|webp|pdf/ : /jpeg|jpg|png|gif|webp/;
+
   // Create absolute path and ensure it stays within uploads
   const uploadDir = path.join(__dirname, "../uploads", folder);
 
@@ -35,16 +41,21 @@ const createUploader = (folder) => {
 
   //Stricter file filter with both extension and mimetype check
   const fileFilter = (req, file, cb) => {
-    const allowedExts = /jpeg|jpg|png|gif|webp/;
     const extname = allowedExts.test(
       path.extname(file.originalname).toLowerCase(),
     );
-    const mimetype = allowedMimetypes.includes(file.mimetype);
+    const mimetype = allowedMimeList.includes(file.mimetype);
 
     if (mimetype && extname) {
       return cb(null, true);
     } else {
-      cb(new Error("Only image files are allowed (jpeg, jpg, png, gif, webp)"));
+      cb(
+        new Error(
+          allowDocuments
+            ? "Only image/pdf files are allowed (jpeg, jpg, png, gif, webp, pdf)"
+            : "Only image files are allowed (jpeg, jpg, png, gif, webp)",
+        ),
+      );
     }
   };
 

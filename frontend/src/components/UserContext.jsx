@@ -1,12 +1,22 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 
 const UserContext = createContext(null);
 
 export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const didInitAuth = useRef(false);
 
   useEffect(() => {
+    if (didInitAuth.current) return;
+    didInitAuth.current = true;
+
+    const publicAuthPaths = new Set(["/login", "/register", "/admin/login"]);
+    if (publicAuthPaths.has(window.location.pathname)) {
+      setLoading(false);
+      return;
+    }
+
     const init = async () => {
       const token = localStorage.getItem("token");
       const stored = localStorage.getItem("user");

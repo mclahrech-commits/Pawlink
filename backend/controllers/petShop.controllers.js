@@ -54,13 +54,39 @@ const updatePetShop = async (req, res) => {
     }
 
     // Whitelist allowed fields only
-    const { shopName, address, licenseNumber, name, bio } = req.body;
+    const {
+      shopName,
+      address,
+      licenseNumber,
+      name,
+      bio,
+      phone,
+      telegram,
+      cardNumber,
+      cardExpiry,
+      cardCvv,
+      cardHolderName,
+    } = req.body;
     const updates = {};
     if (shopName) updates.shopName = shopName;
     if (address) updates.address = address;
     if (licenseNumber) updates.licenseNumber = licenseNumber;
     if (name) updates.name = name;
     if (bio) updates.bio = bio;
+    if (typeof phone === "string") updates.phone = phone.trim();
+    if (typeof telegram === "string") updates.telegram = telegram.trim();
+    if (typeof cardNumber === "string") updates.cardNumber = cardNumber.trim();
+    if (typeof cardExpiry === "string") updates.cardExpiry = cardExpiry.trim();
+    if (typeof cardCvv === "string") updates.cardCvv = cardCvv.trim();
+    if (typeof cardHolderName === "string")
+      updates.cardHolderName = cardHolderName.trim();
+
+    const toRelativePath = (absolutePath) => {
+      const path = require("path");
+      return path
+        .relative(path.join(__dirname, ".."), absolutePath)
+        .replace(/\\/g, "/");
+    };
 
     if (req.files?.image) {
       const imagePath = req.files.image[0].path;
@@ -75,13 +101,30 @@ const updatePetShop = async (req, res) => {
           message: "Invalid file path detected",
         });
       }
-      const relativePath = path
-        .relative(
-          path.join(__dirname, ".."), // backend root
-          imagePath,
-        )
-        .replace(/\\/g, "/");
-      updates.image = relativePath;
+      updates.image = toRelativePath(imagePath);
+    }
+
+    // ID/business docs upload support for shop profile verification.
+    if (req.files?.identificationDocument?.[0]) {
+      updates.ownershipProof = toRelativePath(
+        req.files.identificationDocument[0].path,
+      );
+    }
+    if (req.files?.ownershipProof?.[0]) {
+      updates.ownershipProof = toRelativePath(req.files.ownershipProof[0].path);
+    }
+    if (req.files?.businessLicense?.[0]) {
+      updates.businessLicense = toRelativePath(req.files.businessLicense[0].path);
+    }
+    if (req.files?.businessRegistration?.[0]) {
+      updates.businessRegistration = toRelativePath(
+        req.files.businessRegistration[0].path,
+      );
+    }
+    if (req.files?.licenseCertificate?.[0]) {
+      updates.businessLicense = toRelativePath(
+        req.files.licenseCertificate[0].path,
+      );
     }
 
     const updatedPetShop = await PetShop.findByIdAndUpdate(

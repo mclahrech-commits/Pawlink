@@ -15,7 +15,7 @@ import {
   Heart,
 } from "lucide-react";
 import { useUser } from "../components/UserContext";
-import { getImageUrl } from "../utils/getImageUrl";
+import { getUserAvatar as resolveUserAvatar } from "../utils/getImageUrl";
 import {
   getNotifications,
   deleteNotification,
@@ -191,12 +191,7 @@ const Navbar = () => {
   };
 
   const isLoggedIn = !!user;
-  const getUserAvatar = () => {
-    if (user?.image?.trim()) return getImageUrl(user.image);
-    if (user?.role === "veterinarian") return "/vet-default.jpg";
-    if (user?.role === "petshop") return "/petshop-default.jpg";
-    return "/default-avatar.jpg";
-  };
+  const getUserAvatar = () => resolveUserAvatar(user);
   return (
     <>
       <style>{`

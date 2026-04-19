@@ -20,6 +20,9 @@ exports.register = async (req, res) => {
       shopName,
     } = req.body;
 
+    const normalizedLicenseNumber =
+      typeof licenseNumber === "string" ? licenseNumber.trim() : "";
+
     //  combine firstName + lastName
     const name = `${firstName || ""} ${lastName || ""}`.trim();
 
@@ -83,12 +86,21 @@ exports.register = async (req, res) => {
     // Pick the right model based on role
     let user;
     if (mappedRole === "veterinarian") {
-      user = await Veterinarian.create({ ...userData, licenseNumber, address });
+      user = await Veterinarian.create({
+        ...userData,
+        address,
+        ...(normalizedLicenseNumber
+          ? { licenseNumber: normalizedLicenseNumber }
+          : {}),
+      });
     } else if (mappedRole === "petshop") {
       user = await PetShop.create({
         ...userData,
         shopName,
         address,
+        ...(normalizedLicenseNumber
+          ? { licenseNumber: normalizedLicenseNumber }
+          : {}),
       });
     } else {
       user = await User.create(userData);
@@ -111,6 +123,17 @@ exports.register = async (req, res) => {
     });
   } catch (error) {
     console.error("Registration error:", error);
+
+    if (error?.code === 11000) {
+      const duplicateField = Object.keys(error.keyPattern || {})[0];
+      return res.status(400).json({
+        success: false,
+        message: duplicateField
+          ? `${duplicateField} already exists`
+          : "Duplicate value already exists",
+      });
+    }
+
     res.status(500).json({
       success: false,
       message: "Server error during registration",

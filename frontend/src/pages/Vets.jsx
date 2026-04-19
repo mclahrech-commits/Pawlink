@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, MapPin, ChevronRight, ChevronDown, Star, SlidersHorizontal, Clock, ShieldCheck } from 'lucide-react'
 import '@fontsource/manrope'
-import { getImageUrl } from '../utils/getImageUrl'
+import { getUserAvatar } from '../utils/getImageUrl'
 
 const MOCK_VETS = [
   { _id: 1, name: 'Dr. Sarah Chen', specialty: 'Small Animal Medicine', rating: 4.9, totalReviews: 128, address: 'Algiers', image: '/vet1.jpg', verificationStatus: 'approved' },
@@ -113,7 +113,7 @@ const VetCard = ({ vet }) => {
       )}
 
       <div className="vet-card-image-container">
-        <img src={getImageUrl(vet.image)} alt={vet.name} className="vet-card-image" />
+        <img src={getUserAvatar(vet)} alt={vet.name} className="vet-card-image" />
         <div className="vet-card-gradient" />
         <div className="vet-card-info">
           <h3>{vet.name}</h3>

@@ -54,7 +54,7 @@ export default function AdminDashboard() {
     pending: 0,
     flagged: 0,
   });
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [activeNav, setActiveNav] = useState("Overview");
 
   // Load admin data — identical to ReportsManagement
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
         const token = localStorage.getItem("token");
         const headers = { Authorization: `Bearer ${token}` };
 
-        const [usersRes, shopsRes, vetsRes] = await Promise.all([
+        const [usersRes, shopsRes, vetsRes, reportsRes] = await Promise.all([
           fetch("http://localhost:3000/api/admin/users", { headers })
             .then((r) => (r.ok ? r.json() : { data: [] }))
             .catch(() => ({ data: [] })),
@@ -154,6 +154,11 @@ export default function AdminDashboard() {
           fetch("http://localhost:3000/api/admin/vets/pending", { headers })
             .then((r) => (r.ok ? r.json() : { data: [] }))
             .catch(() => ({ data: [] })),
+          fetch("http://localhost:3000/api/admin/reports?status=pending&limit=1", {
+            headers,
+          })
+            .then((r) => (r.ok ? r.json() : { pagination: { totalRecords: 0 } }))
+            .catch(() => ({ pagination: { totalRecords: 0 } })),
         ]);
 
         setStats({
@@ -163,7 +168,7 @@ export default function AdminDashboard() {
           pending:
             (Array.isArray(shopsRes.data) ? shopsRes.data.length : 0) +
             (Array.isArray(vetsRes.data) ? vetsRes.data.length : 0),
-          flagged: 0,
+          flagged: reportsRes?.pagination?.totalRecords || 0,
         });
       } catch (err) {
         console.error("Error fetching stats:", err);

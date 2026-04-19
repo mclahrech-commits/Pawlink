@@ -50,7 +50,8 @@ const appointmentSchema = new mongoose.Schema(
 const veterinarianSchema = new mongoose.Schema({
   licenseNumber: {
     type: String,
-    default: "",
+    trim: true,
+    default: undefined,
   },
   verified: {
     type: Boolean,
