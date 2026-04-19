@@ -128,7 +128,7 @@ const PetShopProfile = () => {
   const { user } = useUser();
   const [shop, setShop] = useState(null);
   const [pets, setPets] = useState([]);
-  const [reviews, setReviews] = useState(MOCK_REVIEWS);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [hoverRating, setHoverRating] = useState(0);
@@ -145,6 +145,7 @@ const PetShopProfile = () => {
   const [showAllOrders, setShowAllOrders] = useState(false)
   const [showAllWishlist, setShowAllWishlist] = useState(false)
   const [userOrders, setUserOrders] = useState([])
+  const [reviewerDetails, setReviewerDetails] = useState({});
 
   const { id } = useParams()
   const isOwnProfile = !id;
@@ -261,8 +262,8 @@ const PetShopProfile = () => {
                   monthlyVisits: 0,
                 },
           );
-          setPets(MOCK_PETS)
-          setOrders(MOCK_ORDERS)
+          setPets([])
+          setOrders([])
 
           // Fetch personal orders & wishlist
           const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
@@ -293,26 +294,39 @@ const PetShopProfile = () => {
               headers: { Authorization: `Bearer ${token}` },
             });
 
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success && data.user) {
-              const userData = data.user;
+            if (meRes.ok) {
+              const data = await meRes.json();
+              if (data.success && data.user) {
+                const userData = data.user;
+                setShop({
+                  name: userData.shopName || userData.name || "My Pet Shop",
+                  bio:
+                    userData.bio || "Providing premium care for furry friends.",
+                  profilePhoto: userData.image || null,
+                  totalAdoptions: userData.totalAdoptions || 0,
+                  monthlyVisits: userData.monthlyVisits || 843,
+                  rating: userData.rating || 4.3,
+                  telegram: userData.telegram || "",
+                  role: userData.role,
+                });
+                // Update localStorage with fresh data
+                localStorage.setItem("user", JSON.stringify(userData));
+              }
+            } else {
+              // Fallback to localStorage if API fails
+              const stored = JSON.parse(localStorage.getItem("user") || "{}");
               setShop({
-                name: userData.shopName || userData.name || "My Pet Shop",
-                bio:
-                  userData.bio || "Providing premium care for furry friends.",
-                profilePhoto: userData.image || null,
-                totalAdoptions: userData.totalAdoptions || 0,
-                monthlyVisits: userData.monthlyVisits || 843,
-                rating: userData.rating || 4.3,
-                telegram: userData.telegram || "",
-                role: userData.role,
+                name: stored.shopName || stored.name || "My Pet Shop",
+                bio: stored.bio || "Providing premium care for furry friends.",
+                profilePhoto: stored.image || null,
+                totalAdoptions: stored.totalAdoptions || 0,
+                monthlyVisits: stored.monthlyVisits || 0,
+                rating: stored.rating || 0,
               });
-              // Update localStorage with fresh data
-              localStorage.setItem("user", JSON.stringify(userData));
             }
-          } else {
-            // Fallback to localStorage if API fails
+          } catch (err) {
+            console.error("Failed to fetch own profile:", err);
+            // Fallback to localStorage on error
             const stored = JSON.parse(localStorage.getItem("user") || "{}");
             setShop({
               name: stored.shopName || stored.name || "My Pet Shop",
@@ -324,9 +338,8 @@ const PetShopProfile = () => {
             });
           }
 
-          setPets(MOCK_PETS);
-          setOrders(MOCK_ORDERS);
-
+          setPets([]);
+          setOrders([]);
           // Fetch personal orders & wishlist for own profile
           const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
             headers: { Authorization: `Bearer ${token}` }
@@ -2554,7 +2567,7 @@ const PetShopProfile = () => {
                     : "No pets listed yet."}
                 </p>
                 <div className="pet-avatars">
-                  {MOCK_PETS.slice(0, 3).map((p) => (
+                  {pets.slice(0, 3).map((p) => (
                     <img key={p.id} src={getImageUrl(p.image)} alt="" />
                   ))}
                   {pets.length > 3 && (
@@ -2627,7 +2640,7 @@ const PetShopProfile = () => {
                     </a>
                   </div>
                 ) : (
-                  <>
+                  <div>
                     <div className="orders-table-header">
                       {["Reference", "Type", "Status", "Date"].map((h) => (
                         <span key={h}>{h}</span>
@@ -2669,63 +2682,76 @@ const PetShopProfile = () => {
                             </span>
                           </div>
 
-                    {order.isAdoption &&
-                      order.status === "Pending" &&
-                      order.requester && (
-                        <div className="order-actions">
-                          <div className="requester-info">
-                            <img
-                              src={
-                                order.requester.photo
-                                  ? getImageUrl(order.requester.photo)
-                                  : DEFAULT_AVATAR
-                              }
-                              alt={order.requester.name}
-                            />
-                            <div className="requester-details">
-                              <a
-                                href={`/profile/${order.requester.id}`}
-                                className="requester-name"
-                              >
-                                {order.requester.name}
-                              </a>
-                              <div className="requester-meta">
-                                <span>
-                                  <MapPin size={10} />{" "}
-                                  {order.requester.location}
-                                </span>
-                                <span>
-                                  <Calendar size={10} /> Since{" "}
-                                  {order.requester.memberSince}
-                                </span>
+                          {order.isAdoption &&
+                            order.status === "Pending" &&
+                            order.requester && (
+                              <div className="order-actions">
+                                <div className="requester-info">
+                                  <img
+                                    src={
+                                      order.requester.photo
+                                        ? getImageUrl(order.requester.photo)
+                                        : DEFAULT_AVATAR
+                                    }
+                                    alt={order.requester.name}
+                                  />
+                                  <div className="requester-details">
+                                    <a
+                                      href={`/profile/${order.requester.id}`}
+                                      className="requester-name"
+                                    >
+                                      {order.requester.name}
+                                    </a>
+                                    <div className="requester-meta">
+                                      <span>
+                                        <MapPin size={10} />{" "}
+                                        {order.requester.location}
+                                      </span>
+                                      <span>
+                                        <Calendar size={10} /> Since{" "}
+                                        {order.requester.memberSince}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="action-buttons-row">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleAccept(order.id);
+                                    }}
+                                    className="btn-accept"
+                                  >
+                                    <CheckCircle size={13} /> Accept
+                                  </button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeny(order.id);
+                                    }}
+                                    className="btn-deny"
+                                  >
+                                    <XCircle size={13} /> Deny
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                          <div className="action-buttons-row">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleAccept(order.id);
-                              }}
-                              className="btn-accept"
-                            >
-                              <CheckCircle size={13} /> Accept
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeny(order.id);
-                              }}
-                              className="btn-deny"
-                            >
-                              <XCircle size={13} /> Deny
-                            </button>
-                          </div>
+                            )}
                         </div>
-                      )}
-                  </div>
-                ))}
+                      ))}
 
+                      {orders.length > 3 && (
+                        <p
+                          onClick={() => setShowAllOrders((p) => !p)}
+                          className="view-all"
+                        >
+                          {showAllOrders
+                            ? "Show Less ↑"
+                            : `View All (${orders.length}) ↓`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {orders.length > 3 && (
                   <p
                     onClick={() => setShowAllOrders((p) => !p)}
@@ -2850,139 +2876,141 @@ const PetShopProfile = () => {
 
             {/* Public profile: Reviews */}
             {!isOwnProfile && (
-              <div className="reviews-section">
-                <div className="glass-card review-form">
-                  <h3>Leave a Review</h3>
-                  <div className="star-rating">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className={
-                          i < (hoverRating || selectedRating) ? "filled" : ""
-                        }
-                        onMouseEnter={() => setHoverRating(i + 1)}
-                        onMouseLeave={() => setHoverRating(0)}
-                        onClick={() => setSelectedRating(i + 1)}
+              <div>
+                <div className="reviews-section">
+                  <div className="glass-card review-form">
+                    <h3>Leave a Review</h3>
+                    <div className="star-rating">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <span
+                          key={i}
+                          className={
+                            i < (hoverRating || selectedRating) ? "filled" : ""
+                          }
+                          onMouseEnter={() => setHoverRating(i + 1)}
+                          onMouseLeave={() => setHoverRating(0)}
+                          onClick={() => setSelectedRating(i + 1)}
+                        >
+                          ★
+                        </span>
+                      ))}
+                      {selectedRating > 0 && (
+                        <span className="rating-label">
+                          {
+                            [
+                              "",
+                              "Poor",
+                              "Fair",
+                              "Good",
+                              "Very Good",
+                              "Excellent",
+                            ][selectedRating]
+                          }
+                        </span>
+                      )}
+                    </div>
+                    <textarea
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      placeholder="Share your experience with this shop..."
+                      rows={3}
+                      className="review-textarea"
+                    />
+                    <button
+                      onClick={handleSubmitReview}
+                      disabled={!selectedRating || !comment.trim() || submitting}
+                      className="btn-submit-review"
+                    >
+                      <Send size={13} />{" "}
+                      {submitting
+                        ? "Submitting..."
+                        : submitted
+                          ? "✓ Submitted!"
+                          : "Submit Review"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="glass-card reviews-list">
+                  <h3>Reviews ({reviews.length})</h3>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
+                    }}
+                  >
+                    {reviews.length === 0 ? (
+                      <p
+                        style={{
+                          textAlign: "center",
+                          color: "#6a7a6c",
+                          padding: "20px",
+                        }}
                       >
-                        ★
-                      </span>
-                    ))}
-                    {selectedRating > 0 && (
-                      <span className="rating-label">
-                        {
-                          [
-                            "",
-                            "Poor",
-                            "Fair",
-                            "Good",
-                            "Very Good",
-                            "Excellent",
-                          ][selectedRating]
-                        }
-                      </span>
+                        No reviews yet
+                      </p>
+                    ) : (
+                      reviews.map((r) => {
+                        const isCurrentUser = r.reviewer?._id === user?._id;
+                        const fetchedDetails =
+                          reviewerDetails[r.reviewer?._id] || {};
+                        const reviewer = {
+                          name: fetchedDetails.name || r.reviewer?.name || null,
+                          shopName:
+                            fetchedDetails.shopName ||
+                            r.reviewer?.shopName ||
+                            null,
+                          image:
+                            fetchedDetails.image || r.reviewer?.image || null,
+                          role: fetchedDetails.role || r.reviewer?.role || null,
+                        };
+                        const reviewerName = isCurrentUser
+                          ? user?.name || user?.shopName || "You"
+                          : reviewer.name ||
+                            reviewer.shopName ||
+                            "Anonymous User";
+                        const rawImage = isCurrentUser
+                          ? user?.image
+                          : reviewer.image;
+                        const getDefaultAvatar = () => {
+                          if (isCurrentUser) {
+                            if (user?.shopName || user?.role === "petshop")
+                              return DEFAULT_AVATAR;
+                            if (user?.role === "veterinarian")
+                              return VET_DEFAULT_AVATAR;
+                            return USER_DEFAULT_AVATAR;
+                          } else {
+                            if (reviewer.shopName || reviewer.role === "petshop")
+                              return DEFAULT_AVATAR;
+                            if (reviewer.role === "veterinarian")
+                              return VET_DEFAULT_AVATAR;
+                            return USER_DEFAULT_AVATAR;
+                          }
+                        };
+                        const finalImage = rawImage?.trim()
+                          ? getImageUrl(rawImage)
+                          : getDefaultAvatar();
+
+                        return (
+                          <TestimonialCard
+                            key={r._id}
+                            image={finalImage}
+                            name={reviewerName}
+                            date={new Date(r.createdAt).toLocaleDateString(
+                              "en-US",
+                              { month: "long", year: "numeric" },
+                            )}
+                            review={r.comment}
+                            rating={r.rating}
+                          />
+                        );
+                      })
                     )}
                   </div>
-                  <textarea
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Share your experience with this shop..."
-                    rows={3}
-                    className="review-textarea"
-                  />
-                  <button
-                    onClick={handleSubmitReview}
-                    disabled={!selectedRating || !comment.trim() || submitting}
-                    className="btn-submit-review"
-                  >
-                    <Send size={13} />{" "}
-                    {submitting
-                      ? "Submitting..."
-                      : submitted
-                        ? "✓ Submitted!"
-                        : "Submit Review"}
-                  </button>
-                </div>
-              )}
-
-              <div className="glass-card reviews-list">
-                <h3>Reviews ({reviews.length})</h3>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "14px",
-                  }}
-                >
-                  {reviews.length === 0 ? (
-                    <p
-                      style={{
-                        textAlign: "center",
-                        color: "#6a7a6c",
-                        padding: "20px",
-                      }}
-                    >
-                      No reviews yet
-                    </p>
-                  ) : (
-                    reviews.map((r) => {
-                      const isCurrentUser = r.reviewer?._id === user?._id;
-                      const fetchedDetails =
-                        reviewerDetails[r.reviewer?._id] || {};
-                      const reviewer = {
-                        name: fetchedDetails.name || r.reviewer?.name || null,
-                        shopName:
-                          fetchedDetails.shopName ||
-                          r.reviewer?.shopName ||
-                          null,
-                        image:
-                          fetchedDetails.image || r.reviewer?.image || null,
-                        role: fetchedDetails.role || r.reviewer?.role || null,
-                      };
-                      const reviewerName = isCurrentUser
-                        ? user?.name || user?.shopName || "You"
-                        : reviewer.name ||
-                          reviewer.shopName ||
-                          "Anonymous User";
-                      const rawImage = isCurrentUser
-                        ? user?.image
-                        : reviewer.image;
-                      const getDefaultAvatar = () => {
-                        if (isCurrentUser) {
-                          if (user?.shopName || user?.role === "petshop")
-                            return DEFAULT_AVATAR;
-                          if (user?.role === "veterinarian")
-                            return VET_DEFAULT_AVATAR;
-                          return USER_DEFAULT_AVATAR;
-                        } else {
-                          if (reviewer.shopName || reviewer.role === "petshop")
-                            return DEFAULT_AVATAR;
-                          if (reviewer.role === "veterinarian")
-                            return VET_DEFAULT_AVATAR;
-                          return USER_DEFAULT_AVATAR;
-                        }
-                      };
-                      const finalImage = rawImage?.trim()
-                        ? getImageUrl(rawImage)
-                        : getDefaultAvatar();
-
-                      return (
-                        <TestimonialCard
-                          key={r._id}
-                          image={finalImage}
-                          name={reviewerName}
-                          date={new Date(r.createdAt).toLocaleDateString(
-                            "en-US",
-                            { month: "long", year: "numeric" },
-                          )}
-                          review={r.comment}
-                          rating={r.rating}
-                        />
-                      );
-                    })
-                  )}
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
