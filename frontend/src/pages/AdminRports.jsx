@@ -379,7 +379,7 @@ const AdminReports = () => {
             <input
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Filter by user name / reason..."
+              placeholder="Filter by reason / details / target name..."
               style={{
                 border: "none",
                 background: "transparent",
