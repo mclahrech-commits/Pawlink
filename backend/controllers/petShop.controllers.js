@@ -87,13 +87,12 @@ const updatePetShop = async (req, res) => {
     }
 
     // ID/business docs upload support for shop profile verification.
-    if (req.files?.identificationDocument?.[0]) {
-      updates.ownershipProof = toRelativePath(
-        req.files.identificationDocument[0].path,
-      );
-    }
-    if (req.files?.ownershipProof?.[0]) {
-      updates.ownershipProof = toRelativePath(req.files.ownershipProof[0].path);
+    // Prefer the canonical ownershipProof field and only fall back to the
+    // legacy/alias identificationDocument field when ownershipProof is absent.
+    const ownershipProofFile =
+      req.files?.ownershipProof?.[0] ?? req.files?.identificationDocument?.[0];
+    if (ownershipProofFile) {
+      updates.ownershipProof = toRelativePath(ownershipProofFile.path);
     }
     if (req.files?.businessLicense?.[0]) {
       updates.businessLicense = toRelativePath(req.files.businessLicense[0].path);
