@@ -1534,7 +1534,46 @@ if (!cartData.success) {
     ) : reviews.map(r => (
       <div key={r._id} style={{ backgroundColor: '#F5F2EC', borderRadius: '12px', padding: '14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-          <img src={getImageUrl(r.reviewer?.image)} alt={r.reviewer?.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
+        {console.log('Reviewer data:', r.reviewer)}
+          <img 
+  src={(() => {
+    const reviewer = r.reviewer
+    console.log('Processing reviewer:', reviewer?.name, 'Role:', reviewer?.role, 'Image:', reviewer?.image)
+    const img = reviewer?.image
+    
+    // If has valid image, use it
+    if (img && img.trim() !== '') {
+      if (img.startsWith('http')) return img
+      const cleanPath = img.replace(/\\/g, '/').split('/').pop()
+      return `http://localhost:3000/uploads/${cleanPath}`
+    }
+    
+    // Check role field to determine avatar type
+    const role = reviewer?.role
+    console.log('No image, checking role:', role)
+
+    if (role === 'petshop') {
+      console.log('Using petshop avatar')
+      return '/petshop-default.jpg'
+    }
+    
+    if (role === 'veterinarian') {
+      console.log('Using vet avatar')
+
+      return '/vet-default.jpg'
+    }
+    
+    // Default for 'user', 'admin', or undefined
+    console.log('Using default avatar')
+    return '/default-avatar.jpg'
+  })()} 
+  alt={r.reviewer?.name || 'Reviewer'} 
+  style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} 
+  onError={(e) => {
+    console.error('Image failed to load:', e.target.src)
+    e.target.src = '/default-avatar.jpg'
+  }}
+/>
           <div>
             <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#2d3a2e' }}>{r.reviewer?.name}</p>
             <div style={{ display: 'flex', gap: '2px' }}>

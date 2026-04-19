@@ -64,10 +64,10 @@ const getVisitStats = async (req, res) => {
     const totalVisits = user.visitHistory.reduce((sum, h) => sum + h.count, 0);
 
     // Get last 6 months for chart
-    const last6Months = user.visitHistory
-      .sort((a, b) => new Date(b.month) - new Date(a.month))
-      .slice(0, 6)
-      .reverse();
+    const last6Months = [...user.visitHistory]
+  .sort((a, b) => b.month.localeCompare(a.month))
+  .slice(0, 6)
+  .reverse();
 
     res.status(200).json({
       success: true,
