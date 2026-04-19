@@ -1534,11 +1534,9 @@ if (!cartData.success) {
     ) : reviews.map(r => (
       <div key={r._id} style={{ backgroundColor: '#F5F2EC', borderRadius: '12px', padding: '14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-        {console.log('Reviewer data:', r.reviewer)}
           <img 
   src={(() => {
     const reviewer = r.reviewer
-    console.log('Processing reviewer:', reviewer?.name, 'Role:', reviewer?.role, 'Image:', reviewer?.image)
     const img = reviewer?.image
     
     // If has valid image, use it
@@ -1550,27 +1548,21 @@ if (!cartData.success) {
     
     // Check role field to determine avatar type
     const role = reviewer?.role
-    console.log('No image, checking role:', role)
 
     if (role === 'petshop') {
-      console.log('Using petshop avatar')
       return '/petshop-default.jpg'
     }
     
     if (role === 'veterinarian') {
-      console.log('Using vet avatar')
-
       return '/vet-default.jpg'
     }
     
     // Default for 'user', 'admin', or undefined
-    console.log('Using default avatar')
     return '/default-avatar.jpg'
   })()} 
   alt={r.reviewer?.name || 'Reviewer'} 
   style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} 
   onError={(e) => {
-    console.error('Image failed to load:', e.target.src)
     e.target.src = '/default-avatar.jpg'
   }}
 />
