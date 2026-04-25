@@ -114,8 +114,8 @@ const ProductUploadForm = () => {
       e.price = "Valid price required";
     if (!form.category) e.category = "Category required";
     if (form.species.length === 0) e.species = "Select at least one species";
-    if (!form.quantity || Number(form.quantity) < 0)
-      e.quantity = "Valid quantity required";
+    if (!form.quantity || Number(form.quantity) < 0 || Number(form.quantity) > 99999)
+      e.quantity = "Quantity must be between 0 and 99999";
     if (images.length === 0) e.images = "At least one product image required";
 
     if (
@@ -1128,7 +1128,11 @@ const ProductUploadForm = () => {
                   <input
                     type="number"
                     value={form.discount}
-                    onChange={(e) => set("discount", e.target.value)}
+                    onChange={(e) => {
+                      let val = e.target.value;
+                      if (val !== "" && Number(val) > 100) val = "100";
+                      set("discount", val);
+                    }}
                     placeholder="0"
                     min="0"
                     max="100"
@@ -1178,9 +1182,14 @@ const ProductUploadForm = () => {
                 <input
                   type="number"
                   value={form.quantity}
-                  onChange={(e) => set("quantity", e.target.value)}
+                  onChange={(e) => {
+                    let val = e.target.value;
+                    if (val !== "" && Number(val) > 99999) val = "99999";
+                    set("quantity", val);
+                  }}
                   placeholder="0"
                   min="0"
+                  max="99999"
                   className={`form-input ${errors.quantity ? "error" : ""}`}
                 />
               </div>

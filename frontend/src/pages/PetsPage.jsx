@@ -6,6 +6,7 @@ import React, {
   useMemo,
 } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { useAppModal } from "../components/AppModalProvider";
 import {
   Search,
   Heart,
@@ -17,8 +18,10 @@ import {
   Clock,
 } from "lucide-react";
 import "@fontsource/manrope";
-import { useUser } from "../components/UserContext";
 import { getImageUrl } from "../utils/getImageUrl";
+import CustomDropdown from "../components/CustomDropdown";
+import { useUser } from "../components/UserContext";
+
 
 const API_URL = "http://localhost:3000/api";
 
@@ -258,61 +261,6 @@ const TagSearchBar = React.memo(
   },
 );
 
-// Unit Dropdown Component
-const UnitDropdown = React.memo(({ value, onChange, options }) => {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  return (
-    <div ref={ref} className="unit-dropdown">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="unit-dropdown-toggle"
-        style={{
-          borderColor: open ? "#3A5A40" : "#E0DDD6",
-          backgroundColor: open ? "rgba(58,90,64,0.05)" : "white",
-        }}
-      >
-        {value}
-        <ChevronDown
-          size={12}
-          color="#3A5A40"
-          style={{
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 0.2s",
-          }}
-        />
-      </button>
-      {open && (
-        <div className="unit-dropdown-menu">
-          {options.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => {
-                onChange(opt);
-                setOpen(false);
-              }}
-              className={`unit-dropdown-item ${opt === value ? "active" : ""}`}
-            >
-              {opt}{" "}
-              {opt === value && <span className="unit-dropdown-check">✓</span>}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-});
 
 // Age Input Component
 const AgeInput = React.memo(
@@ -328,7 +276,9 @@ const AgeInput = React.memo(
           placeholder={placeholder}
           className="age-input-field"
         />
-        <UnitDropdown value={unit} onChange={onUnitChange} options={UNITS} />
+        <div style={{ width: "110px" }}>
+          <CustomDropdown value={unit} onChange={onUnitChange} options={UNITS} />
+        </div>
       </div>
     </div>
   ),
@@ -637,7 +587,7 @@ const PetsPage = () => {
         // Rollback to original state on failure
         updateUser({ wishlist: current });
         console.error("Toggle wishlist error:", err);
-        alert("Failed to update wishlist");
+        showAlert("Failed to update wishlist", { title: "Error", variant: "error" });
       }
     },
     [user, updateUser, fetchWithAuth, navigate],

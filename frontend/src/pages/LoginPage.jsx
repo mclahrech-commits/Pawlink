@@ -524,6 +524,9 @@ const LoginPage = () => {
               {errors.password && (
                 <p className="error-message">{errors.password.message}</p>
               )}
+              <div style={{ textAlign: "right", marginTop: "8px" }}>
+                <a href="/reset-password" style={{ fontSize: "13px", color: "#3A5A40", textDecoration: "none", fontWeight: "600" }}>Forgot password?</a>
+              </div>
             </div>
 
             {submitError && <p className="submit-error">{submitError}</p>}

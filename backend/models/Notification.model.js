@@ -7,6 +7,10 @@ const NotificationSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    type: {
+      type: String,
+      default: "general",
+    },
     title: {
       type: String,
       required: true,
@@ -28,6 +32,5 @@ const NotificationSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
-
 
 module.exports = mongoose.model("Notification", NotificationSchema);

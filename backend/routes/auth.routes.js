@@ -21,6 +21,8 @@ const redirectOAuthError = (res, provider, code) => {
 router.post("/register", uploadUser.array("photo", 5), ctrl.register);
 router.post("/login", ctrl.login);
 router.get("/verify/:token", ctrl.verifyEmail);
+router.post("/forgot-password", ctrl.forgotPassword);
+router.post("/reset-password/:token", ctrl.resetPassword);
 
 // Google OAuth
 router.get(

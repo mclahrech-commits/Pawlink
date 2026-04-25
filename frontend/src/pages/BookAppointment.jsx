@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Calendar, Camera, ChevronRight, Clock, AlertCircle, Check } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
+import CustomDropdown from "../components/CustomDropdown";
 
 const BookAppointment = () => {
   const { vetId } = useParams()
@@ -819,17 +820,17 @@ const BookAppointment = () => {
               <div className="form-row">
                 <div className="form-group">
                   <label className="field-label">Species</label>
-                  <select
+                  <CustomDropdown
                     value={form.species}
-                    onChange={(e) => setForm(prev => ({ ...prev, species: e.target.value }))}
-                    className="form-select"
-                  >
-                    <option value="dog">Dog</option>
-                    <option value="cat">Cat</option>
-                    <option value="bird">Bird</option>
-                    <option value="rabbit">Rabbit</option>
-                    <option value="other">Other</option>
-                  </select>
+                    onChange={(val) => setForm(prev => ({ ...prev, species: val }))}
+                    options={[
+                      { value: "dog", label: "Dog" },
+                      { value: "cat", label: "Cat" },
+                      { value: "bird", label: "Bird" },
+                      { value: "rabbit", label: "Rabbit" },
+                      { value: "other", label: "Other" }
+                    ]}
+                  />
                 </div>
                 <div className="form-group">
                   <label className="field-label">Pet's Age</label>

@@ -1,6 +1,7 @@
 const Review = require("../models/Review.model");
 const Veterinarian = require("../models/Veterinarian.model");
 const PetShop = require("../models/petShop.model");
+const User = require("../models/user.model"); // ← add this
 const { createNotification } = require("../utils/notifications");
 
 const getTargetType = (req) => {
@@ -8,7 +9,24 @@ const getTargetType = (req) => {
   return "Veterinarian";
 };
 
-// GET Reviews for a veterinarian or pet shop
+// Helper: fetch reviewer name from the correct collection
+const getReviewerName = async (id, role) => {
+  try {
+    let doc;
+    const r = String(role).toLowerCase();
+    if (r === "veterinarian" || r === "vet") {
+      doc = await Veterinarian.findById(id).select("name");
+    } else if (r === "petshop") {
+      doc = await PetShop.findById(id).select("name");
+    } else {
+      doc = await User.findById(id).select("name");
+    }
+    return doc?.name || "Someone";
+  } catch (e) {
+    return "Someone";
+  }
+};
+
 const getReviews = async (req, res) => {
   try {
     const targetId = req.params.id;
@@ -25,7 +43,6 @@ const getReviews = async (req, res) => {
   }
 };
 
-// CREATE a review for a veterinarian or pet shop
 const createReview = async (req, res) => {
   try {
     const targetId = req.params.id;
@@ -80,19 +97,22 @@ const createReview = async (req, res) => {
     target.totalReviews = total;
     await target.save();
 
-    const populated = await review.populate("reviewer", "name image role");
+    const reviewerName = await getReviewerName(req.user.id, req.user.role);
+
     await createNotification(
       target._id,
-      " review",
+      "review",
       "new review",
-      `${allReviews[allReviews.length - 1].reviewer.name} has rated you.`,
+      `${reviewerName} has rated you.`,
     );
+
+    const populated = await review.populate("reviewer", "name image role");
     res.status(201).json({ success: true, data: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
-// GET Reviews for a product
+
 const getProductReviews = async (req, res) => {
   try {
     const reviews = await Review.find({
@@ -105,7 +125,6 @@ const getProductReviews = async (req, res) => {
   }
 };
 
-// CREATE a review for a product
 const createProductReview = async (req, res) => {
   try {
     const { rating, comment } = req.body;
@@ -133,6 +152,7 @@ const createProductReview = async (req, res) => {
       rating,
       comment,
     });
+
     const Product = require("../models/product.model");
     const allReviews = await Review.find({
       target: req.params.id,
@@ -145,18 +165,25 @@ const createProductReview = async (req, res) => {
       reviews: total,
     });
 
+    const product = await Product.findById(req.params.id).select("owner");
+    const reviewerName = await getReviewerName(req.user.id, req.user.role);
+
+    if (product?.owner) {
+      await createNotification(
+        product.owner,
+        "review",
+        "New Product Review",
+        `${reviewerName} has rated your product.`,
+      );
+    }
+
     const populated = await review.populate("reviewer", "name image role");
-    await createNotification(
-      review.target,
-      "review",
-      "new review",
-      `${allReviews[allReviews.length - 1].reviewer.name} has rated your product.`,
-    );
     res.status(201).json({ success: true, data: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
 module.exports = {
   getReviews,
   createReview,

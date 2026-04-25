@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Search, MapPin, ChevronRight, ChevronDown, Star, SlidersHorizontal, Clock, ShieldCheck } from 'lucide-react'
 import '@fontsource/manrope'
 import { getUserAvatar } from '../utils/getImageUrl'
+import CustomDropdown from '../components/CustomDropdown'
 
 const MOCK_VETS = [
   { _id: 1, name: 'Dr. Sarah Chen', specialty: 'Small Animal Medicine', rating: 4.9, totalReviews: 128, address: 'Algiers', image: '/vet1.jpg', verificationStatus: 'approved' },
@@ -47,46 +48,6 @@ const FilterSection = ({ label, children, defaultOpen = true }) => {
   )
 }
 
-const WilayaDropdown = ({ value, onChange }) => {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const ref = useRef(null)
-
-  useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setSearch('') } }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
-
-  const filtered = WILAYAS.filter(w => w.toLowerCase().includes(search.toLowerCase()))
-
-  return (
-    <div ref={ref} className="wilaya-dropdown">
-      <button type='button' onClick={() => setOpen(o => !o)} className={`wilaya-dropdown-toggle ${open ? 'open' : ''}`}>
-        <MapPin size={13} color='#aaa' />
-        <span className="wilaya-dropdown-value">{value || 'Select wilaya…'}</span>
-        <ChevronDown size={13} color='#aaa' className={`wilaya-dropdown-chevron ${open ? 'open' : ''}`} />
-      </button>
-      {open && (
-        <div className="wilaya-dropdown-menu">
-          <div className="wilaya-dropdown-search">
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder='Search wilaya…' />
-          </div>
-          <div className="wilaya-dropdown-options">
-            <button onClick={() => { onChange(''); setOpen(false); setSearch('') }} className={`wilaya-dropdown-option ${!value ? 'active' : ''}`}>
-              All Wilayas {!value && <span>✓</span>}
-            </button>
-            {filtered.map(w => (
-              <button key={w} onClick={() => { onChange(w); setOpen(false); setSearch('') }} className={`wilaya-dropdown-option ${w === value ? 'active' : ''}`}>
-                {w} {w === value && <span>✓</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
 
 const StarRating = ({ rating, totalReviews }) => (
   <div className="star-rating-display">
@@ -445,125 +406,6 @@ const VetsPage = () => {
           font-size: 12px;
         }
 
-        .wilaya-dropdown {
-          position: relative;
-        }
-
-        .wilaya-dropdown-toggle {
-          width: 100%;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 14px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: white;
-          cursor: pointer;
-          font-family: 'Manrope', sans-serif;
-          font-size: 13px;
-          color: #2d3a2e;
-          font-weight: 600;
-          text-align: left;
-          transition: all 0.15s;
-        }
-
-        .wilaya-dropdown-toggle.open {
-          border-color: #3A5A40;
-        }
-
-        .wilaya-dropdown-value {
-          flex: 1;
-        }
-
-        .wilaya-dropdown-value:empty {
-          color: #aaa;
-          font-weight: 400;
-        }
-
-        .wilaya-dropdown-chevron {
-          transition: transform 0.2s;
-          flex-shrink: 0;
-        }
-
-        .wilaya-dropdown-chevron.open {
-          transform: rotate(180deg);
-        }
-
-        .wilaya-dropdown-menu {
-          position: absolute;
-          top: calc(100% + 4px);
-          left: 0;
-          right: 0;
-          background-color: white;
-          border-radius: 14px;
-          border: 1.5px solid #E0DDD6;
-          box-shadow: 0 8px 28px rgba(0,0,0,0.12);
-          z-index: 200;
-          overflow: hidden;
-          max-height: 280px;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .wilaya-dropdown-search {
-          padding: 8px;
-          border-bottom: 1px solid #F0EDE8;
-          flex-shrink: 0;
-        }
-
-        .wilaya-dropdown-search input {
-          width: 100%;
-          padding: 8px 12px;
-          border-radius: 8px;
-          border: 1.5px solid #E0DDD6;
-          font-size: 12px;
-          font-family: 'Manrope', sans-serif;
-          color: #2d3a2e;
-          outline: none;
-          box-sizing: border-box;
-        }
-
-        .wilaya-dropdown-search input:focus {
-          border-color: #3A5A40;
-        }
-
-        .wilaya-dropdown-options {
-          overflow-y: auto;
-          flex: 1;
-          scrollbar-width: thin;
-          scrollbar-color: #E0DDD6 transparent;
-        }
-
-        .wilaya-dropdown-option {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          width: 100%;
-          text-align: left;
-          padding: 9px 14px;
-          border: none;
-          cursor: pointer;
-          font-size: 13px;
-          font-family: 'Manrope', sans-serif;
-          font-weight: 500;
-          background-color: transparent;
-          color: #444;
-          transition: background-color 0.1s;
-        }
-
-        .wilaya-dropdown-option:hover {
-          background-color: #F5F2EC;
-        }
-
-        .wilaya-dropdown-option.active {
-          background-color: rgba(58,90,64,0.08);
-          color: #3A5A40;
-          font-weight: 700;
-        }
-
-        .wilaya-dropdown-option span {
-          color: #3A5A40;
-        }
 
         .quick-tags-title {
           font-size: 11px;
@@ -1048,7 +890,14 @@ const VetsPage = () => {
 
             <div className="filters-content">
               <FilterSection label='Location (Wilaya)'>
-                <WilayaDropdown value={selectedWilaya} onChange={setSelectedWilaya} />
+                <CustomDropdown 
+                  value={selectedWilaya} 
+                  onChange={setSelectedWilaya} 
+                  options={WILAYAS} 
+                  hasSearch={true} 
+                  placeholder="Select wilaya…" 
+                  icon={<MapPin size={13} color='#aaa' />} 
+                />
               </FilterSection>
 
               <FilterSection label='Specialty'>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
+import { useAppModal } from "../components/AppModalProvider";
 import "@fontsource/inter";
 import {
   Pencil,
@@ -533,6 +534,7 @@ const UserProfile = () => {
   const [adminModal, setAdminModal] = useState(null);
   const [adminReason, setAdminReason] = useState("");
   const [adminDone, setAdminDone] = useState(null);
+  const { showAlert } = useAppModal();
 
   const { id } = useParams();
   const navigate = useNavigate();
@@ -846,7 +848,27 @@ const UserProfile = () => {
           return;
         }
       } else if (action === "warn") {
-        console.log("warn not implemented yet");
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${targetId}/warn`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ message: adminReason }),
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.message || "Failed to send warning");
+        }
       } else if (action === "report") {
         const reportedUserId = user?._id || user?.id || targetId;
         const res = await fetch("http://localhost:3000/api/reports", {
@@ -877,7 +899,7 @@ const UserProfile = () => {
           throw new Error(body?.message || "Failed to submit report");
         }
 
-        alert("Report submitted successfully. Admin team will review it.");
+        await showAlert("Report submitted successfully. Admin team will review it.", { title: "Report Sent", variant: "success" });
       }
 
       setAdminDone(action);
@@ -888,10 +910,9 @@ const UserProfile = () => {
       }, 1800);
     } catch (err) {
       console.error("Admin action failed:", err);
-      alert(err.message || "Action failed. Please try again.");
+      await showAlert(err.message || "Action failed. Please try again.", { title: "Error", variant: "error" });
     }
   };
-
   const closeModal = () => {
     setAdminModal(null);
     setAdminReason("");
@@ -1307,24 +1328,44 @@ const UserProfile = () => {
             </div>
 
             {isOwnProfile ? (
-              <button
-                onClick={() => navigate("/edit")}
-                style={{
-                  backgroundColor: "#588157",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "20px",
-                  padding: "10px 20px",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                  fontWeight: "bold",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <Pencil size={14} /> Edit Profile
-              </button>
+              <div className="action-buttons" style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                <button
+                  onClick={() => navigate("/edit")}
+                  style={{
+                    backgroundColor: "#588157",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "20px",
+                    padding: "10px 20px",
+                    cursor: "pointer",
+                    fontSize: "14px",
+                    fontWeight: "bold",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Pencil size={14} /> Edit Profile
+                </button>
+                <button
+                  onClick={() => navigate("/reset-password")}
+                  style={{
+                    backgroundColor: "#D4830A",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "20px",
+                    padding: "10px 20px",
+                    cursor: "pointer",
+                    fontSize: "14px",
+                    fontWeight: "bold",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <ShieldCheck size={14} /> Reset Password
+                </button>
+              </div>
             ) : (
               <div
                 className="action-buttons"
@@ -1333,7 +1374,7 @@ const UserProfile = () => {
                 <button
                   onClick={() => {
                     if (!telegramLink) {
-                      alert("This user does not have a valid Telegram username.");
+                      showAlert("This user does not have a valid Telegram username.", { title: "Telegram", variant: "warning" });
                       return;
                     }
                     window.open(telegramLink, "_blank", "noopener,noreferrer");
