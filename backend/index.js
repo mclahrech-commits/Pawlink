@@ -60,6 +60,8 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/analytics", require("./routes/analytics.routes"));
+app.use("/api/feedback", require("./routes/feedback.routes")); 
+
 // Multer specific error handler
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
     "@fontsource/manrope": "^5.2.8",
+    "@fontsource/newsreader": "^5.2.10",
     "@fontsource/roboto": "^5.2.9",
     "@fontsource/sail": "^5.2.8",
     "@hookform/resolvers": "^5.2.2",

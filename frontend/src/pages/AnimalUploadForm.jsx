@@ -183,8 +183,8 @@ const AnimalUploadForm = () => {
       e.name = "Name must be at least 2 characters";
     if (!form.species) e.species = "Species is required";
     if (!form.gender) e.gender = "Gender is required";
-    if (form.age === "" || Number(form.age) < 0 || Number.isNaN(Number(form.age)))
-      e.age = "Valid age required";
+    if (form.age === "" || Number(form.age) < 0 || Number(form.age) > 52 || Number.isNaN(Number(form.age)))
+      e.age = "Valid age between 0 and 52 required";
     if (!form.location?.trim()) e.location = "Location is required";
     if (!form.description.trim() || form.description.length < 10)
       e.description = "Description must be at least 10 characters";
@@ -1536,9 +1536,14 @@ const handleSubmit = async () => {
                     <input
                       type="number"
                       value={form.age}
-                      onChange={(e) => set("age", e.target.value)}
+                      onChange={(e) => {
+                        let val = e.target.value;
+                        if (val !== "" && Number(val) > 52) val = "52";
+                        set("age", val);
+                      }}
                       placeholder="0"
                       min="0"
+                      max="52"
                       step="0.5"
                       className={`form-input ${errors.age ? "error" : ""}`}
                       style={{ paddingRight: 12 }}

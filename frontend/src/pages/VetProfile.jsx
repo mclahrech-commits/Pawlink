@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
+import { useAppModal } from "../components/AppModalProvider";
 import {
   Pencil,
   Share2,
@@ -387,6 +388,7 @@ const VetProfile = () => {
   const [adminModal, setAdminModal] = useState(null);
   const [adminReason, setAdminReason] = useState("");
   const [adminDone, setAdminDone] = useState(null);
+  const { showAlert } = useAppModal();
 
   // New state for orders and wishlist
   const [orders, setOrders] = useState([]);
@@ -606,7 +608,7 @@ const VetProfile = () => {
 
       if (res.status === 400 && data.message?.includes("already reviewed")) {
         // user already reviewed this vet
-        alert("You have already reviewed this veterinarian.");
+        await showAlert("You have already reviewed this veterinarian.", { title: "Already Reviewed", variant: "warning" });
         return;
       }
 
@@ -627,7 +629,6 @@ const VetProfile = () => {
 
     const token = localStorage.getItem("token");
 
-    // ── SECURITY: no token ──
     if (!token) {
       navigate("/login");
       return;
@@ -646,7 +647,6 @@ const VetProfile = () => {
             body: JSON.stringify({ reason: adminReason }),
           },
         );
-        // ── SECURITY: not admin or token expired ──
         if (res.status === 401 || res.status === 403) {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
@@ -658,7 +658,6 @@ const VetProfile = () => {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
         });
-        // ── SECURITY: not admin or token expired ──
         if (res.status === 401 || res.status === 403) {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
@@ -666,13 +665,52 @@ const VetProfile = () => {
           return;
         }
       } else if (action === "warn") {
-        // TODO: warning system not built yet
-        // POST /api/admin/users/:id/warn { message: adminReason }
-        console.log("warn not implemented yet");
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${id}/warn`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ message: adminReason }),
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
       } else if (action === "report") {
-        // TODO: reports system not built yet
-        // POST /api/reports { targetId: id, targetType: 'vet', reason: adminReason }
-        console.log("report not implemented yet");
+        const reportedUserId = id;
+        const res = await fetch("http://localhost:3000/api/reports", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            reportedUserId,
+            category: "user",
+            reason: adminReason,
+            targetType: "veterinarian",
+            targetId: reportedUserId,
+            targetName: vet?.name || "Vet",
+          }),
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.message || "Failed to submit report");
+        }
+        await showAlert("Report submitted successfully. Admin team will review it.", { title: "Report Sent", variant: "success" });
       }
 
       setAdminDone(action);
@@ -683,9 +721,9 @@ const VetProfile = () => {
       }, 1800);
     } catch (err) {
       console.error("Admin action failed:", err);
+      await showAlert(err.message || "Action failed. Please try again.", { title: "Error", variant: "error" });
     }
   };
-
   const closeModal = () => {
     setAdminModal(null);
     setAdminReason("");
@@ -1085,6 +1123,24 @@ const VetProfile = () => {
                     }}
                   >
                     <Pencil size={13} /> Edit Profile
+                  </button>
+                  <button
+                    onClick={() => navigate("/reset-password")}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      backgroundColor: "#D4830A",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "100px",
+                      padding: "10px 22px",
+                      fontSize: "13px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <ShieldCheck size={13} /> Reset Password
                   </button>
                   <button
                     onClick={handleShare}

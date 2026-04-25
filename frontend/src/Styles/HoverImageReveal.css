@@ -1,0 +1,103 @@
+hover-reveal-container {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  aspect-ratio: 16 / 10;
+  border-radius: 24px;
+  overflow: hidden;
+  background-color: #d6d2c4;
+  box-shadow: 0 20px 50px rgba(58, 90, 64, 0.15);
+  cursor: none; /* Hide default cursor to use custom spotlight */
+}
+
+.reveal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.reveal-image {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  
+  /* The Magic Mask */
+  /* We use a radial gradient where the center is transparent (showing layer below) */
+  /* and the outside is solid (showing the top image) */
+  -webkit-mask-image: radial-gradient(
+    circle var(--mask-size) at var(--mouse-x) var(--mouse-y),
+    transparent 0%,
+    rgba(0,0,0,0.2) 40%,
+    black 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--mask-size) at var(--mouse-x) var(--mouse-y),
+    transparent 0%,
+    rgba(0,0,0,0.2) 40%,
+    black 100%
+  );
+  
+  transition: -webkit-mask-size 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: mask-size 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.overlay-image {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+/* Spotlight glow that follows the cursor */
+.mask-glow {
+  position: absolute;
+  width: var(--mask-size);
+  height: var(--mask-size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle, 
+    rgba(255,255,255,0.1) 0%, 
+    transparent 70%
+  );
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  z-index: 3;
+  transform: translate(-50%, -50%); /* Center on cursor */
+  box-shadow: 0 0 30px rgba(255, 255, 255, 0.05);
+  mix-blend-mode: screen;
+}
+
+/* Entrance Animation */
+@keyframes heroEntrance {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero-entrance-anim {
+  animation: heroEntrance 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tablet / Mobile adjustments */
+@media (max-width: 768px) {
+  .hover-reveal-container {
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    cursor: auto; /* Show cursor on touch devices */
+  }
+  .overlay-layer {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    opacity: 0.5; /* Just show a blend on mobile */
+  }
+  .mask-glow {
+    display: none;
+  }
+}

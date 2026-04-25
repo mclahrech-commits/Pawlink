@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react'
+import { useUser } from "../components/UserContext"; 
 import '@fontsource/manrope'
 import '@fontsource/sail'
 
 const AdminLogin = () => {
   const navigate = useNavigate()
+   const { setUser } = useUser()  
   const [showPass, setShowPass] = useState(false)
   const [serverError, setServerError] = useState('')
   const [mounted, setMounted] = useState(false)
@@ -43,10 +45,9 @@ const AdminLogin = () => {
       localStorage.setItem('token', result.token)
       if (result.user) {
         localStorage.setItem('user', JSON.stringify(result.user))
+        setUser(result.user)
       }
-      if (result.user) {
-        localStorage.setItem('user', JSON.stringify(result.user))
-      }
+     
       navigate('/admin')
     } catch (err) {
       setServerError('Network error. Please try again.')

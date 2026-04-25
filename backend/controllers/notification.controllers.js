@@ -1,24 +1,30 @@
 const notificationService = require("../utils/notifications");
 const Notification = require("../models/Notification.model");
 
+// ── INTERNAL HELPER: create a notification for any user ──
+const createNotification = async (userId, type, title, message) => {
+  try {
+    return await Notification.create({
+      user: userId,
+      type,
+      title,
+      message,
+      isRead: false,
+      readAt: null,
+    });
+  } catch (error) {
+    console.error("createNotification error:", error);
+    throw error;
+  }
+};
+
 // @desc    Get all notifications for the logged-in user
 // @route   GET /api/notifications
 exports.getNotifications = async (req, res) => {
   try {
-    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
-    const unreadOnly = String(req.query.unreadOnly || "false") === "true";
-
-    const filter = { user: req.user.id };
-    if (unreadOnly) {
-      filter.isRead = false;
-    }
-
-    const notifications = await Notification.find(filter)
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean();
+    const notifications = await Notification.find({ user: req.user.id }).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json({ success: true, data: notifications });
   } catch (error) {
@@ -31,7 +37,6 @@ exports.getNotifications = async (req, res) => {
 exports.getUnreadCount = async (req, res) => {
   try {
     const count = await notificationService.getUnreadCount(req.user.id);
-
     res.status(200).json({ success: true, data: { count } });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
@@ -64,7 +69,6 @@ exports.markAsRead = async (req, res) => {
 exports.markAllAsRead = async (req, res) => {
   try {
     await notificationService.markAllAsRead(req.user.id);
-
     res
       .status(200)
       .json({ success: true, message: "All notifications marked as read" });
@@ -99,7 +103,6 @@ exports.deleteNotification = async (req, res) => {
 exports.deleteAllNotifications = async (req, res) => {
   try {
     await notificationService.deleteAllNotifications(req.user.id);
-
     res
       .status(200)
       .json({ success: true, message: "All notifications deleted" });
@@ -107,3 +110,6 @@ exports.deleteAllNotifications = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
+
+// ── EXPORT HELPER so admin & report controllers can use it ──
+exports.createNotification = createNotification;

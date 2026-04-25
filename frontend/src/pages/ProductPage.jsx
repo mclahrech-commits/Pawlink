@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { useAppModal } from "../components/AppModalProvider";
 import {
   ArrowLeft,
   MapPin,
@@ -24,6 +25,7 @@ import "@fontsource/sail";
 import CartDrawer from "../components/CartDrawer";
 import { fetchProductById } from "../utils/products";
 import { getImageUrl } from "../utils/getImageUrl";
+import CustomDropdown from "../components/CustomDropdown";
 const WILAYAS = [
   "Adrar",
   "Chlef",
@@ -225,84 +227,6 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   );
 };
 
-const WilayaDropdown = ({ value, onChange, error }) => {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const ref = useRef(null);
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false);
-        setSearch("");
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const filtered = WILAYAS.filter((w) =>
-    w.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  return (
-    <div ref={ref} className="wilaya-dropdown">
-      <button
-        type="button"
-        onClick={() => {
-          setOpen((o) => !o);
-          setTimeout(() => inputRef.current?.focus(), 50);
-        }}
-        className={`wilaya-dropdown-toggle ${error ? "error" : ""} ${open ? "open" : ""}`}
-      >
-        <MapPin size={13} color="#aaa" />
-        <span className="wilaya-dropdown-value">
-          {value || "Select wilaya…"}
-        </span>
-        <ChevronDown
-          size={13}
-          color="#aaa"
-          className={`wilaya-dropdown-chevron ${open ? "open" : ""}`}
-        />
-      </button>
-
-      {open && (
-        <div className="wilaya-dropdown-menu">
-          <div className="wilaya-dropdown-search">
-            <input
-              ref={inputRef}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search wilaya…"
-            />
-          </div>
-          <div className="wilaya-dropdown-options">
-            {filtered.length === 0 ? (
-              <p className="wilaya-dropdown-empty">No results</p>
-            ) : (
-              filtered.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  onMouseDown={() => {
-                    onChange(w);
-                    setOpen(false);
-                    setSearch("");
-                  }}
-                  className={`wilaya-dropdown-option ${w === value ? "active" : ""}`}
-                >
-                  {w}
-                  {w === value && <span>✓</span>}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -329,6 +253,7 @@ const ProductPage = () => {
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const { showAlert } = useAppModal();
   useEffect(() => {
     const load = async () => {
       try {
@@ -370,7 +295,7 @@ const ProductPage = () => {
       });
       const cartData = await cartRes.json();
       if (!cartData.success) {
-        alert(cartData.message);
+        await showAlert(cartData.message, { title: "Error", variant: "error" });
         return; // ← stop here, don't place order
       }
       const res = await fetch("http://localhost:3000/api/orders", {
@@ -390,11 +315,11 @@ const ProductPage = () => {
       if (data.success) {
         setSubmitted(true);
       } else {
-        alert(data.message);
+        await showAlert(data.message, { title: "Error", variant: "error" });
       }
     } catch (err) {
       console.error(err);
-      alert("Something went wrong!");
+      await showAlert("Something went wrong!", { title: "Error", variant: "error" });
     }
   };
 
@@ -482,20 +407,21 @@ const ProductPage = () => {
           ),
         }));
       } else {
-        alert(data.message);
+        await showAlert(data.message, { title: "Notice", variant: "warning" });
       }
     } catch {
-      alert("Something went wrong!");
+      await showAlert("Something went wrong!", { title: "Error", variant: "error" });
     } finally {
       setReviewSubmitting(false);
     }
   };
   const handleBuy = async () => {
     if (qty === 0) {
-      alert(
+      await showAlert(
         product.quantity === 0
           ? "Sorry, this product is out of stock!"
           : "Please select a quantity!",
+        { title: "Notice", variant: "warning" }
       );
       return;
     }
@@ -2160,10 +2086,14 @@ const ProductPage = () => {
                   className={`product-input-group ${errors.wilaya ? "error" : ""}`}
                 >
                   <label>Wilaya</label>
-                  <WilayaDropdown
+                  <CustomDropdown
                     value={form.wilaya}
                     onChange={(v) => set("wilaya", v)}
+                    options={WILAYAS}
+                    hasSearch={true}
                     error={errors.wilaya}
+                    placeholder="Select wilaya…"
+                    icon={<MapPin size={13} color='#aaa' />}
                   />
                   {errors.wilaya && (
                     <p className="product-error-text">{errors.wilaya}</p>
