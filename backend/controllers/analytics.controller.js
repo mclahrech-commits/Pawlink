@@ -1,48 +1,65 @@
 const User = require("../models/user.model");
 
-// Track profile visit
 const trackProfileVisit = async (req, res) => {
   try {
     const { shopId } = req.params;
-    const viewerId = req.user?.id; // Optional: track who viewed (null for guests)
+    const viewerId = req.user?.id;
 
-    // Don't count own views
     if (viewerId && viewerId === shopId) {
-      return res.status(200).json({ success: true, message: "Own view not counted" });
+      return res
+        .status(200)
+        .json({ success: true, message: "Own view not counted" });
     }
 
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-    const user = await User.findById(shopId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
+    const userExists = await User.exists({ _id: shopId });
+    if (!userExists) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
     }
 
-    // Check if we have an entry for this month
-    const monthEntry = user.visitHistory.find((h) => h.month === currentMonth);
+    // Atomic increment on existing month entry — no read-modify-write race condition
+    const updated = await User.findOneAndUpdate(
+      { _id: shopId, "visitHistory.month": currentMonth },
+      {
+        $inc: { "visitHistory.$.count": 1 },
+        $set: { "visitHistory.$.lastUpdated": now },
+      },
+      { new: true, select: "monthlyVisits visitHistory" },
+    );
 
-    if (monthEntry) {
-      monthEntry.count += 1;
-      monthEntry.lastUpdated = now;
-    } else {
-      // New month - add to history
-      user.visitHistory.push({
-        month: currentMonth,
-        count: 1,
-        lastUpdated: now,
+    // Month entry didn't exist yet — push new one atomically
+    if (!updated) {
+      const newEntry = await User.findByIdAndUpdate(
+        shopId,
+        {
+          $push: {
+            visitHistory: { month: currentMonth, count: 1, lastUpdated: now },
+          },
+        },
+        { new: true, select: "monthlyVisits visitHistory" },
+      );
+
+      const currentMonthVisits =
+        newEntry.visitHistory.find((h) => h.month === currentMonth)?.count || 1;
+
+      return res.status(200).json({
+        success: true,
+        monthlyVisits: currentMonthVisits,
+        totalHistory: newEntry.visitHistory,
       });
     }
 
-    // Update monthlyVisits (current month only)
-    user.monthlyVisits = user.visitHistory.find((h) => h.month === currentMonth)?.count || 0;
+    const currentMonthVisits =
+      updated.visitHistory.find((h) => h.month === currentMonth)?.count || 0;
 
-    await user.save();
-
-    res.status(200).json({ 
-      success: true, 
-      monthlyVisits: user.monthlyVisits,
-      totalHistory: user.visitHistory 
+    res.status(200).json({
+      success: true,
+      monthlyVisits: currentMonthVisits,
+      totalHistory: updated.visitHistory,
     });
   } catch (err) {
     console.error("trackProfileVisit error:", err);
@@ -50,20 +67,21 @@ const trackProfileVisit = async (req, res) => {
   }
 };
 
-// Get visit stats (for shop owner)
 const getVisitStats = async (req, res) => {
   try {
     const userId = req.user.id;
-    const user = await User.findById(userId).select("monthlyVisits visitHistory");
+    const user = await User.findById(userId).select(
+      "monthlyVisits visitHistory",
+    );
 
     if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
     }
 
-    // Calculate total visits
     const totalVisits = user.visitHistory.reduce((sum, h) => sum + h.count, 0);
 
-    // Get last 6 months for chart
     const last6Months = [...user.visitHistory]
       .sort((a, b) => b.month.localeCompare(a.month))
       .slice(0, 6)
