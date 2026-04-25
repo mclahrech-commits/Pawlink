@@ -2,11 +2,29 @@ import React, { useState, useEffect } from "react";
 import AdoptionRequestModal from "../components/AdoptionRequestModal";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  Pencil, Share2, PawPrint, Package, BarChart2, Star,
-  ChevronRight, ShieldCheck, Check, CheckCircle, XCircle,
-  MapPin, Calendar, Send, Flag, ShieldAlert, AlertTriangle,
-  Trash2, Ban, X, Heart, ShoppingBag,
-} from 'lucide-react'
+  Pencil,
+  Share2,
+  PawPrint,
+  Package,
+  BarChart2,
+  Star,
+  ChevronRight,
+  ShieldCheck,
+  Check,
+  CheckCircle,
+  XCircle,
+  MapPin,
+  Calendar,
+  Send,
+  Flag,
+  ShieldAlert,
+  AlertTriangle,
+  Trash2,
+  Ban,
+  X,
+  Heart,
+  ShoppingBag,
+} from "lucide-react";
 import { useUser } from "../components/UserContext";
 import "@fontsource/manrope";
 import { getImageUrl } from "../utils/getImageUrl";
@@ -137,94 +155,124 @@ const PetShopProfile = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
-  const [adminModal, setAdminModal] = useState(null)
-  const [adminReason, setAdminReason] = useState("")
-  const [adminDone, setAdminDone] = useState(null)
-  const [orders, setOrders] = useState([])
-  const [wishlist, setWishlist] = useState([])
-  const [showAllOrders, setShowAllOrders] = useState(false)
-  const [showAllWishlist, setShowAllWishlist] = useState(false)
-  const [userOrders, setUserOrders] = useState([])
+  const [adminModal, setAdminModal] = useState(null);
+  const [adminReason, setAdminReason] = useState("");
+  const [adminDone, setAdminDone] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [showAllOrders, setShowAllOrders] = useState(false);
+  const [showAllWishlist, setShowAllWishlist] = useState(false);
+  const [userOrders, setUserOrders] = useState([]);
   const [reviewerDetails, setReviewerDetails] = useState({});
+  const fetchedReviewerIdsRef = useRef(new Set());
 
-  const { id } = useParams()
+  const { id } = useParams();
   const isOwnProfile = !id;
   const navigate = useNavigate();
-  const getWishlistItem = (item) => item.product || item.animal || item
-  const getWishlistId = (item) => item.product?._id || item.animal?._id || item._id || item.id
-  const getWishlistLink = (item) => item.type === 'animal' ? `/adopt/${getWishlistId(item)}` : `/product/${getWishlistId(item)}`
-  const wishlistSet = new Set((wishlist || []).map(item => item.product?._id || item.animal?._id || item._id || item.id))
+  const getWishlistItem = (item) => item.product || item.animal || item;
+  const getWishlistId = (item) =>
+    item.product?._id || item.animal?._id || item._id || item.id;
+  const getWishlistLink = (item) =>
+    item.type === "animal"
+      ? `/adopt/${getWishlistId(item)}`
+      : `/product/${getWishlistId(item)}`;
+  const wishlistSet = new Set(
+    (wishlist || []).map(
+      (item) => item.product?._id || item.animal?._id || item._id || item.id,
+    ),
+  );
 
   const refreshWishlist = async () => {
-    const token = localStorage.getItem('token')
-    if (!token) return
+    const token = localStorage.getItem("token");
+    if (!token) return;
     try {
       const res = await fetch(`http://localhost:3000/api/wishlist`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (res.ok) {
-        const data = await res.json()
-        if (data.success) setWishlist(data.data)
+        const data = await res.json();
+        if (data.success) setWishlist(data.data);
       }
     } catch (err) {
-      console.error('Failed to refresh wishlist:', err)
+      console.error("Failed to refresh wishlist:", err);
     }
-  }
+  };
 
-  const removeFromWishlist = async (itemId, type = 'product') => {
-    const token = localStorage.getItem('token')
-    if (!token) { navigate('/login'); return }
+  const removeFromWishlist = async (itemId, type = "product") => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
     try {
-      const url = type === 'animal' 
-        ? `http://localhost:3000/api/wishlist/animal/${itemId}`
-        : `http://localhost:3000/api/wishlist/product/${itemId}`
+      const url =
+        type === "animal"
+          ? `http://localhost:3000/api/wishlist/animal/${itemId}`
+          : `http://localhost:3000/api/wishlist/product/${itemId}`;
       const res = await fetch(url, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      })
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (res.status === 401) {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        navigate('/login')
-        return
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
+        return;
       }
       if (res.ok) {
-        setWishlist(prev => prev.filter(item => getWishlistId(item) !== itemId))
+        setWishlist((prev) =>
+          prev.filter((item) => getWishlistId(item) !== itemId),
+        );
       }
     } catch (err) {
-      console.error('Failed to remove from wishlist:', err)
+      console.error("Failed to remove from wishlist:", err);
     }
-  }
+  };
 
   const toggleWishlist = async (petId) => {
-    const token = localStorage.getItem('token')
-    if (!token) { navigate('/login'); return }
-    const isWishlisted = wishlistSet.has(petId)
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+    const isWishlisted = wishlistSet.has(petId);
     try {
       if (isWishlisted) {
-        const res = await fetch(`http://localhost:3000/api/wishlist/animal/${petId}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        })
+        const res = await fetch(
+          `http://localhost:3000/api/wishlist/animal/${petId}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
         if (res.status === 401) {
-          localStorage.removeItem('token'); localStorage.removeItem('user'); navigate('/login'); return
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
         }
-        if (res.ok) await refreshWishlist()
+        if (res.ok) await refreshWishlist();
       } else {
         const res = await fetch(`http://localhost:3000/api/wishlist/animal`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ animalId: petId })
-        })
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ animalId: petId }),
+        });
         if (res.status === 401) {
-          localStorage.removeItem('token'); localStorage.removeItem('user'); navigate('/login'); return
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
         }
-        if (res.ok) await refreshWishlist()
+        if (res.ok) await refreshWishlist();
       }
     } catch (err) {
-      console.error('Failed to toggle wishlist:', err)
+      console.error("Failed to toggle wishlist:", err);
     }
-  }
+  };
 
   const isAdmin =
     user?.role === "Admin" || !!localStorage.getItem("adminToken");
@@ -262,24 +310,30 @@ const PetShopProfile = () => {
                   monthlyVisits: 0,
                 },
           );
-          setPets([])
-          setOrders([])
+          setPets([]);
+          setOrders([]);
 
           // Fetch personal orders & wishlist
-          const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          const ordersRes = await fetch(
+            "http://localhost:3000/api/orders/my-orders",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
           if (ordersRes.ok) {
-            const ordersData = await ordersRes.json()
-            if (ordersData.success) setUserOrders(ordersData.data)
+            const ordersData = await ordersRes.json();
+            if (ordersData.success) setUserOrders(ordersData.data);
           }
 
-          const wishlistRes = await fetch(`http://localhost:3000/api/wishlist`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          const wishlistRes = await fetch(
+            `http://localhost:3000/api/wishlist`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
           if (wishlistRes.ok) {
-            const wishlistData = await wishlistRes.json()
-            if (wishlistData.success) setWishlist(wishlistData.data)
+            const wishlistData = await wishlistRes.json();
+            if (wishlistData.success) setWishlist(wishlistData.data);
           }
         } else {
           // ========== OWN PROFILE ==========
@@ -341,20 +395,26 @@ const PetShopProfile = () => {
           setPets([]);
           setOrders([]);
           // Fetch personal orders & wishlist for own profile
-          const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          const ordersRes = await fetch(
+            "http://localhost:3000/api/orders/my-orders",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
           if (ordersRes.ok) {
-            const ordersData = await ordersRes.json()
-            if (ordersData.success) setUserOrders(ordersData.data)
+            const ordersData = await ordersRes.json();
+            if (ordersData.success) setUserOrders(ordersData.data);
           }
 
-          const wishlistRes = await fetch(`http://localhost:3000/api/wishlist`, {
-            headers: { Authorization: `Bearer ${token}` }
-          })
+          const wishlistRes = await fetch(
+            `http://localhost:3000/api/wishlist`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
           if (wishlistRes.ok) {
-            const wishlistData = await wishlistRes.json()
-            if (wishlistData.success) setWishlist(wishlistData.data)
+            const wishlistData = await wishlistRes.json();
+            if (wishlistData.success) setWishlist(wishlistData.data);
           }
         }
       } catch (error) {
@@ -2781,7 +2841,9 @@ const PetShopProfile = () => {
                       <ShoppingBag size={16} color="#3A5A40" /> My Orders
                     </h3>
                     {userOrders.length > 0 && (
-                      <span className="user-section-count">{userOrders.length}</span>
+                      <span className="user-section-count">
+                        {userOrders.length}
+                      </span>
                     )}
                   </div>
 
@@ -2790,8 +2852,8 @@ const PetShopProfile = () => {
                   ) : (
                     <>
                       {visibleUserOrders.map((order, i) => (
-                        <a 
-                          key={i} 
+                        <a
+                          key={i}
                           href={`/order/${order._id || order.id}`}
                           className="order-card-personal"
                         >
@@ -2799,10 +2861,17 @@ const PetShopProfile = () => {
                             <Package size={16} color="#3A5A40" />
                           </div>
                           <div className="order-card-info">
-                            <p>{order.type || order.name || `Order #${order._id?.slice(-4) || order.id}`}</p>
+                            <p>
+                              {order.type ||
+                                order.name ||
+                                `Order #${order._id?.slice(-4) || order.id}`}
+                            </p>
                             <span>{order.status || "Processing"}</span>
                           </div>
-                          <ChevronRight size={14} className="order-card-arrow" />
+                          <ChevronRight
+                            size={14}
+                            className="order-card-arrow"
+                          />
                         </a>
                       ))}
                       {userOrders.length > 3 && (
@@ -2826,7 +2895,9 @@ const PetShopProfile = () => {
                       <Heart size={16} color="#c0392b" /> Wishlist
                     </h3>
                     {wishlist.length > 0 && (
-                      <span className="user-section-count">{wishlist.length}</span>
+                      <span className="user-section-count">
+                        {wishlist.length}
+                      </span>
                     )}
                   </div>
 
@@ -2841,13 +2912,19 @@ const PetShopProfile = () => {
                           return (
                             <div key={i} className="wishlist-card-personal">
                               <a href={getWishlistLink(item)}>
-                                <img 
-                                  src={getImageUrl(wlItem.image || wlItem.photo || DEFAULT_AVATAR)} 
+                                <img
+                                  src={getImageUrl(
+                                    wlItem.image ||
+                                      wlItem.photo ||
+                                      DEFAULT_AVATAR,
+                                  )}
                                   alt={wlItem.name || "Item"}
                                 />
                                 <div className="wishlist-card-info">
                                   <p>{wlItem.name || "Unnamed"}</p>
-                                  <span>{item.type === 'animal' ? 'Pet' : 'Product'}</span>
+                                  <span>
+                                    {item.type === "animal" ? "Pet" : "Product"}
+                                  </span>
                                 </div>
                               </a>
                               <button
@@ -2855,7 +2932,12 @@ const PetShopProfile = () => {
                                 onClick={(e) => {
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  removeFromWishlist(wlId, item.type === 'animal' ? 'animal' : 'product');
+                                  removeFromWishlist(
+                                    wlId,
+                                    item.type === "animal"
+                                      ? "animal"
+                                      : "product",
+                                  );
                                 }}
                               >
                                 <X size={14} />
@@ -2924,7 +3006,9 @@ const PetShopProfile = () => {
                     />
                     <button
                       onClick={handleSubmitReview}
-                      disabled={!selectedRating || !comment.trim() || submitting}
+                      disabled={
+                        !selectedRating || !comment.trim() || submitting
+                      }
                       className="btn-submit-review"
                     >
                       <Send size={13} />{" "}
@@ -2987,7 +3071,10 @@ const PetShopProfile = () => {
                               return VET_DEFAULT_AVATAR;
                             return USER_DEFAULT_AVATAR;
                           } else {
-                            if (reviewer.shopName || reviewer.role === "petshop")
+                            if (
+                              reviewer.shopName ||
+                              reviewer.role === "petshop"
+                            )
                               return DEFAULT_AVATAR;
                             if (reviewer.role === "veterinarian")
                               return VET_DEFAULT_AVATAR;
