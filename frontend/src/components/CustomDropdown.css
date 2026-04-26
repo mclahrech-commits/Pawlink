@@ -1,0 +1,125 @@
+/* CustomDropdown.css */
+
+.custom-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.custom-dropdown-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #E0DDD6;
+  background-color: white;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  transition: all 0.2s;
+}
+
+.custom-dropdown-btn.error {
+  border-color: #e74c3c;
+}
+
+.custom-dropdown-btn.open {
+  border-color: #3A5A40;
+}
+
+.custom-dropdown-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.custom-dropdown-text {
+  flex: 1;
+  color: #2d3a2e;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-dropdown-text.placeholder {
+  color: #aaa;
+  font-weight: 400;
+}
+
+.custom-dropdown-btn svg.rotate {
+  transform: rotate(180deg);
+}
+
+.custom-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background-color: white;
+  border-radius: 14px;
+  border: 1.5px solid #E0DDD6;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.custom-dropdown-search {
+  padding: 8px 8px 4px;
+  border-bottom: 1px solid #F0EDE8;
+}
+
+.custom-dropdown-search input {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #E0DDD6;
+  font-size: 12px;
+  font-family: inherit;
+  color: #2d3a2e;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.custom-dropdown-list {
+  max-height: 200px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #E0DDD6 transparent;
+}
+
+.custom-dropdown-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #aaa;
+}
+
+.custom-dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 9px 14px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: transparent;
+  color: #444;
+  transition: background-color 0.15s;
+}
+
+.custom-dropdown-option:hover {
+  background-color: #F5F2EC;
+}
+
+.custom-dropdown-option.selected {
+  background-color: rgba(58,90,64,0.08);
+  color: #3A5A40;
+  font-weight: 700;
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import AdoptionRequestModal from "../components/AdoptionRequestModal";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAppModal } from "../components/AppModalProvider";
 import {
   Pencil,
   Share2,
@@ -155,14 +156,15 @@ const PetShopProfile = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
-  const [adminModal, setAdminModal] = useState(null);
-  const [adminReason, setAdminReason] = useState("");
-  const [adminDone, setAdminDone] = useState(null);
-  const [orders, setOrders] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
-  const [showAllOrders, setShowAllOrders] = useState(false);
-  const [showAllWishlist, setShowAllWishlist] = useState(false);
-  const [userOrders, setUserOrders] = useState([]);
+  const [adminModal, setAdminModal] = useState(null)
+  const [adminReason, setAdminReason] = useState("")
+  const [adminDone, setAdminDone] = useState(null)
+  const { showAlert, showPrompt } = useAppModal();
+  const [orders, setOrders] = useState([])
+  const [wishlist, setWishlist] = useState([])
+  const [showAllOrders, setShowAllOrders] = useState(false)
+  const [showAllWishlist, setShowAllWishlist] = useState(false)
+  const [userOrders, setUserOrders] = useState([])
   const [reviewerDetails, setReviewerDetails] = useState({});
   const fetchedReviewerIdsRef = useRef(new Set());
 
@@ -448,6 +450,31 @@ const PetShopProfile = () => {
       trackVisit();
     }
   }, [id, isOwnProfile, user]);
+  // ========== FETCH REVIEWS ==========
+useEffect(() => {
+  const fetchReviews = async () => {
+    const targetId = id || user?._id;
+    if (!targetId) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(
+        `http://localhost:3000/api/petshops/${targetId}/reviews`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        setReviews(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch reviews:", err);
+    }
+  };
+
+  fetchReviews();
+}, [id, user?._id]);
   // ========== FETCH REVIEWER DETAILS ==========
   useEffect(() => {
     const fetchReviewerDetails = async () => {
@@ -516,13 +543,13 @@ const PetShopProfile = () => {
       if (data.success) {
         setOrders((prev) => prev.filter((o) => o.id !== orderId));
 
-        alert("Order accepted successfully!");
+        await showAlert("Order accepted successfully!", { title: "Success", variant: "success" });
       } else {
-        alert(data.message || "Failed to accept order");
+        await showAlert(data.message || "Failed to accept order", { title: "Error", variant: "error" });
       }
     } catch (err) {
       console.error("Accept error:", err);
-      alert("Network error. Please try again.");
+      await showAlert("Network error. Please try again.", { title: "Error", variant: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -532,7 +559,7 @@ const PetShopProfile = () => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const reason = window.prompt("Reason for declining (optional):") || "";
+    const reason = await showPrompt("Reason for declining (optional):", { title: "Decline Order", placeholder: "Enter reason..." }) || "";
 
     setSubmitting(true);
 
@@ -554,13 +581,13 @@ const PetShopProfile = () => {
       if (data.success) {
         setOrders((prev) => prev.filter((o) => o.id !== orderId));
 
-        alert("Order declined successfully. Stock has been restored.");
+        await showAlert("Order declined successfully. Stock has been restored.", { title: "Order Declined", variant: "success" });
       } else {
-        alert(data.message || "Failed to decline order");
+        await showAlert(data.message || "Failed to decline order", { title: "Error", variant: "error" });
       }
     } catch (err) {
       console.error("Decline error:", err);
-      alert("Network error. Please try again.");
+      await showAlert("Network error. Please try again.", { title: "Error", variant: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -604,7 +631,7 @@ const PetShopProfile = () => {
         setSubmitted(true);
         setTimeout(() => setSubmitted(false), 3000);
       } else {
-        alert(data.message);
+        await showAlert(data.message, { title: "Notice", variant: "warning" });
       }
     } catch (err) {
       console.error(err);
@@ -613,15 +640,109 @@ const PetShopProfile = () => {
     }
   };
 
-  const handleAdminConfirm = async (action) => {
+    const handleAdminConfirm = async (action) => {
     if (!adminReason.trim()) return;
-    await new Promise((r) => setTimeout(r, 700));
-    setAdminDone(action);
-    setTimeout(() => {
-      setAdminModal(null);
-      setAdminReason("");
-      setAdminDone(null);
-    }, 1800);
+
+    const token = localStorage.getItem("token");
+    const targetId = id;
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      if (action === "ban") {
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${targetId}/ban`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ reason: adminReason }),
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+      } else if (action === "delete") {
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${targetId}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+      } else if (action === "warn") {
+        const res = await fetch(
+          `http://localhost:3000/api/admin/users/${targetId}/warn`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ message: adminReason }),
+          },
+        );
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+      } else if (action === "report") {
+        const reportedUserId = targetId;
+        const res = await fetch("http://localhost:3000/api/reports", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            reportedUserId,
+            category: "petshop",
+            reason: adminReason,
+            targetType: "petshop",
+            targetId: reportedUserId,
+            targetName: shop?.name || "Pet Shop",
+          }),
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return;
+        }
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.message || "Failed to submit report");
+        }
+        await showAlert("Report submitted successfully. Admin team will review it.", { title: "Report Sent", variant: "success" });
+      }
+
+      setAdminDone(action);
+      setTimeout(() => {
+        setAdminModal(null);
+        setAdminReason("");
+        setAdminDone(null);
+      }, 1800);
+    } catch (err) {
+      console.error("Admin action failed:", err);
+      await showAlert(err.message || "Action failed. Please try again.", { title: "Error", variant: "error" });
+    }
   };
 
   const closeModal = () => {
@@ -2531,6 +2652,27 @@ const PetShopProfile = () => {
                     className="btn-edit"
                   >
                     <Pencil size={13} /> Edit Profile
+                  </button>
+                  <button
+                    onClick={() => navigate("/reset-password")}
+                    style={{
+                      flex: 1,
+                      backgroundColor: "#D4830A",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "12px",
+                      padding: "10px",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      fontWeight: "bold",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <ShieldCheck size={13} /> Reset
                   </button>
                   <button onClick={handleShare} className="btn-share">
                     {copied ? (

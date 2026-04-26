@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainLayout from "./components/MainLayout";
+import { AppModalProvider } from "./components/AppModalProvider";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import SignUp from "./pages/SignUp";
@@ -13,7 +14,7 @@ import { VetSchedule } from "./pages/VetSchedule";
 import EditProfile from "./pages/Editprofile";
 import { UserProvider } from "./components/UserContext";
 import AdminDashboard from "./pages/AdminDashboard";
-import AdminReports from "./pages/AdminRports";
+import AdminReports  from "./pages/AdminReports";
 import AdminLogin from "./pages/AdminLogin";
 import UserManagement from "./pages/UserManagement";
 import ReportsManagement from "./pages/ReportsManagement";
@@ -30,11 +31,14 @@ import ProductUploadForm from "./pages/ProductUploadForm";
 import OrderDetails from "./pages/OrderDetails";
 import AnimalUploadForm from "./pages/AnimalUploadForm";
 import MyAdoptionRequestsPage from "./pages/MyAdoptionRequestsPage";
+import AboutPage from "./pages/AboutPage";
+import ResetPassword from "./pages/ResetPassword";
 
 
 const App = () => {
   return (
     <BrowserRouter>
+      <AppModalProvider>
       <UserProvider>
         <Routes>
           {/* Pages WITH navbar and footer */}
@@ -52,7 +56,7 @@ const App = () => {
             <Route path="/CreateAdoption" element={<AnimalUploadForm />} />
             <Route path="/my-adoption-requests" element={<MyAdoptionRequestsPage />} />
             <Route path="/my-adoption-requests/:requestId" element={<MyAdoptionRequestsPage />} />
-
+            <Route path="/about" element={<AboutPage />} />
             {/* PetShop routes */}
             <Route path="/petshop/profile" element={<PetShopProfile />} />
             <Route path="/petshop/:id" element={<PetShopProfile />} />
@@ -77,6 +81,8 @@ const App = () => {
           {/* Pages WITHOUT navbar and footer */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<SignUp />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
 
           {/* Admin */}
           <Route path="/admin/login" element={<AdminLogin />} />
@@ -87,6 +93,7 @@ const App = () => {
           <Route path="/admin/reports" element={<AdminReports />} />
         </Routes>
       </UserProvider>
+      </AppModalProvider>
     </BrowserRouter>
   );
 };

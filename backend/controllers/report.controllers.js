@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const Report = require("../models/report.model");
+const User = require("../models/user.model");                          // ← NEW
+const { createNotification } = require("./notification.controllers");   // ← NEW
 
 const allowedStatuses = ["pending", "reviewed", "resolved", "rejected"];
 const allowedCategories = ["user", "pet", "petshop", "listing", "other"];
@@ -51,6 +53,27 @@ exports.createReport = async (req, res) => {
       targetId: String(targetId || "").trim(),
       targetName: String(targetName || "").trim(),
     });
+
+    // ── NEW: Notify all admins about the new report ──
+    try {
+      const admins = await User.find({ role: "admin" }).select("_id").lean();
+      if (admins && admins.length > 0) {
+        const reasonPreview = String(reason).trim();
+        await Promise.all(
+          admins.map((admin) =>
+            createNotification(
+              admin._id,
+              "report",
+              "New Report Submitted",
+              `A new ${normalizedCategory} report has been received. Reason: ${reasonPreview.substring(0, 120)}${reasonPreview.length > 120 ? "..." : ""}`
+            )
+          )
+        );
+      }
+    } catch (notifErr) {
+      console.error("Failed to notify admins about new report:", notifErr);
+      // Non-blocking: report is still created even if notifications fail
+    }
 
     res.status(201).json({
       success: true,

@@ -309,8 +309,9 @@ const VetReviews = () => {
                     }}
                   >
                     <img
-                      src={getUserAvatar(r.author || r)}
-                      alt={r.author?.name || r.name}
+  src={getUserAvatar(r.reviewer)}
+  alt={r.reviewer?.name || "Reviewer"}
+
                       style={{
                         width: "42px",
                         height: "42px",
@@ -328,7 +329,7 @@ const VetReviews = () => {
                           color: "#2d3a2e",
                         }}
                       >
-                        {r.author?.name || r.name}
+                       {r.reviewer?.name || r.name || "Anonymous"}
                       </p>
                       <p
                         style={{

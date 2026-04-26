@@ -334,6 +334,7 @@ export const UserProvider = ({ children }) => {
       value={{
         user,
         loading,
+        setUser,
         updateUser,
         logout,
         cart,

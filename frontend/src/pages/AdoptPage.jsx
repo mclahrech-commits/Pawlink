@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAppModal } from "../components/AppModalProvider";
 import {
   ArrowLeft,
   MapPin,
@@ -84,6 +85,7 @@ const AdoptPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useUser();
+  const { showAlert } = useAppModal();
 
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
@@ -249,7 +251,7 @@ useEffect(() => {
 
   } catch (err) {
     console.error("Cancel request failed:", err);
-    alert(err.message || "Failed to cancel request. Please try again.");
+    await showAlert(err.message || "Failed to cancel request. Please try again.", { title: "Error", variant: "error" });
   }
 };
   if (loading)

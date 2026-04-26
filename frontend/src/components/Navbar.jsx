@@ -415,12 +415,13 @@ const Navbar = () => {
             margin: "10px auto",
             position: "sticky",
             top: "10px",
-            opacity: "80%",
-            zIndex: 1000,
+            opacity: "0.95",
+            zIndex: 1100,
             alignItems: "center",
             gap: "4px",
             animation: "dropDown 1s ease forwards",
             boxSizing: "border-box",
+            backdropFilter: "blur(10px)",
           }}
         >
           {/* Logo */}

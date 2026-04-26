@@ -6,6 +6,7 @@ import '@fontsource/manrope'
 import '@fontsource/sail'
 import { useUser } from '../components/UserContext'
 import { getImageUrl } from '../utils/getImageUrl'
+import CustomDropdown from '../components/CustomDropdown'
 
 const WILAYAS = [
   'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
@@ -22,63 +23,6 @@ const WILAYAS = [
 const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
 const itemFinalPrice = (item) => item.discount > 0 ? item.price * (1 - item.discount / 100) : item.price
 
-const WilayaDropdown = ({ value, onChange, error }) => {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const ref = React.useRef(null)
-  const inputRef = React.useRef(null)
-
-  React.useEffect(() => {
-    const handler = (e) => { 
-      if (ref.current && !ref.current.contains(e.target)) { 
-        setOpen(false); 
-        setSearch('') 
-      } 
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
-
-  const filtered = WILAYAS.filter(w => w.toLowerCase().includes(search.toLowerCase()))
-
-  return (
-    <div ref={ref} className="wilaya-dropdown">
-      <button 
-        type='button' 
-        onClick={() => { setOpen(o => !o); setTimeout(() => inputRef.current?.focus(), 50) }}
-        className={`wilaya-btn ${error ? 'error' : ''} ${open ? 'open' : ''}`}
-      >
-        <MapPin size={13} color='#aaa' />
-        <span className="wilaya-text">{value || 'Select wilaya…'}</span>
-        <ChevronDown size={13} color='#aaa' className={open ? 'rotate' : ''} />
-      </button>
-      {open && (
-        <div className="wilaya-menu">
-          <div className="wilaya-search">
-            <input 
-              ref={inputRef} 
-              value={search} 
-              onChange={e => setSearch(e.target.value)} 
-              placeholder='Search wilaya…'
-            />
-          </div>
-          <div className="wilaya-list">
-            {filtered.map(w => (
-              <button 
-                key={w} 
-                type='button' 
-                onMouseDown={() => { onChange(w); setOpen(false); setSearch('') }}
-                className={`wilaya-option ${w === value ? 'selected' : ''}`}
-              >
-                {w} {w === value && <span>✓</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
 
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   const [step, setStep] = useState('form')
@@ -233,7 +177,7 @@ const CheckoutPage = () => {
 
 if (submitted) {
     return (
-      <div className="checkout-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="checkout-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' , marginTop: '-70px', paddingTop: '110px'}}>
         <div className="success-content">
           <div className="success-icon">🎉</div>
           <h2>Order Placed!</h2>
@@ -279,9 +223,10 @@ if (submitted) {
       </div>
     );
   }   return (
-    <div className="checkout-page">
+    <div className="checkout-page" style={{ marginTop: '-70px', paddingTop: '110px'}}>
       <style>{`
         .checkout-page {
+        
           min-height: 100vh;
           background-color: #F5F2EC;
           font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -428,112 +373,7 @@ if (submitted) {
           font-weight: 600;
         }
         
-        /* Wilaya Dropdown */
-        .wilaya-dropdown {
-          position: relative;
-        }
-        
-        .wilaya-btn {
-          width: 100%;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 11px 14px;
-          border-radius: 12px;
-          border: 1.5px solid #E0DDD6;
-          background-color: white;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 13px;
-          text-align: left;
-          transition: all 0.2s;
-        }
-        
-        .wilaya-btn.error {
-          border-color: #e74c3c;
-        }
-        
-        .wilaya-btn.open {
-          border-color: #3A5A40;
-        }
-        
-        .wilaya-text {
-          flex: 1;
-          color: #2d3a2e;
-          font-weight: 600;
-        }
-        
-        .wilaya-text:empty,
-        .wilaya-text:not(:empty)[data-placeholder="true"] {
-          color: #aaa;
-          font-weight: 400;
-        }
-        
-        .wilaya-btn svg.rotate {
-          transform: rotate(180deg);
-        }
-        
-        .wilaya-menu {
-          position: absolute;
-          top: calc(100% + 4px);
-          left: 0;
-          right: 0;
-          background-color: white;
-          border-radius: 14px;
-          border: 1.5px solid #E0DDD6;
-          box-shadow: 0 8px 28px rgba(0,0,0,0.12);
-          z-index: 200;
-          overflow: hidden;
-        }
-        
-        .wilaya-search {
-          padding: 8px 8px 4px;
-          border-bottom: 1px solid #F0EDE8;
-        }
-        
-        .wilaya-search input {
-          width: 100%;
-          padding: 7px 10px;
-          border-radius: 8px;
-          border: 1.5px solid #E0DDD6;
-          font-size: 12px;
-          font-family: inherit;
-          color: #2d3a2e;
-          outline: none;
-          box-sizing: border-box;
-        }
-        
-        .wilaya-list {
-          max-height: 200px;
-          overflow-y: auto;
-        }
-        
-        .wilaya-option {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          width: 100%;
-          text-align: left;
-          padding: 9px 14px;
-          border: none;
-          cursor: pointer;
-          font-size: 13px;
-          font-family: inherit;
-          background-color: transparent;
-          color: #444;
-          transition: background-color 0.15s;
-        }
-        
-        .wilaya-option:hover {
-          background-color: #F5F2EC;
-        }
-        
-        .wilaya-option.selected {
-          background-color: rgba(58,90,64,0.08);
-          color: #3A5A40;
-          font-weight: 700;
-        }
-        
+
         /* Option Buttons */
         .options-grid {
           display: grid;
@@ -1171,10 +1011,14 @@ if (submitted) {
 
               <div className="form-group">
                 <label className="field-label">Wilaya</label>
-                <WilayaDropdown 
+                <CustomDropdown 
                   value={form.wilaya} 
                   onChange={v => set('wilaya', v)} 
+                  options={WILAYAS} 
+                  hasSearch={true} 
                   error={errors.wilaya} 
+                  placeholder="Select wilaya…" 
+                  icon={<MapPin size={13} color='#aaa' />} 
                 />
                 {errors.wilaya && <p className="error-text">{errors.wilaya}</p>}
               </div>

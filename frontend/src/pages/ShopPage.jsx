@@ -11,12 +11,14 @@ import {
   Star,
   Plus,
   AlertCircle,
+  MapPin,
 } from "lucide-react";
 import "@fontsource/manrope";
 import { useUser } from "../components/UserContext";
 import CartDrawer from "../components/CartDrawer";
 import { fetchProducts } from "../utils/products";
 import { getImageUrl } from "../utils/getImageUrl";
+import CustomDropdown from "../components/CustomDropdown";
 
 const ALL_TAGS = [
   "Food",
@@ -99,7 +101,11 @@ const ALL_WILAYAS = [
 const finalPrice = (price, discount) =>
   discount > 0 ? price * (1 - discount / 100) : price;
 
-const formatPrice = (n) => String(n).toLocaleString("fr-DZ") + " DZD";
+const formatPrice = (n) => {
+  const num = Number(n);
+  const rounded = Math.round(num * 100) / 100;
+  return rounded.toLocaleString("fr-DZ") + " DZD";
+};
 
 const VerificationModal = ({ onClose }) => {
   return (
@@ -228,90 +234,6 @@ const TagSearchBar = ({ tags, onAdd, onRemove, inputValue, onInputChange }) => {
   );
 };
 
-const WilayaFilter = ({ value, onChange }) => {
-  const [search, setSearch] = useState("");
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const filtered = ALL_WILAYAS.filter((w) =>
-    w.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  const select = (w) => {
-    onChange(w);
-    setSearch("");
-    setOpen(false);
-  };
-  const clear = (e) => {
-    e.stopPropagation();
-    onChange("All");
-    setSearch("");
-  };
-
-  return (
-    <div ref={ref} className="wilaya-filter">
-      <div
-        onClick={() => setOpen((o) => !o)}
-        className={`wilaya-filter-toggle ${value !== "All" ? "active" : ""}`}
-      >
-        <span>{value === "All" ? "All Wilayas" : value}</span>
-        <div className="wilaya-filter-actions">
-          {value !== "All" && (
-            <button onClick={clear} className="wilaya-filter-clear">
-              <X size={12} />
-            </button>
-          )}
-          <ChevronDown
-            size={13}
-            color="#aaa"
-            className={`wilaya-filter-chevron ${open ? "open" : ""}`}
-          />
-        </div>
-      </div>
-
-      {open && (
-        <div className="wilaya-filter-menu">
-          <div className="wilaya-filter-search">
-            <input
-              autoFocus
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search wilaya…"
-            />
-          </div>
-          <div className="wilaya-filter-options">
-            <button
-              onClick={() => select("All")}
-              className={`wilaya-filter-option ${value === "All" ? "active" : ""}`}
-            >
-              All Wilayas
-            </button>
-            {filtered.map((w) => (
-              <button
-                key={w}
-                onClick={() => select(w)}
-                className={`wilaya-filter-option ${value === w ? "active" : ""}`}
-              >
-                {w}
-              </button>
-            ))}
-            {filtered.length === 0 && (
-              <p className="wilaya-filter-empty">No results</p>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
   const fp = finalPrice(product.price, product.discount);
@@ -350,7 +272,7 @@ const ProductCard = ({ product, wishlisted, onWishlist, onAddToCart }) => {
           <p className="product-card-description">{product.description}</p>
           <div className="product-card-rating">
             <Star size={11} fill="#D4830A" color="#D4830A" />
-            <span>{product.rating}</span>
+            <span>{typeof product.rating === 'number' ? Math.round(product.rating * 100) / 100 : product.rating}</span>
             <span>({product.reviews})</span>
           </div>
           <div className="product-card-footer">
@@ -1821,7 +1743,14 @@ const ShopPage = () => {
               </FilterSection>
 
               <FilterSection label="Wilaya" defaultOpen={false}>
-                <WilayaFilter value={wilayaF} onChange={setWilayaF} />
+                <CustomDropdown 
+                  value={wilayaF === "All" ? "" : wilayaF} 
+                  onChange={v => setWilayaF(v || "All")} 
+                  options={["All", ...ALL_WILAYAS]} 
+                  hasSearch={true} 
+                  placeholder="All Wilayas" 
+                  icon={<MapPin size={13} color='#aaa' />} 
+                />
               </FilterSection>
 
               <FilterSection label="Price Range (DZD)">

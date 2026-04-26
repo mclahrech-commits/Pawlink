@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import '@fontsource/inter'
 import '@fontsource/sail'
 
@@ -13,7 +14,6 @@ const Footer = () => {
           box-sizing: border-box;
         }
 
-        /* ── Top section: logo left, links right ── */
         .footer-top {
           display: flex;
           flex-direction: row;
@@ -23,7 +23,6 @@ const Footer = () => {
           flex-wrap: wrap;
         }
 
-        /* ── Brand block ── */
         .footer-brand {
           display: flex;
           flex-direction: column;
@@ -47,7 +46,6 @@ const Footer = () => {
           line-height: 1.3;
         }
 
-        /* ── Links grid ── */
         .footer-links {
           display: flex;
           flex-direction: row;
@@ -63,7 +61,8 @@ const Footer = () => {
           font-size: 14px;
         }
 
-        .footer-col a {
+        .footer-col a,
+        .footer-col .footer-link {
           display: block;
           color: #DAD7CD;
           text-decoration: none;
@@ -71,24 +70,25 @@ const Footer = () => {
           font-size: 13px;
           font-family: Inter, sans-serif;
           transition: color 0.2s;
+          cursor: pointer;
         }
 
-        .footer-col a:last-child {
+        .footer-col a:last-child,
+        .footer-col .footer-link:last-child {
           margin-bottom: 0;
         }
 
-        .footer-col a:hover {
+        .footer-col a:hover,
+        .footer-col .footer-link:hover {
           color: #A3B18A;
         }
 
-        /* ── Divider ── */
         .footer-divider {
           border: none;
           border-top: 1px solid #588157;
           margin: 30px 0;
         }
 
-        /* ── Bottom bar ── */
         .footer-bottom {
           display: flex;
           justify-content: space-between;
@@ -124,64 +124,38 @@ const Footer = () => {
           opacity: 0.75;
         }
 
-        /* ── Tablet ── */
         @media (max-width: 768px) {
           .footer-top {
             flex-direction: column;
             gap: 28px;
           }
-
-          .footer-brand {
-            max-width: 100%;
-          }
-
-          .footer-links {
-            width: 100%;
-            gap: clamp(16px, 4vw, 32px);
-          }
-
+          .footer-brand { max-width: 100%; }
+          .footer-links { width: 100%; gap: clamp(16px, 4vw, 32px); }
           .footer-bottom {
             flex-direction: column;
             text-align: center;
             gap: 14px;
           }
-
-          .footer-bottom p:last-child {
-            order: 2;
-          }
-
-          .footer-socials {
-            order: 1;
-          }
+          .footer-bottom p:last-child { order: 2; }
+          .footer-socials { order: 1; }
         }
 
-        /* ── Mobile ── */
         @media (max-width: 480px) {
           .footer-links {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 24px 16px;
           }
-
-          .footer-socials a img {
-            padding: 8px;
-          }
+          .footer-socials a img { padding: 8px; }
         }
 
-        /* ── Small mobile ── */
         @media (max-width: 340px) {
-          .footer-links {
-            grid-template-columns: 1fr;
-          }
+          .footer-links { grid-template-columns: 1fr; }
         }
       `}</style>
 
       <div className="footer-root">
-
-        {/* Top Section */}
         <div className="footer-top">
-
-          {/* Brand */}
           <div className="footer-brand">
             <div className="footer-brand-row">
               <img src='/logo.png' alt='logo' style={{ width: '30px', height: '30px', borderRadius: '50%' }} />
@@ -190,54 +164,51 @@ const Footer = () => {
             <p className="footer-tagline">Connecting hearts, one paw at a time</p>
           </div>
 
-          {/* Links */}
           <div className="footer-links">
             <div className="footer-col">
               <p>Adopt</p>
-              <a href='#'>Available Pets</a>
-              <a href='#'>Adoption Process</a>
-              <a href='#'>Success Stories</a>
+              <Link to='/pets' className='footer-link'>Available Pets</Link>
+              <Link to='/pets' className='footer-link'>Adoption Process</Link>
+              <Link to='/about' className='footer-link'>Success Stories</Link>
             </div>
             <div className="footer-col">
               <p>Shop</p>
-              <a href='#'>Food &amp; Treats</a>
-              <a href='#'>Toys &amp; Accessories</a>
-              <a href='#'>Health &amp; Wellness</a>
+              <Link to='/shop' className='footer-link'>Food &amp; Treats</Link>
+              <Link to='/shop' className='footer-link'>Toys &amp; Accessories</Link>
+              <Link to='/vets' className='footer-link'>Health &amp; Wellness</Link>
             </div>
             <div className="footer-col">
               <p>Resources</p>
-              <a href='#'>Pet Care Guide</a>
-              <a href='#'>Training Tips</a>
-              <a href='#'>Health Articles</a>
+              <Link to='/about' className='footer-link'>Pet Care Guide</Link>
+              <Link to='/about' className='footer-link'>Training Tips</Link>
+              <Link to='/vets' className='footer-link'>Health Articles</Link>
             </div>
             <div className="footer-col">
               <p>Company</p>
-              <a href='#'>About Us</a>
-              <a href='#'>Contact</a>
-              <a href='#'>Careers</a>
+              <Link to='/about' className='footer-link'>About Us</Link>
+              <Link to='/about' className='footer-link'>Contact</Link>
+              <Link to='/about' className='footer-link'>Careers</Link>
             </div>
           </div>
         </div>
 
-        {/* Divider */}
         <hr className="footer-divider" />
 
-        {/* Bottom */}
         <div className="footer-bottom">
           <p>© 2025 Pawlink. All rights reserved.</p>
 
           <div className="footer-socials">
             <a href='https://www.instagram.com/pawlink769/' target='_blank' rel='noreferrer'>
-              <img src='/instagram.png' alt='Instagram' />
+              <img src='/Instagram--S.svg' alt='Instagram' />
             </a>
             <a href='https://www.facebook.com/profile.php?id=61588447770248' target='_blank' rel='noreferrer'>
-              <img src='/facebook.png' alt='Facebook' />
+              <img src='/Facebook-F.svg' alt='Facebook' />
             </a>
             <a href='https://x.com/OfficialPawLink' target='_blank' rel='noreferrer'>
-              <img src='/x.png' alt='X' />
+              <img src='/X-Twitter--S.svg' alt='X' />
             </a>
             <a href='https://github.com/mchaibi-tech/SMNPA-SBA' target='_blank' rel='noreferrer'>
-              <img src='/github.png' alt='GitHub' />
+              <img src='/Github--S.svg' alt='GitHub' />
             </a>
           </div>
 
