@@ -71,7 +71,7 @@ const getVisitStats = async (req, res) => {
   try {
     const userId = req.user.id;
     const user = await User.findById(userId).select(
-      "monthlyVisits visitHistory",
+      "monthlyVisits visitHistory totalAdoptions rating",
     );
 
     if (!user) {
@@ -92,6 +92,8 @@ const getVisitStats = async (req, res) => {
       data: {
         currentMonth: user.monthlyVisits,
         totalVisits,
+        totalAdoptions: user.totalAdoptions || 0,
+        rating: user.rating || 0,
         history: last6Months,
       },
     });
