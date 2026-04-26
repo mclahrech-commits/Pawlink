@@ -28,7 +28,7 @@ if (process.env.GOOGLE_ID && process.env.GOOGLE_SECRET) {
             return done(new Error("Account banned"), null);
           }
 
-          if (user && googleImage && user.image !== googleImage) {
+          if (user && !user.image && googleImage) {
             user.image = googleImage;
             await user.save();
           }
@@ -96,7 +96,7 @@ if (process.env.FB_ID && process.env.FB_SECRET) {
             return done(new Error("Account banned"), null);
           }
 
-          if (user && facebookImage && user.image !== facebookImage) {
+          if (user && !user.image && facebookImage) {
             user.image = facebookImage;
             await user.save();
           }
