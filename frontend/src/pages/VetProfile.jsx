@@ -20,6 +20,7 @@ import {
   X,
   Heart,
   ShoppingBag,
+  ShieldCheck,
   Package,
   ChevronRight,
 } from "lucide-react";
@@ -129,7 +130,11 @@ const TestimonialCard = ({ review: r }) => (
       }}
     >
       <img
-        src={getImageUrl(r.reviewer?.image || r.reviewer?.profilePhoto || r.photo) || USER_DEFAULT_AVATAR}
+        src={
+          getImageUrl(
+            r.reviewer?.image || r.reviewer?.profilePhoto || r.photo,
+          ) || USER_DEFAULT_AVATAR
+        }
         alt={r.reviewer?.name || "Reviewer"}
         style={{
           width: "42px",
@@ -406,48 +411,62 @@ const VetProfile = () => {
 
   // Helper functions for wishlist
   const getWishlistItem = (item) => item.product || item.animal || item;
-  const getWishlistId = (item) => item.product?._id || item.animal?._id || item._id || item.id;
-  const getWishlistLink = (item) => item.type === 'animal' ? `/adopt/${getWishlistId(item)}` : `/product/${getWishlistId(item)}`;
-  const wishlistSet = new Set((wishlist || []).map(item => item.product?._id || item.animal?._id || item._id || item.id));
+  const getWishlistId = (item) =>
+    item.product?._id || item.animal?._id || item._id || item.id;
+  const getWishlistLink = (item) =>
+    item.type === "animal"
+      ? `/adopt/${getWishlistId(item)}`
+      : `/product/${getWishlistId(item)}`;
+  const wishlistSet = new Set(
+    (wishlist || []).map(
+      (item) => item.product?._id || item.animal?._id || item._id || item.id,
+    ),
+  );
 
   const refreshWishlist = async () => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem("token");
     if (!token) return;
     try {
       const res = await fetch(`http://localhost:3000/api/wishlist`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
         if (data.success) setWishlist(data.data);
       }
     } catch (err) {
-      console.error('Failed to refresh wishlist:', err);
+      console.error("Failed to refresh wishlist:", err);
     }
   };
 
-  const removeFromWishlist = async (itemId, type = 'product') => {
-    const token = localStorage.getItem('token');
-    if (!token) { navigate('/login'); return; }
+  const removeFromWishlist = async (itemId, type = "product") => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
     try {
-      const url = type === 'animal' 
-        ? `http://localhost:3000/api/wishlist/animal/${itemId}`
-        : `http://localhost:3000/api/wishlist/product/${itemId}`;
+      const url =
+        type === "animal"
+          ? `http://localhost:3000/api/wishlist/animal/${itemId}`
+          : `http://localhost:3000/api/wishlist/product/${itemId}`;
       const res = await fetch(url, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.status === 401) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        navigate('/login');
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
         return;
       }
       if (res.ok) {
-        setWishlist(prev => prev.filter(item => getWishlistId(item) !== itemId));
+        setWishlist((prev) =>
+          prev.filter((item) => getWishlistId(item) !== itemId),
+        );
       }
     } catch (err) {
-      console.error('Failed to remove from wishlist:', err);
+      console.error("Failed to remove from wishlist:", err);
     }
   };
 
@@ -492,9 +511,12 @@ const VetProfile = () => {
 
           // Fetch personal orders and wishlist for logged in user viewing public profile
           if (token) {
-            const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
-              headers: { Authorization: `Bearer ${token}` }
-            });
+            const ordersRes = await fetch(
+              "http://localhost:3000/api/orders/my-orders",
+              {
+                headers: { Authorization: `Bearer ${token}` },
+              },
+            );
             if (ordersRes.ok) {
               const ordersData = await ordersRes.json();
               if (ordersData.success) setOrders(ordersData.data);
@@ -537,9 +559,12 @@ const VetProfile = () => {
           if (reviewsData.success) setReviews(reviewsData.data);
 
           // Fetch personal orders and wishlist
-          const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
-            headers: { Authorization: `Bearer ${token}` }
-          });
+          const ordersRes = await fetch(
+            "http://localhost:3000/api/orders/my-orders",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
           if (ordersRes.ok) {
             const ordersData = await ordersRes.json();
             if (ordersData.success) setOrders(ordersData.data);
@@ -608,7 +633,10 @@ const VetProfile = () => {
 
       if (res.status === 400 && data.message?.includes("already reviewed")) {
         // user already reviewed this vet
-        await showAlert("You have already reviewed this veterinarian.", { title: "Already Reviewed", variant: "warning" });
+        await showAlert("You have already reviewed this veterinarian.", {
+          title: "Already Reviewed",
+          variant: "warning",
+        });
         return;
       }
 
@@ -710,7 +738,10 @@ const VetProfile = () => {
           const body = await res.json().catch(() => ({}));
           throw new Error(body?.message || "Failed to submit report");
         }
-        await showAlert("Report submitted successfully. Admin team will review it.", { title: "Report Sent", variant: "success" });
+        await showAlert(
+          "Report submitted successfully. Admin team will review it.",
+          { title: "Report Sent", variant: "success" },
+        );
       }
 
       setAdminDone(action);
@@ -721,7 +752,10 @@ const VetProfile = () => {
       }, 1800);
     } catch (err) {
       console.error("Admin action failed:", err);
-      await showAlert(err.message || "Action failed. Please try again.", { title: "Error", variant: "error" });
+      await showAlert(err.message || "Action failed. Please try again.", {
+        title: "Error",
+        variant: "error",
+      });
     }
   };
   const closeModal = () => {
@@ -1041,7 +1075,9 @@ const VetProfile = () => {
               }}
             >
               <img
-                src={getImageUrl(vet.image || vet.profilePhoto) || DEFAULT_AVATAR}
+                src={
+                  getImageUrl(vet.image || vet.profilePhoto) || DEFAULT_AVATAR
+                }
                 alt={vet.name}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
@@ -1355,7 +1391,11 @@ const VetProfile = () => {
             ].map((s, i) => (
               <div
                 key={i}
-                style={{ ...glassCardStyle, padding: "20px", textAlign: "center" }}
+                style={{
+                  ...glassCardStyle,
+                  padding: "20px",
+                  textAlign: "center",
+                }}
               >
                 <p
                   style={{
@@ -1388,7 +1428,10 @@ const VetProfile = () => {
             }}
           >
             {/* My Orders */}
-            <div style={{ ...glassCardStyle, padding: "24px" }} className="user-section-card">
+            <div
+              style={{ ...glassCardStyle, padding: "24px" }}
+              className="user-section-card"
+            >
               <div className="user-section-header">
                 <h3 className="user-section-title">
                   <ShoppingBag size={16} color="#588157" /> My Orders
@@ -1403,8 +1446,8 @@ const VetProfile = () => {
               ) : (
                 <>
                   {visibleOrders.map((order, i) => (
-                    <a 
-                      key={i} 
+                    <a
+                      key={i}
                       href={`/order/${order._id || order.id}`}
                       className="order-card-personal"
                     >
@@ -1412,7 +1455,11 @@ const VetProfile = () => {
                         <Package size={16} color="#588157" />
                       </div>
                       <div className="order-card-info">
-                        <p>{order.type || order.name || `Order #${order._id?.slice(-4) || order.id}`}</p>
+                        <p>
+                          {order.type ||
+                            order.name ||
+                            `Order #${order._id?.slice(-4) || order.id}`}
+                        </p>
                         <span>{order.status || "Processing"}</span>
                       </div>
                       <ChevronRight size={14} className="order-card-arrow" />
@@ -1433,7 +1480,10 @@ const VetProfile = () => {
             </div>
 
             {/* Wishlist */}
-            <div style={{ ...glassCardStyle, padding: "24px" }} className="user-section-card">
+            <div
+              style={{ ...glassCardStyle, padding: "24px" }}
+              className="user-section-card"
+            >
               <div className="user-section-header">
                 <h3 className="user-section-title">
                   <Heart size={16} color="#c0392b" /> Wishlist
@@ -1454,13 +1504,17 @@ const VetProfile = () => {
                       return (
                         <div key={i} className="wishlist-card-personal">
                           <a href={getWishlistLink(item)}>
-                            <img 
-                              src={getImageUrl(wlItem.image || wlItem.photo || DEFAULT_AVATAR)} 
+                            <img
+                              src={getImageUrl(
+                                wlItem.image || wlItem.photo || DEFAULT_AVATAR,
+                              )}
                               alt={wlItem.name || "Item"}
                             />
                             <div className="wishlist-card-info">
                               <p>{wlItem.name || "Unnamed"}</p>
-                              <span>{item.type === 'animal' ? 'Pet' : 'Product'}</span>
+                              <span>
+                                {item.type === "animal" ? "Pet" : "Product"}
+                              </span>
                             </div>
                           </a>
                           <button
@@ -1468,7 +1522,10 @@ const VetProfile = () => {
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
-                              removeFromWishlist(wlId, item.type === 'animal' ? 'animal' : 'product');
+                              removeFromWishlist(
+                                wlId,
+                                item.type === "animal" ? "animal" : "product",
+                              );
                             }}
                           >
                             <X size={14} />
@@ -1517,7 +1574,9 @@ const VetProfile = () => {
               >
                 Leave a Review
               </h3>
-              <div style={{ display: "flex", gap: "4px", marginBottom: "14px" }}>
+              <div
+                style={{ display: "flex", gap: "4px", marginBottom: "14px" }}
+              >
                 {Array.from({ length: 5 }).map((_, i) => (
                   <span
                     key={i}

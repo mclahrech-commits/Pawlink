@@ -156,17 +156,16 @@ const PetShopProfile = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
-  const [adminModal, setAdminModal] = useState(null)
-  const [adminReason, setAdminReason] = useState("")
-  const [adminDone, setAdminDone] = useState(null)
+  const [adminModal, setAdminModal] = useState(null);
+  const [adminReason, setAdminReason] = useState("");
+  const [adminDone, setAdminDone] = useState(null);
   const { showAlert, showPrompt } = useAppModal();
-  const [orders, setOrders] = useState([])
-  const [wishlist, setWishlist] = useState([])
-  const [showAllOrders, setShowAllOrders] = useState(false)
-  const [showAllWishlist, setShowAllWishlist] = useState(false)
-  const [userOrders, setUserOrders] = useState([])
+  const [orders, setOrders] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [showAllOrders, setShowAllOrders] = useState(false);
+  const [showAllWishlist, setShowAllWishlist] = useState(false);
+  const [userOrders, setUserOrders] = useState([]);
   const [reviewerDetails, setReviewerDetails] = useState({});
-  const fetchedReviewerIdsRef = useRef(new Set());
 
   const { id } = useParams();
   const isOwnProfile = !id;
@@ -451,30 +450,30 @@ const PetShopProfile = () => {
     }
   }, [id, isOwnProfile, user]);
   // ========== FETCH REVIEWS ==========
-useEffect(() => {
-  const fetchReviews = async () => {
-    const targetId = id || user?._id;
-    if (!targetId) return;
+  useEffect(() => {
+    const fetchReviews = async () => {
+      const targetId = id || user?._id;
+      if (!targetId) return;
 
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(
-        `http://localhost:3000/api/petshops/${targetId}/reviews`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(
+          `http://localhost:3000/api/petshops/${targetId}/reviews`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+          setReviews(data.data);
         }
-      );
-      const data = await res.json();
-      if (data.success && Array.isArray(data.data)) {
-        setReviews(data.data);
+      } catch (err) {
+        console.error("Failed to fetch reviews:", err);
       }
-    } catch (err) {
-      console.error("Failed to fetch reviews:", err);
-    }
-  };
+    };
 
-  fetchReviews();
-}, [id, user?._id]);
+    fetchReviews();
+  }, [id, user?._id]);
   // ========== FETCH REVIEWER DETAILS ==========
   useEffect(() => {
     const fetchReviewerDetails = async () => {
@@ -543,13 +542,22 @@ useEffect(() => {
       if (data.success) {
         setOrders((prev) => prev.filter((o) => o.id !== orderId));
 
-        await showAlert("Order accepted successfully!", { title: "Success", variant: "success" });
+        await showAlert("Order accepted successfully!", {
+          title: "Success",
+          variant: "success",
+        });
       } else {
-        await showAlert(data.message || "Failed to accept order", { title: "Error", variant: "error" });
+        await showAlert(data.message || "Failed to accept order", {
+          title: "Error",
+          variant: "error",
+        });
       }
     } catch (err) {
       console.error("Accept error:", err);
-      await showAlert("Network error. Please try again.", { title: "Error", variant: "error" });
+      await showAlert("Network error. Please try again.", {
+        title: "Error",
+        variant: "error",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -559,7 +567,11 @@ useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const reason = await showPrompt("Reason for declining (optional):", { title: "Decline Order", placeholder: "Enter reason..." }) || "";
+    const reason =
+      (await showPrompt("Reason for declining (optional):", {
+        title: "Decline Order",
+        placeholder: "Enter reason...",
+      })) || "";
 
     setSubmitting(true);
 
@@ -581,13 +593,22 @@ useEffect(() => {
       if (data.success) {
         setOrders((prev) => prev.filter((o) => o.id !== orderId));
 
-        await showAlert("Order declined successfully. Stock has been restored.", { title: "Order Declined", variant: "success" });
+        await showAlert(
+          "Order declined successfully. Stock has been restored.",
+          { title: "Order Declined", variant: "success" },
+        );
       } else {
-        await showAlert(data.message || "Failed to decline order", { title: "Error", variant: "error" });
+        await showAlert(data.message || "Failed to decline order", {
+          title: "Error",
+          variant: "error",
+        });
       }
     } catch (err) {
       console.error("Decline error:", err);
-      await showAlert("Network error. Please try again.", { title: "Error", variant: "error" });
+      await showAlert("Network error. Please try again.", {
+        title: "Error",
+        variant: "error",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -640,7 +661,7 @@ useEffect(() => {
     }
   };
 
-    const handleAdminConfirm = async (action) => {
+  const handleAdminConfirm = async (action) => {
     if (!adminReason.trim()) return;
 
     const token = localStorage.getItem("token");
@@ -730,7 +751,10 @@ useEffect(() => {
           const body = await res.json().catch(() => ({}));
           throw new Error(body?.message || "Failed to submit report");
         }
-        await showAlert("Report submitted successfully. Admin team will review it.", { title: "Report Sent", variant: "success" });
+        await showAlert(
+          "Report submitted successfully. Admin team will review it.",
+          { title: "Report Sent", variant: "success" },
+        );
       }
 
       setAdminDone(action);
@@ -741,7 +765,10 @@ useEffect(() => {
       }, 1800);
     } catch (err) {
       console.error("Admin action failed:", err);
-      await showAlert(err.message || "Action failed. Please try again.", { title: "Error", variant: "error" });
+      await showAlert(err.message || "Action failed. Please try again.", {
+        title: "Error",
+        variant: "error",
+      });
     }
   };
 
@@ -2711,7 +2738,6 @@ useEffect(() => {
               )}
             </div>
 
-            {/* ✅ STATS CARD - RIGHT AFTER PROFILE CARD, INSIDE SAME LEFT-COLUMN */}
             <div className="glass-card stats-card">
               <h3 className="stats-title">
                 <BarChart2 size={15} /> Statistics
@@ -2734,7 +2760,7 @@ useEffect(() => {
                 {
                   label: "Monthly Visits",
                   value: formatVisits(shop.monthlyVisits),
-                  trend: shop.monthlyVisits > 100 ? "↑ Hot" : null,
+                  trend: (shop.monthlyVisits = 0),
                   trendColor: "#D4830A",
                 },
               ].map((stat, i) => (

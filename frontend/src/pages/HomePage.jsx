@@ -21,8 +21,8 @@ const FloatingBackground = () => {
     const scene = sceneRef.current;
     if (!scene) return;
 
-    const palette = ['#DAD7CD','#A3B18A','#588157','#3A5A40','#344E41'];
-    
+    const palette = ["#DAD7CD", "#A3B18A", "#588157", "#3A5A40", "#344E41"];
+
     const rand = (a, b) => Math.random() * (b - a) + a;
     const randColor = () => palette[Math.floor(rand(0, palette.length))];
 
@@ -39,7 +39,7 @@ const FloatingBackground = () => {
 
     const boneSVG = (s) => {
       const c = randColor();
-      return `<svg width="${s}" height="${Math.round(s*0.48)}" viewBox="0 0 60 29" xmlns="http://www.w3.org/2000/svg">
+      return `<svg width="${s}" height="${Math.round(s * 0.48)}" viewBox="0 0 60 29" xmlns="http://www.w3.org/2000/svg">
         <rect x="13" y="11" width="34" height="7" rx="3" fill="${c}"/>
         <circle cx="10" cy="10" r="6" fill="${c}"/>
         <circle cx="10" cy="19" r="6" fill="${c}"/>
@@ -50,19 +50,19 @@ const FloatingBackground = () => {
 
     const leafSVG = (s) => {
       const c = randColor();
-      return `<svg width="${s}" height="${Math.round(s*1.3)}" viewBox="0 0 20 26" xmlns="http://www.w3.org/2000/svg">
+      return `<svg width="${s}" height="${Math.round(s * 1.3)}" viewBox="0 0 20 26" xmlns="http://www.w3.org/2000/svg">
         <path d="M10 24 Q2 18 4 8 Q10 1 16 8 Q18 18 10 24Z" fill="${c}" opacity="0.9"/>
         <line x1="10" y1="24" x2="10" y2="5" stroke="${c}" stroke-width="1.2" opacity="0.5"/>
       </svg>`;
     };
 
     const spawn = (makeFn) => {
-      const el = document.createElement('div');
-      el.className = 'floater';
+      const el = document.createElement("div");
+      el.className = "floater";
       el.innerHTML = makeFn();
       const dur = rand(35, 55); // Reduced speed by 60% (14-22 → 35-55)
       const spin = rand(-30, 30);
-      el.style.cssText = `left:${rand(2,92)}%;animation-duration:${dur}s;animation-delay:0s;--spin:${spin}deg;`;
+      el.style.cssText = `left:${rand(2, 92)}%;animation-duration:${dur}s;animation-delay:0s;--spin:${spin}deg;`;
       scene.appendChild(el);
       setTimeout(() => el.remove(), dur * 1000 + 300);
     };
@@ -89,19 +89,19 @@ const FloatingBackground = () => {
   }, []);
 
   return (
-    <div 
+    <div
       ref={sceneRef}
       style={{
-        position: 'absolute',
+        position: "absolute",
         top: 0,
         left: 0,
         right: 0,
-        width: '100%',
-        height: '100%',
-        background: '#d6d2c4',
-        pointerEvents: 'none',
+        width: "100%",
+        height: "100%",
+        background: "#d6d2c4",
+        pointerEvents: "none",
         zIndex: 0,
-        overflow: 'hidden',
+        overflow: "hidden",
       }}
     >
       <style>{`
@@ -188,7 +188,12 @@ const HomePage = () => {
         const feedbackData = (data.data || []).map((item) => ({
           image: getImageUrl(item.reviewer?.image) || "/default-avatar.jpg",
           name: item.reviewer?.name || "Anonymous",
-          date: item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short" }) : "Recent",
+          date: item.createdAt
+            ? new Date(item.createdAt).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+              })
+            : "Recent",
           review: item.comment || "",
           rating: item.rating || 5,
         }));
@@ -203,8 +208,8 @@ const HomePage = () => {
     const rect = btn.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
-    btn.style.setProperty('--mouse-x', `${x}%`);
-    btn.style.setProperty('--mouse-y', `${y}%`);
+    btn.style.setProperty("--mouse-x", `${x}%`);
+    btn.style.setProperty("--mouse-y", `${y}%`);
   };
 
   return (
@@ -1149,32 +1154,39 @@ const HomePage = () => {
         <div className="hero-content">
           <ScrollReveal animation="left">
             <div className="hero-entrance-title">
-              <Hero 
-                headerFont="'Sail', cursive" 
-                header="PawLink" 
-                paragraph="more than pets, they are family" 
+              <Hero
+                headerFont="'Sail', cursive"
+                header="PawLink"
+                paragraph="more than pets, they are family"
                 paragraphFont="'Inter', sans-serif"
               />
             </div>
           </ScrollReveal>
           <div className="hero-buttons hero-entrance-buttons">
             <Link to="/pets">
-              <Button text={"Adopt a Friend →"} color={"#3A5A40"} textColor={"#DAD7CD"} />
+              <Button
+                text={"Adopt a Friend →"}
+                color={"#3A5A40"}
+                textColor={"#DAD7CD"}
+              />
             </Link>
             <Link to="/shop">
-              <Button text={"Shop Essentials →"} color={"rgba(255, 255, 255, 0.8)"} textColor={"#3A5A40"} />
+              <Button
+                text={"Shop Essentials →"}
+                color={"rgba(255, 255, 255, 0.8)"}
+                textColor={"#3A5A40"}
+              />
             </Link>
           </div>
         </div>
-          <div className="hero-image-container" ref={heroImageRef}>
-            <HoverImageReveal 
-              topImage="/mission-mask-bottom.jpg"
-              bottomImage="/mission-mask-top.jpg"
-              maskSize="280px"
-              className="hero-entrance-anim" 
-            />
-            
-          </div>
+        <div className="hero-image-container" ref={heroImageRef}>
+          <HoverImageReveal
+            topImage="/mission-mask-top.jpg"
+            bottomImage="/mission-mask-bottom.jpg"
+            maskSize="280px"
+            className="hero-entrance-anim"
+          />
+        </div>
       </section>
       {/* ═══════════════════ Testimonials (Infinite Marquee) ═══════════════════ */}
       <ScrollReveal animation="up">
@@ -1194,8 +1206,6 @@ const HomePage = () => {
       <ScrollReveal animation="up" className="section-divider" threshold={0.5}>
         <div className="section-divider-line" />
       </ScrollReveal>
-
-
 
       {/* ═══════════════════ Our Mission Section ═══════════════════ */}
       <div className="mission-section">
@@ -1224,9 +1234,9 @@ const HomePage = () => {
             </p>
           </ScrollReveal>
           <ScrollReveal animation="right" className="mission-image-container">
-            <HoverImageReveal 
-              topImage="/hero-mask-bottom.jpg"
-              bottomImage="/hero-mask-top.jpg"
+            <HoverImageReveal
+              topImage="/hero-mask-top.jpg"
+              bottomImage="/hero-mask-bottom.jpg"
               maskSize="200px"
               altTop="Pawlink Silhouette"
               altBottom="Brand Mission"
@@ -1353,16 +1363,17 @@ const HomePage = () => {
           >
             <div className="post-image-wrapper">
               <img
-                src={getImageUrl(item.image || item.images?.[0]) || "/default-product.jpg"}
+                src={
+                  getImageUrl(item.image || item.images?.[0]) ||
+                  "/default-product.jpg"
+                }
                 alt={item.name}
                 className="post-image"
               />
             </div>
             <div className="post-content">
               <h3 className="post-title">{item.name}</h3>
-              <p className="post-meta">
-                ${item.price?.toFixed(2) || "N/A"}
-              </p>
+              <p className="post-meta">${item.price?.toFixed(2) || "N/A"}</p>
             </div>
           </Link>
         ))}
@@ -1387,11 +1398,7 @@ const HomePage = () => {
             Ready to Welcome a<br />
             New Family Member?
           </h2>
-          <a
-            href="/pets"
-            className="family-cta"
-            onMouseMove={handleMouseMove}
-          >
+          <a href="/pets" className="family-cta" onMouseMove={handleMouseMove}>
             <span>Start Your Journey</span>
             <span className="family-cta-arrow">→</span>
           </a>
