@@ -287,7 +287,7 @@ const AgeInput = React.memo(
 // Pet Card Component
 const PetCard = React.memo(({ pet, wishlisted, onWishlist, myRequest }) => {
   const navigate = useNavigate();
-  const isPending = pet.status === "Pending";
+  const isPending = myRequest?.status === "Pending";
 
   const handleWishlist = useCallback(
     (e) => {
@@ -412,7 +412,9 @@ const PetsPage = () => {
       const params = new URLSearchParams();
 
       if (species && species !== "All") params.append("species", species);
-      if (statusF && statusF !== "All") params.append("status", statusF);
+      // Don't send "Pending" status to API - handle it client-side with adoption requests
+      if (statusF && statusF !== "All" && statusF !== "Pending")
+        params.append("status", statusF);
       if (gender && gender !== "All") params.append("gender", gender);
 
       // Combine search tags and trait tags for API
@@ -440,7 +442,18 @@ const PetsPage = () => {
       const data = await response.json();
 
       if (data.success) {
-        setPets(data.data || []);
+        // Filter by adoption request status if "Pending" is selected
+        let filteredPets = data.data || [];
+        if (statusF === "Pending" && user) {
+          const pendingRequestIds = new Set(
+            (user?.adoptionRequests || []).map((id) => String(id))
+          );
+          filteredPets = filteredPets.filter((pet) =>
+            pendingRequestIds.has(String(pet._id))
+          );
+        }
+
+        setPets(filteredPets);
         setPagination({
           total: data.total || 0,
           pages: data.pages || 1,
@@ -474,6 +487,7 @@ const PetsPage = () => {
     maxAgeVal,
     maxAgeUnit,
     page,
+    user,
   ]);
 
   // Debounced fetch effect

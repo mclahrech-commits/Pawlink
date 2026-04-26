@@ -25,11 +25,15 @@ const getAllAnimals = async (req, res) => {
       minAgeWeeks,
       maxAgeWeeks,
       search,
+      owner,
       page = 1,
       limit = 12,
     } = req.query;
 
     const filter = { isPublished: true };
+    if (owner && owner !== "undefined") {
+      filter.owner = owner;
+    }
 
     // Species filter
     if (species && species !== "All" && species !== "undefined") {

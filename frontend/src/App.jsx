@@ -35,6 +35,7 @@ import AboutPage from "./pages/AboutPage";
 import ResetPassword from "./pages/ResetPassword";
 
 
+
 const App = () => {
   return (
     <BrowserRouter>
@@ -46,6 +47,7 @@ const App = () => {
             <Route index element={<HomePage />} />
             <Route path="/profile" element={<UserProfile />} />
             <Route path="/profile/:id" element={<UserProfile />} />
+            <Route path="/orders" element={<OrderDetails />} />
             <Route path="/edit" element={<EditProfile />} />
             <Route path="/pets" element={<PetsPage />} />
             <Route path="/adopt/:id" element={<AdoptPage />} />

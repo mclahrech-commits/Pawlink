@@ -45,7 +45,7 @@ const getAdoptionRequestById = async (req, res) => {
     }
 
     if (
-      req.user.role === "petshop" &&
+      req.user.role !== "admin" &&
       adoptionRequest.pet?.owner?.toString() !== req.user.id
     ) {
       return res.status(403).json({
@@ -221,7 +221,7 @@ const approveAdoptionRequest = async (req, res) => {
     }
 
     if (
-      req.user.role === "petshop" &&
+      req.user.role !== "admin" &&
       adoptionRequest.pet?.owner?.toString() !== req.user.id
     ) {
       return res.status(403).json({
@@ -243,8 +243,8 @@ const approveAdoptionRequest = async (req, res) => {
     await createNotification(
       adoptionRequest.user,
       "adoption request",
-      "Adoption Request Approved",
-      `Your adoption request for ${adoptionRequest.pet.name} has been approved.`,
+      "Adoption Request Approved!",
+      `Great news! Your adoption request for ${adoptionRequest.pet.name} has been approved. The owner will contact you soon.`,
     );
 
     await AdoptionRequest.updateMany(
@@ -280,7 +280,7 @@ const rejectAdoptionRequest = async (req, res) => {
     }
 
     if (
-      req.user.role === "petshop" &&
+      req.user.role !== "admin" &&
       adoptionRequest.pet?.owner?.toString() !== req.user.id
     ) {
       return res.status(403).json({
@@ -291,7 +291,8 @@ const rejectAdoptionRequest = async (req, res) => {
     }
 
     adoptionRequest.status = "rejected";
-    adoptionRequest.notes = req.body.rejectionReason || adoptionRequest.notes;
+    adoptionRequest.rejectionReason = req.body.rejectionReason || req.body.reason || "";
+    adoptionRequest.notes = req.body.notes || adoptionRequest.notes;
     adoptionRequest.reviewedBy = req.user.id;
     adoptionRequest.reviewedAt = new Date();
     await adoptionRequest.save();
@@ -303,8 +304,8 @@ const rejectAdoptionRequest = async (req, res) => {
     await createNotification(
       adoptionRequest.user,
       "adoption request",
-      "Adoption Request Rejected",
-      `Your adoption request for ${adoptionRequest.pet.name} has been rejected.`,
+      "Adoption Request Update",
+      `Your adoption request for ${adoptionRequest.pet.name} was not approved this time. ${adoptionRequest.rejectionReason ? `Reason: ${adoptionRequest.rejectionReason}` : ""}`,
     );
 
     res.status(200).json({ success: true, data: adoptionRequest });

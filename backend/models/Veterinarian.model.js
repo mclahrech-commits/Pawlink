@@ -22,6 +22,16 @@ const appointmentSchema = new mongoose.Schema(
       default: "",
     },
 
+    reason: {
+      type: String,
+      default: "",
+    },
+
+    phone: {
+      type: String,
+      default: "",
+    },
+
     status: {
       type: String,
       enum: ["pending", "accepted", "cancelled", "declined"],
@@ -29,7 +39,7 @@ const appointmentSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["regular", "vaccine", "operation", "checkup"],
+      enum: ["regular", "vaccine", "operation", "checkup","emergency"],
       required: true,
     },
     bookedBy: {
@@ -42,6 +52,10 @@ const appointmentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       default: null,
+    },
+    cancellationReason: {
+      type: String,
+      default: "",
     },
   },
   { timestamps: true },

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAppModal } from "../components/AppModalProvider";
+import { useUser } from "../components/UserContext"
 import {
   ArrowLeft,
   MapPin,
@@ -231,6 +232,7 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
 const ProductPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+   const { user } = useUser();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -558,23 +560,28 @@ const ProductPage = () => {
             >
               Continue Shopping
             </button>
-            <button
-              onClick={() => navigate("/profile")}
-              style={{
-                padding: "12px 24px",
-                borderRadius: "12px",
-                border: "1.5px solid #3A5A40",
-                backgroundColor: "#3A5A40",
-                color: "white",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor: "pointer",
-                fontFamily: "Manrope, sans-serif",
-              }}
-            >
-              My Orders
-            </button>
-          </div>
+<button
+  onClick={() => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    navigate(`/orders/${user._id}`);
+  }}
+  style={{
+    padding: "12px 24px",
+    borderRadius: "12px",
+    border: "1.5px solid #3A5A40",
+    backgroundColor: "#3A5A40",
+    color: "white",
+    fontSize: "13px",
+    fontWeight: 700,
+    cursor: "pointer",
+    fontFamily: "Manrope, sans-serif",
+  }}
+>
+  My Orders
+</button>          </div>
         </div>
       </div>
     );
