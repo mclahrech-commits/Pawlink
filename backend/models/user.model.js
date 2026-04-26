@@ -39,6 +39,10 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    totalAdoptions: {
+      type: Number,
+      default: 0,
+    },
     monthlyVisits: {
       type: Number,
       default: 0,

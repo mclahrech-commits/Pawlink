@@ -300,14 +300,31 @@ const PetShopProfile = () => {
               const data = await meRes.json();
               if (data.success && data.user) {
                 const userData = data.user;
+                
+                // Step 2: Fetch analytics stats
+                let analyticsData = {};
+                try {
+                  const statsRes = await fetch("http://localhost:3000/api/analytics/my-stats", {
+                    headers: { Authorization: `Bearer ${token}` },
+                  });
+                  if (statsRes.ok) {
+                    const statsResponse = await statsRes.json();
+                    if (statsResponse.success) {
+                      analyticsData = statsResponse.data;
+                    }
+                  }
+                } catch (statsErr) {
+                  console.error("Failed to fetch analytics stats:", statsErr);
+                }
+                
                 setShop({
                   name: userData.shopName || userData.name || "My Pet Shop",
                   bio:
                     userData.bio || "Providing premium care for furry friends.",
                   profilePhoto: userData.image || null,
-                  totalAdoptions: userData.totalAdoptions || 0,
-                  monthlyVisits: userData.monthlyVisits || 843,
-                  rating: userData.rating || 4.3,
+                  totalAdoptions: analyticsData.totalAdoptions || userData.totalAdoptions || 0,
+                  monthlyVisits: analyticsData.currentMonth || userData.monthlyVisits || 0,
+                  rating: analyticsData.rating || userData.rating || 0,
                   telegram: userData.telegram || "",
                   role: userData.role,
                 });

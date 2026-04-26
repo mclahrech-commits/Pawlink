@@ -54,7 +54,7 @@ const trackProfileVisit = async (req, res) => {
 const getVisitStats = async (req, res) => {
   try {
     const userId = req.user.id;
-    const user = await User.findById(userId).select("monthlyVisits visitHistory");
+    const user = await User.findById(userId).select("monthlyVisits visitHistory totalAdoptions rating");
 
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
@@ -74,6 +74,8 @@ const getVisitStats = async (req, res) => {
       data: {
         currentMonth: user.monthlyVisits,
         totalVisits,
+        totalAdoptions: user.totalAdoptions || 0,
+        rating: user.rating || 0,
         history: last6Months,
       },
     });
