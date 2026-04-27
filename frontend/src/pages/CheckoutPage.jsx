@@ -1,89 +1,30 @@
 // CheckoutPage.jsx
-import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import {
-  ArrowLeft,
-  MapPin,
-  Phone,
-  Truck,
-  Building2,
-  CreditCard,
-  Banknote,
-  ChevronDown,
-  X,
-  CheckCircle,
-  Trash2,
-} from "lucide-react";
-import "@fontsource/manrope";
-import "@fontsource/sail";
-import { useUser } from "../components/UserContext";
-import { getImageUrl } from "../utils/getImageUrl";
-import CustomDropdown from "../components/CustomDropdown";
+import React, { useState } from 'react'
+import { useNavigate, Link, useParams } from 'react-router-dom'
+import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, ChevronDown, X, CheckCircle, Trash2 } from 'lucide-react'
+import '@fontsource/manrope'
+import '@fontsource/sail'
+import { useUser } from '../components/UserContext'
+import { getImageUrl } from '../utils/getImageUrl'
+import CustomDropdown from '../components/CustomDropdown'
 
 const WILAYAS = [
-  "Adrar",
-  "Chlef",
-  "Laghouat",
-  "Oum El Bouaghi",
-  "Batna",
-  "Béjaïa",
-  "Biskra",
-  "Béchar",
-  "Blida",
-  "Bouira",
-  "Tamanrasset",
-  "Tébessa",
-  "Tlemcen",
-  "Tiaret",
-  "Tizi Ouzou",
-  "Alger",
-  "Djelfa",
-  "Jijel",
-  "Sétif",
-  "Saïda",
-  "Skikda",
-  "Sidi Bel Abbès",
-  "Annaba",
-  "Guelma",
-  "Constantine",
-  "Médéa",
-  "Mostaganem",
-  "M'Sila",
-  "Mascara",
-  "Ouargla",
-  "Oran",
-  "El Bayadh",
-  "Illizi",
-  "Bordj Bou Arréridj",
-  "Boumerdès",
-  "El Tarf",
-  "Tindouf",
-  "Tissemsilt",
-  "El Oued",
-  "Khenchela",
-  "Souk Ahras",
-  "Tipaza",
-  "Mila",
-  "Aïn Defla",
-  "Naâma",
-  "Aïn Témouchent",
-  "Ghardaïa",
-  "Relizane",
-  "Timimoun",
-  "Bordj Badji Mokhtar",
-  "Ouled Djellal",
-  "Béni Abbès",
-  "In Salah",
-  "In Guezzam",
-  "Touggourt",
-  "Djanet",
-  "El M'Ghair",
-  "El Meniaa",
-];
+  'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
+  'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
+  'Djelfa','Jijel','Sétif','Saïda','Skikda','Sidi Bel Abbès','Annaba','Guelma',
+  'Constantine','Médéa','Mostaganem','M\'Sila','Mascara','Ouargla','Oran','El Bayadh',
+  'Illizi','Bordj Bou Arréridj','Boumerdès','El Tarf','Tindouf','Tissemsilt',
+  'El Oued','Khenchela','Souk Ahras','Tipaza','Mila','Aïn Defla','Naâma',
+  'Aïn Témouchent','Ghardaïa','Relizane','Timimoun','Bordj Badji Mokhtar',
+  'Ouled Djellal','Béni Abbès','In Salah','In Guezzam','Touggourt','Djanet',
+  'El M\'Ghair','El Meniaa',
+]
 
-const fmt = (n) => Math.round(n).toLocaleString("fr-DZ") + " DZD";
-const itemFinalPrice = (item) =>
-  item.discount > 0 ? item.price * (1 - item.discount / 100) : item.price;
+const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
+const itemFinalPrice = (item) => item.discount > 0 ? item.price * (1 - item.discount / 100) : item.price
+// Inside OrderDetails.jsx
+
+// if id exists → show single order, else → show all orders for current user
 
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   const [step, setStep] = useState("form");
@@ -213,8 +154,9 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
 
 const CheckoutPage = () => {
   console.log("📄 CheckoutPage component rendering");
-  const { user, cart, cartTotal, clearCart, removeFromCart } = useUser();
-  const navigate = useNavigate();
+  const {user, cart, cartTotal, clearCart, removeFromCart } = useUser()
+  const navigate = useNavigate()
+  const { id } = useParams();
 
   const [form, setForm] = useState({
     name: "",
@@ -327,22 +269,18 @@ const CheckoutPage = () => {
             <button onClick={() => navigate("/shop")} className="btn-secondary">
               Continue Shopping
             </button>
-            <button
-              onClick={() => {
-                if (!user) {
-                  navigate("/login");
-                  return;
-                }
-                const role = user.role?.toLowerCase?.() || "user";
-                if (role === "admin") navigate("/admin");
-                else if (role === "veterinarian") navigate("/vet/profile");
-                else if (role === "petshop") navigate("/petshop/profile");
-                else navigate("/profile");
-              }}
-              className="btn-primary"
-            >
-              My Orders
-            </button>
+           <button 
+  onClick={() => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    navigate(`/orders/${user._id}`);
+  }} 
+  className="btn-primary"
+>
+  My Orders
+</button>
           </div>
         </div>
       </div>

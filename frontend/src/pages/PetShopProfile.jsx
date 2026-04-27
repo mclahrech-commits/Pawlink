@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import AdoptionRequestModal from "../components/AdoptionRequestModal";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAppModal } from "../components/AppModalProvider";
 import {
@@ -29,6 +28,7 @@ import {
 import { useUser } from "../components/UserContext";
 import "@fontsource/manrope";
 import { getImageUrl } from "../utils/getImageUrl";
+import { fetchProducts } from "../utils/products";
 
 const DEFAULT_AVATAR = "/petshop-default.jpg";
 const USER_DEFAULT_AVATAR = "/default-avatar.jpg";
@@ -37,25 +37,211 @@ const VET_DEFAULT_AVATAR = "/vet-default.jpg";
 const formatVisits = (n) =>
   n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toString();
 
-const TestimonialCard = ({ image, name, date, review, rating }) => (
-  <div className="testimonial-card">
-    <div className="testimonial-header">
-      <img src={image || DEFAULT_AVATAR} alt={name || "User"} />
-      <div>
-        <p className="testimonial-name">{name || "Anonymous User"}</p>
-        <p className="testimonial-date">{date}</p>
+const formatAge = (weeks) => {
+  if (!weeks || weeks < 0) return "Unknown";
+  if (weeks < 4) return `${Math.round(weeks * 7)}d`;
+  if (weeks < 52) return `${Math.round(weeks / 4.33)}mo`;
+  const yrs = weeks / 52;
+  return yrs % 1 === 0 ? `${yrs}yr` : `${yrs.toFixed(1)}yr`;
+};
+
+const finalPrice = (price, discount) =>
+  discount > 0 ? price * (1 - discount / 100) : price;
+
+const formatPrice = (n) => {
+  const num = Number(n);
+  const rounded = Math.round(num * 100) / 100;
+  return rounded.toLocaleString("fr-DZ") + " DZD";
+};
+
+const PetCard = ({ pet, wishlisted, onWishlist }) => {
+  const navigate = useNavigate();
+  const isPending = pet.status === "Pending" || pet.status === "adopted";
+  const ageWeeks = pet.ageWeeks || (pet.age ? parseInt(pet.age) * 52 : 0);
+  const traits = pet.traits || pet.tags || [];
+  const petId = pet._id || pet.id;
+
+  return (
+    <div
+      className="pet-card-hover"
+      onClick={() => navigate(`/adopt/${petId}`)}
+      style={{
+        backgroundColor: "rgba(255, 255, 255, 0.45)",
+        backdropFilter: "blur(10px)",
+        WebkitBackdropFilter: "blur(10px)",
+        border: "1px solid rgba(255, 255, 255, 0.4)",
+        boxShadow: "0 8px 32px rgba(0,0,0,0.06)",
+        transition: "all 0.3s ease",
+        borderRadius: "20px",
+        overflow: "hidden",
+        cursor: "pointer",
+        fontFamily: "Inter, sans-serif",
+      }}
+    >
+      <div style={{ position: "relative", height: "200px", overflow: "hidden" }}>
+        <img
+          src={getImageUrl(pet.image) || "/default-avatar.jpg"}
+          alt={pet.name}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(to top, rgba(30,45,30,0.7) 0%, transparent 60%)",
+          }}
+        />
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onWishlist) onWishlist(petId);
+          }}
+          style={{
+            position: "absolute",
+            top: "12px",
+            right: "12px",
+            width: "32px",
+            height: "32px",
+            borderRadius: "50%",
+            backgroundColor: "rgba(255,255,255,0.9)",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+            zIndex: 2,
+          }}
+        >
+          <Heart
+            size={14}
+            fill={wishlisted ? "#e74c3c" : "none"}
+            color={wishlisted ? "#e74c3c" : "#888"}
+          />
+        </button>
+
+        <div style={{ position: "absolute", bottom: "12px", left: "16px", right: "16px" }}>
+          <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "800", color: "white" }}>
+            {pet.name}
+          </h3>
+          <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(255,255,255,0.8)" }}>
+            {formatAge(ageWeeks)} • {pet.breed}
+          </p>
+        </div>
+      </div>
+
+      <div style={{ padding: "12px 16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#888" }}>
+            <MapPin size={10} /> {pet.location || "Unknown"}
+          </span>
+          <span style={{ fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "100px", backgroundColor: pet.gender === "Male" ? "rgba(37,99,235,0.08)" : "rgba(219,39,119,0.08)", color: pet.gender === "Male" ? "#2563EB" : "#db2777" }}>
+            {pet.gender}
+          </span>
+        </div>
+        <button
+          disabled={isPending}
+          style={{
+            width: "100%",
+            backgroundColor: isPending ? "#EAE7E0" : "#3A5A40",
+            color: isPending ? "#888" : "white",
+            border: "none",
+            borderRadius: "10px",
+            padding: "8px",
+            fontSize: "12px",
+            fontWeight: "700",
+            cursor: isPending ? "not-allowed" : "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "4px",
+          }}
+        >
+          {isPending ? "Adopted" : "Adopt Me"}
+          {!isPending && <ChevronRight size={12} />}
+        </button>
       </div>
     </div>
-    <p className="testimonial-review">"{review}"</p>
-    <div className="testimonial-rating">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <span key={i} className={i < rating ? "filled" : ""}>
-          ★
-        </span>
-      ))}
+  );
+};
+
+const ProductCard = ({ product, wishlisted, onWishlist }) => {
+  const navigate = useNavigate();
+  const fp = finalPrice(product.price, product.discount);
+  const hasDiscount = product.discount > 0;
+
+  return (
+    <div
+      className="pet-card-hover"
+      onClick={() => navigate(`/product/${product._id}`)}
+      style={{
+        backgroundColor: "rgba(255, 255, 255, 0.45)",
+        backdropFilter: "blur(10px)",
+        WebkitBackdropFilter: "blur(10px)",
+        border: "1px solid rgba(255, 255, 255, 0.4)",
+        boxShadow: "0 8px 32px rgba(0,0,0,0.06)",
+        transition: "all 0.3s ease",
+        borderRadius: "20px",
+        overflow: "hidden",
+        cursor: "pointer",
+        fontFamily: "Inter, sans-serif",
+      }}
+    >
+      <div style={{ position: "relative", height: "160px", overflow: "hidden" }}>
+        <img
+          src={getImageUrl(product.image) || "/placeholder.jpg"}
+          alt={product.name}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+        {hasDiscount && (
+          <span style={{ position: "absolute", top: "10px", left: "10px", backgroundColor: "#e74c3c", color: "white", fontSize: "10px", fontWeight: "bold", padding: "2px 8px", borderRadius: "4px" }}>
+            -{product.discount}%
+          </span>
+        )}
+      </div>
+
+      <div style={{ padding: "12px 16px" }}>
+        <span style={{ fontSize: "10px", color: "#588157", fontWeight: "700", textTransform: "uppercase" }}>{product.category}</span>
+        <h3 style={{ margin: "4px 0", fontSize: "14px", fontWeight: "700", color: "#2d3a2e", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {product.name}
+        </h3>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px" }}>
+          <div style={{ display: "flex", gap: "2px" }}>
+            <span style={{ color: "#D4830A", fontSize: "12px" }}>★</span>
+            <span style={{ fontSize: "11px", fontWeight: "700", color: "#2d3a2e" }}>{product.rating || 0}</span>
+          </div>
+          <span style={{ fontSize: "11px", color: "#888" }}>({product.reviews || 0})</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {hasDiscount && (
+              <span style={{ fontSize: "10px", color: "#888", textDecoration: "line-through" }}>{formatPrice(product.price)}</span>
+            )}
+            <span style={{ fontSize: "14px", fontWeight: "800", color: "#3A5A40" }}>{formatPrice(fp)}</span>
+          </div>
+          <button
+            style={{
+              backgroundColor: "rgba(58,90,64,0.1)",
+              color: "#3A5A40",
+              border: "none",
+              borderRadius: "8px",
+              padding: "6px 10px",
+              fontSize: "11px",
+              fontWeight: "700",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
+          >
+            <ShoppingBag size={12} /> View
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
+
 
 const AdminModal = ({
   modal,
@@ -147,25 +333,23 @@ const PetShopProfile = () => {
   const { user } = useUser();
   const [shop, setShop] = useState(null);
   const [pets, setPets] = useState([]);
-  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [hoverRating, setHoverRating] = useState(0);
-  const [selectedRating, setSelectedRating] = useState(0);
-  const [comment, setComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [adminModal, setAdminModal] = useState(null);
-  const [adminReason, setAdminReason] = useState("");
-  const [adminDone, setAdminDone] = useState(null);
+  const [selectedAdoptionRequest, setSelectedAdoptionRequest] = useState(null);
+  const [selectedPetForAdoption, setSelectedPetForAdoption] = useState(null);
+  const [adoptionRequests, setAdoptionRequests] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [adoptionLoading, setAdoptionLoading] = useState(false);
+  const [adminModal, setAdminModal] = useState(null)
+  const [adminReason, setAdminReason] = useState("")
+  const [adminDone, setAdminDone] = useState(null)
   const { showAlert, showPrompt } = useAppModal();
-  const [orders, setOrders] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
-  const [showAllOrders, setShowAllOrders] = useState(false);
-  const [showAllWishlist, setShowAllWishlist] = useState(false);
-  const [userOrders, setUserOrders] = useState([]);
-  const [reviewerDetails, setReviewerDetails] = useState({});
+  const [orders, setOrders] = useState([])
+  const [wishlist, setWishlist] = useState([])
+  const [showAllOrders, setShowAllOrders] = useState(false)
+  const [showAllWishlist, setShowAllWishlist] = useState(false)
+  const [userOrders, setUserOrders] = useState([])
 
   const { id } = useParams();
   const isOwnProfile = !id;
@@ -278,7 +462,8 @@ const PetShopProfile = () => {
   const isAdmin =
     user?.role === "Admin" || !!localStorage.getItem("adminToken");
 
-
+  // ========== MAIN DATA LOADING ==========
+  // ========== MAIN DATA LOADING ==========
   useEffect(() => {
     const load = async () => {
       try {
@@ -310,8 +495,14 @@ const PetShopProfile = () => {
                   monthlyVisits: 0,
                 },
           );
-          setPets([]);
-          setOrders([]);
+          // Fetch shop pets for public view
+          const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const petsData = await petsRes.json();
+          if (petsData.success) setPets(petsData.data);
+          
+          setOrders([])
 
           // Fetch personal orders & wishlist
           const ordersRes = await fetch(
@@ -342,6 +533,8 @@ const PetShopProfile = () => {
             return;
           }
 
+          let currentUserData = null;
+
           try {
             // Step 1: Get current user ID from /me endpoint
             const meRes = await fetch("http://localhost:3000/api/auth/me", {
@@ -351,7 +544,7 @@ const PetShopProfile = () => {
             if (meRes.ok) {
               const data = await meRes.json();
               if (data.success && data.user) {
-                const userData = data.user;
+                currentUserData = data.user;
                 
                 // Step 2: Fetch analytics stats
                 let analyticsData = {};
@@ -370,54 +563,76 @@ const PetShopProfile = () => {
                 }
                 
                 setShop({
-                  name: userData.shopName || userData.name || "My Pet Shop",
+                  name: currentUserData.shopName || currentUserData.name || "My Pet Shop",
                   bio:
-                    userData.bio || "Providing premium care for furry friends.",
-                  profilePhoto: userData.image || null,
-                  totalAdoptions: analyticsData.totalAdoptions || userData.totalAdoptions || 0,
-                  monthlyVisits: analyticsData.currentMonth || userData.monthlyVisits || 0,
-                  rating: analyticsData.rating || userData.rating || 0,
-                  telegram: userData.telegram || "",
-                  role: userData.role,
+                    currentUserData.bio || "Providing premium care for furry friends.",
+                  profilePhoto: currentUserData.image || null,
+                  totalAdoptions: analyticsData.totalAdoptions || currentUserData.totalAdoptions || 0,
+                  monthlyVisits: analyticsData.currentMonth || currentUserData.monthlyVisits || 0,
+                  rating: analyticsData.rating || currentUserData.rating || 0,
+                  telegram: currentUserData.telegram || "",
+                  role: currentUserData.role,
                 });
                 // Update localStorage with fresh data
-                localStorage.setItem("user", JSON.stringify(userData));
+                localStorage.setItem("user", JSON.stringify(currentUserData));
               }
             } else {
               // Fallback to localStorage if API fails
-              const stored = JSON.parse(localStorage.getItem("user") || "{}");
+              currentUserData = JSON.parse(localStorage.getItem("user") || "{}");
               setShop({
-                name: stored.shopName || stored.name || "My Pet Shop",
-                bio: stored.bio || "Providing premium care for furry friends.",
-                profilePhoto: stored.image || null,
-                totalAdoptions: stored.totalAdoptions || 0,
-                monthlyVisits: stored.monthlyVisits || 0,
-                rating: stored.rating || 0,
+                name: currentUserData.shopName || currentUserData.name || "My Pet Shop",
+                bio: currentUserData.bio || "Providing premium care for furry friends.",
+                profilePhoto: currentUserData.image || null,
+                totalAdoptions: currentUserData.totalAdoptions || 0,
+                monthlyVisits: currentUserData.monthlyVisits || 0,
+                rating: currentUserData.rating || 0,
               });
             }
           } catch (err) {
             console.error("Failed to fetch own profile:", err);
             // Fallback to localStorage on error
-            const stored = JSON.parse(localStorage.getItem("user") || "{}");
+            currentUserData = JSON.parse(localStorage.getItem("user") || "{}");
             setShop({
-              name: stored.shopName || stored.name || "My Pet Shop",
-              bio: stored.bio || "Providing premium care for furry friends.",
-              profilePhoto: stored.image || null,
-              totalAdoptions: stored.totalAdoptions || 0,
-              monthlyVisits: stored.monthlyVisits || 0,
-              rating: stored.rating || 0,
+              name: currentUserData.shopName || currentUserData.name || "My Pet Shop",
+              bio: currentUserData.bio || "Providing premium care for furry friends.",
+              profilePhoto: currentUserData.image || null,
+              totalAdoptions: currentUserData.totalAdoptions || 0,
+              monthlyVisits: currentUserData.monthlyVisits || 0,
+              rating: currentUserData.rating || 0,
             });
           }
 
-          setPets([]);
-          setOrders([]);
-          // Fetch personal orders & wishlist for own profile
-          const ordersRes = await fetch(
-            "http://localhost:3000/api/orders/my-orders",
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
+          const userId = currentUserData?._id || currentUserData?.id;
+
+          // Fetch my pets
+          const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${userId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const petsData = await petsRes.json();
+          if (petsData.success) setPets(petsData.data);
+
+          // Fetch incoming adoption requests for my pets
+          const adoptionRes = await fetch("http://localhost:3000/api/adoption-requests", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const adoptionData = await adoptionRes.json();
+          if (adoptionData.success) {
+            setAdoptionRequests(adoptionData.data);
+          }
+
+          // Fetch incoming product orders
+          const incomingOrdersRes = await fetch('http://localhost:3000/api/orders/shop-orders', {
+            headers: { Authorization: `Bearer ${token}` }
+          })
+          if (incomingOrdersRes.ok) {
+            const incomingData = await incomingOrdersRes.json()
+            if (incomingData.success) setOrders(incomingData.data)
+          }
+
+          // Fetch personal orders & wishlist for own profile (outgoing)
+          const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
+            headers: { Authorization: `Bearer ${token}` }
+          })
           if (ordersRes.ok) {
             const ordersData = await ordersRes.json();
             if (ordersData.success) setUserOrders(ordersData.data);
@@ -433,6 +648,10 @@ const PetShopProfile = () => {
             const wishlistData = await wishlistRes.json();
             if (wishlistData.success) setWishlist(wishlistData.data);
           }
+
+          // Fetch shop products
+          const shopProducts = await fetchProducts({ owner: id || userId });
+          if (shopProducts) setProducts(shopProducts);
         }
       } catch (error) {
         console.error("Error loading profile:", error);
@@ -465,70 +684,6 @@ const PetShopProfile = () => {
       trackVisit();
     }
   }, [id, isOwnProfile, user]);
-  // ========== FETCH REVIEWS ==========
-  useEffect(() => {
-    const fetchReviews = async () => {
-      const targetId = id || user?._id;
-      if (!targetId) return;
-
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(
-          `http://localhost:3000/api/petshops/${targetId}/reviews`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
-        const data = await res.json();
-        if (data.success && Array.isArray(data.data)) {
-          setReviews(data.data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch reviews:", err);
-      }
-    };
-
-    fetchReviews();
-  }, [id, user?._id]);
-  // ========== FETCH REVIEWER DETAILS ==========
-  useEffect(() => {
-    const fetchReviewerDetails = async () => {
-      const token = localStorage.getItem("token");
-      const details = {};
-
-      for (const review of reviews) {
-        const rid = review.reviewer?._id;
-        // Use ref to track fetched IDs — avoids adding reviewerDetails to deps (infinite loop)
-        if (rid && !fetchedReviewerIdsRef.current.has(rid)) {
-          fetchedReviewerIdsRef.current.add(rid);
-          try {
-            const res = await fetch(`http://localhost:3000/api/users/${rid}`, {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await res.json();
-
-            if (data.success) {
-              const userData = data.user || data.data || {};
-              details[rid] = {
-                name: userData.name || null,
-                shopName: userData.shopName || null,
-                image: userData.image || null,
-                role: userData.role || null,
-              };
-            }
-          } catch (err) {
-            console.error("Failed to fetch reviewer:", err);
-          }
-        }
-      }
-
-      if (Object.keys(details).length > 0) {
-        setReviewerDetails((prev) => ({ ...prev, ...details }));
-      }
-    };
-
-    if (reviews.length > 0) fetchReviewerDetails();
-  }, [reviews]);
 
   const unreadCount = orders.filter((o) => !o.read).length;
   const visibleOrders = showAllOrders ? orders : orders.slice(0, 3);
@@ -538,8 +693,6 @@ const PetShopProfile = () => {
   const handleAccept = async (orderId) => {
     const token = localStorage.getItem("token");
     if (!token) return;
-
-    setSubmitting(true);
 
     try {
       const res = await fetch(
@@ -570,10 +723,7 @@ const PetShopProfile = () => {
       }
     } catch (err) {
       console.error("Accept error:", err);
-      await showAlert("Network error. Please try again.", {
-        title: "Error",
-        variant: "error",
-      });
+      await showAlert("Network error. Please try again.", { title: "Error", variant: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -583,11 +733,7 @@ const PetShopProfile = () => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const reason =
-      (await showPrompt("Reason for declining (optional):", {
-        title: "Decline Order",
-        placeholder: "Enter reason...",
-      })) || "";
+    const reason = await showPrompt("Reason for declining (optional):", { title: "Decline Order", placeholder: "Enter reason..." }) || "";
 
     setSubmitting(true);
 
@@ -621,16 +767,55 @@ const PetShopProfile = () => {
       }
     } catch (err) {
       console.error("Decline error:", err);
-      await showAlert("Network error. Please try again.", {
-        title: "Error",
-        variant: "error",
-      });
-    } finally {
-      setSubmitting(false);
+      await showAlert("Network error. Please try again.", { title: "Error", variant: "error" });
     }
   };
   const handleViewOrder = (orderId) => {
     navigate(`/orders/${orderId}`);
+  };
+
+  const handleAdoptionAction = async (requestId, action, reason = "") => {
+    setAdoptionLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      const url = `http://localhost:3000/api/adoption-requests/${requestId}/${action}`;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ rejectionReason: reason }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Refresh requests
+        const adoptionRes = await fetch("http://localhost:3000/api/adoption-requests", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const adoptionData = await adoptionRes.json();
+        if (adoptionData.success) setAdoptionRequests(adoptionData.data);
+
+        // Refresh pets list
+        const userId = user?._id || user?.id;
+        const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const petsData = await petsRes.json();
+        if (petsData.success) setPets(petsData.data);
+
+        showAlert("Success", `Request ${action === 'approve' ? 'approved' : 'rejected'} successfully`, { variant: 'success' });
+        setSelectedAdoptionRequest(null);
+        if (action === 'approve') setSelectedPetForAdoption(null);
+      } else {
+        showAlert("Error", data.message || "Action failed", { variant: 'error' });
+      }
+    } catch (err) {
+      console.error("Adoption action error:", err);
+      showAlert("Error", "An error occurred", { variant: 'error' });
+    } finally {
+      setAdoptionLoading(false);
+    }
   };
 
   const handleShare = () => {
@@ -640,42 +825,6 @@ const PetShopProfile = () => {
     });
   };
 
-  const handleSubmitReview = async () => {
-    if (!selectedRating || !comment.trim()) return;
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await fetch(
-        `http://localhost:3000/api/petshops/${id}/reviews`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ rating: selectedRating, comment }),
-        },
-      );
-      const data = await res.json();
-      if (data.success) {
-        setReviews((prev) => [data.data, ...prev]);
-        setComment("");
-        setSelectedRating(0);
-        setSubmitted(true);
-        setTimeout(() => setSubmitted(false), 3000);
-      } else {
-        await showAlert(data.message, { title: "Notice", variant: "warning" });
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleAdminConfirm = async (action) => {
     if (!adminReason.trim()) return;
@@ -1691,6 +1840,35 @@ const PetShopProfile = () => {
           letter-spacing: 0.5px;
         }
 
+        .cards-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          gap: 20px;
+          margin-top: 16px;
+        }
+
+        .section-container {
+          margin-bottom: 24px;
+          padding: 24px;
+        }
+
+        .section-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+        }
+
+        .section-header h3 {
+          margin: 0;
+          font-size: 1.1rem;
+          font-weight: 800;
+          color: #2d3a2e;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
         /* Orders Section */
         .orders-section {
           padding: 20px;
@@ -2021,11 +2199,11 @@ const PetShopProfile = () => {
         }
 
         /* Testimonial Card Styles */
-        .testimonial-card {
-          background-color: #A3B18A;
-          border-radius: 16px;
-          padding: 20px;
-          box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        .user-section-card {
+          padding: 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
         }
 
         .testimonial-header {
@@ -2797,61 +2975,89 @@ const PetShopProfile = () => {
               ))}
             </div>
           </div>{" "}
-          {/* ← CLOSE LEFT-COLUMN HERE */}
+          {/* ← CLOSE LEFT-COLUMN HERE */ }
           <div className="right-column">
-            <div className="top-cards">
-              <a
-                href="/pets"
-                className="top-card"
-                style={{ animationDelay: "0.1s" }}
-              >
-                <div className="top-card-header">
-                  <div className="top-card-icon">
-                    <PawPrint size={18} color="#3A5A40" />
-                  </div>
-                  <ChevronRight size={16} color="#888" />
-                </div>
-                <p className="top-card-desc">
-                  {pets.length > 0
-                    ? `${pets.length} furry friends waiting.`
-                    : "No pets listed yet."}
-                </p>
-                <div className="pet-avatars">
-                  {pets.slice(0, 3).map((p) => (
-                    <img key={p.id} src={getImageUrl(p.image)} alt="" />
-                  ))}
-                  {pets.length > 3 && (
-                    <span className="pet-count">+{pets.length - 3}</span>
-                  )}
-                </div>
-              </a>
-
-              <a
-                href={`/shop?owner=${id || user?._id}`}
-                className="top-card"
-                style={{ animationDelay: "0.2s" }}
-              >
-                <div className="top-card-header">
-                  <div className="top-card-icon">
-                    <Package size={18} color="#3A5A40" />
-                  </div>
-                  <ChevronRight size={16} color="#888" />
-                </div>
-                <h3 className="top-card-title">Products Listed</h3>
-                <p className="top-card-desc">
-                  Manage organic treats, sustainable toys, and premium
-                  accessories.
-                </p>
-                <div className="product-tags">
-                  {["Food", "Toys", "Grooming"].map((tag) => (
-                    <span key={tag} className="product-tag">
-                      {tag}
+            <div className="glass-card section-container" style={{ marginTop: "24px" }}>
+              <div className="section-header" style={{ marginBottom: "20px" }}>
+                <h3 style={{ 
+                  margin: 0, 
+                  color: "#3A5A40", 
+                  fontSize: "1.2rem", 
+                  fontWeight: "700", 
+                  display: "flex", 
+                  alignItems: "center", 
+                  gap: "8px" 
+                }}>
+                  <PawPrint size={20} />
+                  Available Pets
+                  {pets.length > 0 && (
+                    <span style={{ fontSize: "14px", color: "#888", fontWeight: "500" }}>
+                      ({pets.length})
                     </span>
+                  )}
+                </h3>
+                <a href={`/pets?owner=${id || user?._id}`} className="view-all-link" style={{ fontSize: '13px', fontWeight: '700', color: '#588157', textDecoration: 'none' }}>View All →</a>
+              </div>
+              
+              {pets.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "40px 0", color: "#888" }}>
+                  <PawPrint size={48} style={{ marginBottom: "12px", opacity: 0.3 }} />
+                  <p style={{ margin: 0, fontSize: "15px", fontWeight: "600" }}>No pets available from this shop yet.</p>
+                </div>
+              ) : (
+                <div className="cards-grid">
+                  {pets.map((p) => (
+                    <PetCard 
+                      key={p._id || p.id} 
+                      pet={p} 
+                      wishlisted={wishlistSet.has(p._id || p.id)}
+                      onWishlist={toggleWishlist}
+                    />
                   ))}
                 </div>
-              </a>
+              )}
             </div>
 
+            <div className="glass-card section-container" style={{ marginTop: "32px" }}>
+              <div className="section-header" style={{ marginBottom: "20px" }}>
+                <h3 style={{ 
+                  margin: 0, 
+                  color: "#3A5A40", 
+                  fontSize: "1.2rem", 
+                  fontWeight: "700", 
+                  display: "flex", 
+                  alignItems: "center", 
+                  gap: "8px" 
+                }}>
+                  <Package size={20} />
+                  Shop Products
+                  {products.length > 0 && (
+                    <span style={{ fontSize: "14px", color: "#888", fontWeight: "500" }}>
+                      ({products.length})
+                    </span>
+                  )}
+                </h3>
+                <a href={`/shop?owner=${id || user?._id}`} className="view-all-link" style={{ fontSize: '13px', fontWeight: '700', color: '#588157', textDecoration: 'none' }}>Go to Shop →</a>
+              </div>
+              
+              {products.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "40px 0", color: "#888" }}>
+                  <Package size={48} style={{ marginBottom: "12px", opacity: 0.3 }} />
+                  <p style={{ margin: 0, fontSize: "15px", fontWeight: "600" }}>No products listed yet.</p>
+                </div>
+              ) : (
+                <div className="cards-grid">
+                  {products.map((p) => (
+                    <ProductCard 
+                      key={p._id || p.id} 
+                      product={p}
+                      wishlisted={wishlistSet.has(p._id || p.id)}
+                      onWishlist={() => {}} 
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
             {/* Own profile: Orders & Requests */}
             {isOwnProfile && (
               <div className="glass-card orders-section">
@@ -3019,7 +3225,7 @@ const PetShopProfile = () => {
             {isOwnProfile && (
               <div className="user-sections-grid">
                 {/* My Orders */}
-                <div className="user-section-card">
+                <div className="glass-card user-section-card">
                   <div className="user-section-header">
                     <h3 className="user-section-title">
                       <ShoppingBag size={16} color="#3A5A40" /> My Orders
@@ -3073,7 +3279,7 @@ const PetShopProfile = () => {
                 </div>
 
                 {/* Wishlist */}
-                <div className="user-section-card">
+                <div className="glass-card user-section-card">
                   <div className="user-section-header">
                     <h3 className="user-section-title">
                       <Heart size={16} color="#c0392b" /> Wishlist
@@ -3149,143 +3355,6 @@ const PetShopProfile = () => {
             {/* Public profile: Reviews */}
             {!isOwnProfile && (
               <div>
-                <div className="reviews-section">
-                  <div className="glass-card review-form">
-                    <h3>Leave a Review</h3>
-                    <div className="star-rating">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <span
-                          key={i}
-                          className={
-                            i < (hoverRating || selectedRating) ? "filled" : ""
-                          }
-                          onMouseEnter={() => setHoverRating(i + 1)}
-                          onMouseLeave={() => setHoverRating(0)}
-                          onClick={() => setSelectedRating(i + 1)}
-                        >
-                          ★
-                        </span>
-                      ))}
-                      {selectedRating > 0 && (
-                        <span className="rating-label">
-                          {
-                            [
-                              "",
-                              "Poor",
-                              "Fair",
-                              "Good",
-                              "Very Good",
-                              "Excellent",
-                            ][selectedRating]
-                          }
-                        </span>
-                      )}
-                    </div>
-                    <textarea
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      placeholder="Share your experience with this shop..."
-                      rows={3}
-                      className="review-textarea"
-                    />
-                    <button
-                      onClick={handleSubmitReview}
-                      disabled={
-                        !selectedRating || !comment.trim() || submitting
-                      }
-                      className="btn-submit-review"
-                    >
-                      <Send size={13} />{" "}
-                      {submitting
-                        ? "Submitting..."
-                        : submitted
-                          ? "✓ Submitted!"
-                          : "Submit Review"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="glass-card reviews-list">
-                  <h3>Reviews ({reviews.length})</h3>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "14px",
-                    }}
-                  >
-                    {reviews.length === 0 ? (
-                      <p
-                        style={{
-                          textAlign: "center",
-                          color: "#6a7a6c",
-                          padding: "20px",
-                        }}
-                      >
-                        No reviews yet
-                      </p>
-                    ) : (
-                      reviews.map((r) => {
-                        const isCurrentUser = r.reviewer?._id === user?._id;
-                        const fetchedDetails =
-                          reviewerDetails[r.reviewer?._id] || {};
-                        const reviewer = {
-                          name: fetchedDetails.name || r.reviewer?.name || null,
-                          shopName:
-                            fetchedDetails.shopName ||
-                            r.reviewer?.shopName ||
-                            null,
-                          image:
-                            fetchedDetails.image || r.reviewer?.image || null,
-                          role: fetchedDetails.role || r.reviewer?.role || null,
-                        };
-                        const reviewerName = isCurrentUser
-                          ? user?.name || user?.shopName || "You"
-                          : reviewer.name ||
-                            reviewer.shopName ||
-                            "Anonymous User";
-                        const rawImage = isCurrentUser
-                          ? user?.image
-                          : reviewer.image;
-                        const getDefaultAvatar = () => {
-                          if (isCurrentUser) {
-                            if (user?.shopName || user?.role === "petshop")
-                              return DEFAULT_AVATAR;
-                            if (user?.role === "veterinarian")
-                              return VET_DEFAULT_AVATAR;
-                            return USER_DEFAULT_AVATAR;
-                          } else {
-                            if (
-                              reviewer.shopName ||
-                              reviewer.role === "petshop"
-                            )
-                              return DEFAULT_AVATAR;
-                            if (reviewer.role === "veterinarian")
-                              return VET_DEFAULT_AVATAR;
-                            return USER_DEFAULT_AVATAR;
-                          }
-                        };
-                        const finalImage = rawImage?.trim()
-                          ? getImageUrl(rawImage)
-                          : getDefaultAvatar();
-
-                        return (
-                          <TestimonialCard
-                            key={r._id}
-                            image={finalImage}
-                            name={reviewerName}
-                            date={new Date(r.createdAt).toLocaleDateString(
-                              "en-US",
-                              { month: "long", year: "numeric" },
-                            )}
-                            review={r.comment}
-                            rating={r.rating}
-                          />
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
               </div>
             )}
           </div>
@@ -3302,18 +3371,219 @@ const PetShopProfile = () => {
         onClose={closeModal}
       />
 
-      <AdoptionRequestModal
-        request={selectedRequest}
-        onClose={() => setSelectedRequest(null)}
-        onAccept={(id) => {
-          handleAccept(id);
-          setSelectedRequest(null);
-        }}
-        onDeny={(id) => {
-          handleDeny(id);
-          setSelectedRequest(null);
-        }}
-      />
+
+      {/* ── Adoption Request Management Modals ── */}
+      {selectedPetForAdoption && (
+        <div className="modal-overlay" style={{ zIndex: 1100, position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setSelectedPetForAdoption(null)}>
+          <div className="modal-content glass-card" style={{ maxWidth: '500px', width: '90%', maxHeight: '90vh', overflowY: 'auto', padding: '24px', scrollbarWidth: 'none' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ margin: 0, color: '#3A5A40', fontWeight: 800 }}>Requests for {selectedPetForAdoption.name}</h3>
+              <button onClick={() => setSelectedPetForAdoption(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} color="#888" /></button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '60vh', overflowY: 'auto', paddingRight: '4px' }}>
+              {adoptionRequests.filter(r => (r.pet?._id || r.pet) === (selectedPetForAdoption._id || selectedPetForAdoption.id)).length === 0 ? (
+                <p style={{ textAlign: 'center', color: '#888', padding: '20px' }}>No requests for this pet yet.</p>
+              ) : (
+                adoptionRequests
+                  .filter(r => (r.pet?._id || r.pet) === (selectedPetForAdoption._id || selectedPetForAdoption.id))
+                  .map(req => (
+                    <div 
+                      key={req._id} 
+                      style={{ 
+                        padding: '12px 16px', 
+                        backgroundColor: '#F5F2EC', 
+                        borderRadius: '12px', 
+                        border: '1px solid #E0DDD6',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <div>
+                        <p style={{ margin: 0, fontWeight: 700, fontSize: '14px', color: '#3A5A40' }}>{req.user?.name || 'Anonymous User'}</p>
+                        <p style={{ margin: 0, fontSize: '11px', color: '#888' }}>Applied {new Date(req.createdAt).toLocaleDateString()}</p>
+                        <span style={{ 
+                          fontSize: '10px', 
+                          fontWeight: 'bold', 
+                          color: req.status === 'pending' ? '#D4830A' : req.status === 'approved' ? '#3A5A40' : '#c0392b',
+                          textTransform: 'uppercase'
+                        }}>
+                          {req.status}
+                        </span>
+                      </div>
+                      <button 
+                        onClick={() => setSelectedAdoptionRequest(req)}
+                        style={{
+                          backgroundColor: 'white',
+                          border: '1px solid #3A5A40',
+                          color: '#3A5A40',
+                          borderRadius: '100px',
+                          padding: '6px 14px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        View Details
+                      </button>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedAdoptionRequest && (
+        <div className="modal-overlay" style={{ zIndex: 1200, position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setSelectedAdoptionRequest(null)}>
+          <div className="modal-content" style={{ maxWidth: '450px', width: '90%', maxHeight: '90vh', overflowY: 'auto', padding: '28px', backgroundColor: 'white', borderRadius: '20px', scrollbarWidth: 'none' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ margin: 0, color: '#3A5A40', fontWeight: 800 }}>Adoption Application</h3>
+              <button onClick={() => setSelectedAdoptionRequest(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} color="#888" /></button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '12px', backgroundColor: '#F5F2EC', borderRadius: '12px' }}>
+                 <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#3A5A40', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold' }}>
+                   {selectedAdoptionRequest.user?.name?.charAt(0) || 'U'}
+                 </div>
+                 <div>
+                   <p style={{ margin: 0, fontWeight: 700, color: '#3A5A40' }}>{selectedAdoptionRequest.user?.name}</p>
+                   <p style={{ margin: 0, fontSize: '12px', color: '#888' }}>{selectedAdoptionRequest.user?.email}</p>
+                 </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div style={{ backgroundColor: '#F9F8F6', padding: '12px', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Phone Number</label>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#3A5A40' }}>{selectedAdoptionRequest.contactPhone || 'N/A'}</p>
+                </div>
+                <div style={{ backgroundColor: '#F9F8F6', padding: '12px', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Pet Experience</label>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#3A5A40', textTransform: 'capitalize' }}>{selectedAdoptionRequest.experience || 'Beginner'}</p>
+                </div>
+                <div style={{ backgroundColor: '#F9F8F6', padding: '12px', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Home Type</label>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#3A5A40', textTransform: 'capitalize' }}>{selectedAdoptionRequest.homeType || 'Apartment'}</p>
+                </div>
+                <div style={{ backgroundColor: '#F9F8F6', padding: '12px', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Other Pets</label>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#3A5A40' }}>{selectedAdoptionRequest.hasOtherPets ? 'Yes' : 'No'}</p>
+                </div>
+                <div style={{ backgroundColor: '#F9F8F6', padding: '12px', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Has Garden</label>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#3A5A40' }}>{selectedAdoptionRequest.hasGarden ? 'Yes' : 'No'}</p>
+                </div>
+                <div style={{ backgroundColor: '#F9F8F6', padding: '12px', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Submitted</label>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 700, color: '#3A5A40' }}>{new Date(selectedAdoptionRequest.createdAt).toLocaleDateString()}</p>
+                </div>
+              </div>
+
+              {selectedAdoptionRequest.reason && (
+                <div style={{ padding: '16px', backgroundColor: '#F9F8F6', borderRadius: '12px', border: '1px solid rgba(58,90,64,0.05)' }}>
+                  <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Other Pets Details</label>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#3A5A40', lineHeight: '1.6' }}>{selectedAdoptionRequest.reason}</p>
+                </div>
+              )}
+
+              <div style={{ padding: '16px', backgroundColor: '#F9F8F6', borderRadius: '12px', borderLeft: '4px solid #3A5A40' }}>
+                <label style={{ fontSize: '10px', color: '#888', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Personal Message</label>
+                <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#3A5A40', fontStyle: 'italic', lineHeight: '1.6' }}>"{selectedAdoptionRequest.message || 'No message provided.'}"</p>
+              </div>
+
+              {selectedAdoptionRequest.status === 'pending' && (
+                <div style={{ marginTop: '8px' }}>
+                  <label style={{ fontSize: '11px', color: '#888', fontWeight: 700, display: 'block', marginBottom: '6px' }}>Notes / Rejection Reason</label>
+                  <textarea 
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    placeholder="Provide a reason if you're rejecting this request..."
+                    rows={2}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      borderRadius: '8px',
+                      border: '1px solid #DAD7CD',
+                      fontSize: '12px',
+                      resize: 'none',
+                      fontFamily: 'Inter, sans-serif'
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            {selectedAdoptionRequest.status === 'pending' ? (
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button 
+                  onClick={() => handleAdoptionAction(selectedAdoptionRequest._id, 'reject', rejectionReason)}
+                  disabled={adoptionLoading}
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    backgroundColor: 'transparent',
+                    border: '1.5px solid #c0392b',
+                    color: '#c0392b',
+                    borderRadius: '100px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontSize: '13px'
+                  }}
+                >
+                  Reject
+                </button>
+                <button 
+                  onClick={() => handleAdoptionAction(selectedAdoptionRequest._id, 'approve')}
+                  disabled={adoptionLoading}
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    backgroundColor: '#3A5A40',
+                    border: 'none',
+                    color: 'white',
+                    borderRadius: '100px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    boxShadow: '0 4px 12px rgba(58, 90, 64, 0.2)',
+                    transition: 'all 0.2s ease'
+                  }}
+                  onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
+                  onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                >
+                  {adoptionLoading ? 'Processing...' : 'Approve Application'}
+                </button>
+              </div>
+            ) : (
+              <div style={{ 
+                padding: '14px', 
+                backgroundColor: selectedAdoptionRequest.status === 'approved' ? 'rgba(58,90,64,0.1)' : 'rgba(192,57,43,0.1)', 
+                borderRadius: '12px',
+                textAlign: 'center',
+                border: `1px solid ${selectedAdoptionRequest.status === 'approved' ? '#3A5A40' : '#c0392b'}`
+              }}>
+                <p style={{ 
+                  margin: 0, 
+                  fontWeight: 800, 
+                  fontSize: '14px', 
+                  color: selectedAdoptionRequest.status === 'approved' ? '#3A5A40' : '#c0392b',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px'
+                }}>
+                  {selectedAdoptionRequest.status === 'approved' ? '✓ Application Approved' : '✗ Application Rejected'}
+                </p>
+                {selectedAdoptionRequest.rejectionReason && (
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#666' }}>
+                    Reason: {selectedAdoptionRequest.rejectionReason}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

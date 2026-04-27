@@ -9,6 +9,7 @@ import {
   Users,
   FileText,
   Star,
+  ShieldCheck,
   ArrowRight,
   MessageSquare,
   ClipboardList,
@@ -23,6 +24,8 @@ import {
   ShieldCheck,
   Package,
   ChevronRight,
+  PawPrint,
+  Plus,
 } from "lucide-react";
 import "@fontsource/manrope";
 import "@fontsource/sail";
@@ -393,6 +396,12 @@ const VetProfile = () => {
   const [adminModal, setAdminModal] = useState(null);
   const [adminReason, setAdminReason] = useState("");
   const [adminDone, setAdminDone] = useState(null);
+  const [adoptionRequests, setAdoptionRequests] = useState([]);
+  const [selectedPetForAdoption, setSelectedPetForAdoption] = useState(null);
+  const [selectedAdoptionRequest, setSelectedAdoptionRequest] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [adoptionLoading, setAdoptionLoading] = useState(false);
+  const [pets, setPets] = useState([]);
   const { showAlert } = useAppModal();
 
   // New state for orders and wishlist
@@ -570,6 +579,26 @@ const VetProfile = () => {
             if (ordersData.success) setOrders(ordersData.data);
           }
           await refreshWishlist();
+
+          // Fetch my pets
+          const petsRes = await fetch(
+            `http://localhost:3000/api/animals?owner=${userId}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const petsData = await petsRes.json();
+          if (petsData.success) setPets(petsData.data);
+
+          // Fetch adoption requests for my pets
+          const adoptionRes = await fetch(
+            "http://localhost:3000/api/adoption-requests",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const adoptionData = await adoptionRes.json();
+          if (adoptionData.success) setAdoptionRequests(adoptionData.data);
         }
       } catch (err) {
         console.error("Failed to load vet profile:", err);
@@ -758,6 +787,70 @@ const VetProfile = () => {
       });
     }
   };
+
+  const handleAdoptionAction = async (requestId, action, reason = "") => {
+    setAdoptionLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      const url = `http://localhost:3000/api/adoption-requests/${requestId}/${action}`;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ rejectionReason: reason }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Refresh requests
+        const adoptionRes = await fetch(
+          "http://localhost:3000/api/adoption-requests",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        const adoptionData = await adoptionRes.json();
+        if (adoptionData.success) setAdoptionRequests(adoptionData.data);
+
+        // Refresh pets list
+        const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+        const userId = savedUser?._id || savedUser?.id;
+        const petsRes = await fetch(
+          `http://localhost:3000/api/animals?owner=${userId}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        const petsData = await petsRes.json();
+        if (petsData.success) setPets(petsData.data);
+
+        showAlert(
+          `Request ${action === "approve" ? "approved" : "rejected"} successfully`,
+          {
+            title: "Success",
+            variant: "success",
+          },
+        );
+        setSelectedAdoptionRequest(null);
+        if (action === "approve") setSelectedPetForAdoption(null);
+      } else {
+        showAlert(data.message || "Action failed", {
+          title: "Error",
+          variant: "error",
+        });
+      }
+    } catch (err) {
+      console.error("Adoption action error:", err);
+      showAlert("An error occurred", {
+        title: "Error",
+        variant: "error",
+      });
+    } finally {
+      setAdoptionLoading(false);
+    }
+  };
+
   const closeModal = () => {
     setAdminModal(null);
     setAdminReason("");
@@ -1420,13 +1513,156 @@ const VetProfile = () => {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
+              gridTemplateColumns: "repeat(3, 1fr)",
               gap: "20px",
               animation: "fadeUp 0.5s ease forwards",
               animationDelay: "0.2s",
               opacity: 0,
             }}
           >
+            {/* My Furry Friends */}
+            <div
+              style={{ ...glassCardStyle, padding: "24px" }}
+              className="user-section-card"
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "16px",
+                }}
+              >
+                <h3
+                  style={{
+                    margin: 0,
+                    color: "#2d3a2e",
+                    fontSize: "15px",
+                    fontWeight: "700",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <PawPrint size={16} color="#588157" /> My Furry Friends
+                </h3>
+                <Link to="/CreateAdoption">
+                  <button
+                    style={{
+                      backgroundColor: "transparent",
+                      border: "1.5px solid #588157",
+                      color: "#588157",
+                      borderRadius: "100px",
+                      padding: "4px 12px",
+                      fontSize: "11px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <Plus size={12} /> Add
+                  </button>
+                </Link>
+              </div>
+
+              {pets.length === 0 ? (
+                <p
+                  style={{
+                    textAlign: "center",
+                    color: "#888",
+                    fontSize: "13px",
+                    margin: "20px 0",
+                  }}
+                >
+                  No pets added yet.
+                </p>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "8px",
+                  }}
+                >
+                  {pets.slice(0, 3).map((pet) => (
+                    <div
+                      key={pet._id || pet.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        backgroundColor: "rgba(255,255,255,0.3)",
+                        borderRadius: "12px",
+                        padding: "8px 12px",
+                      }}
+                    >
+                      <img
+                        src={getImageUrl(pet.image) || USER_DEFAULT_AVATAR}
+                        alt={pet.name}
+                        style={{
+                          width: "36px",
+                          height: "36px",
+                          borderRadius: "50%",
+                          objectFit: "cover",
+                          border: "2px solid white",
+                        }}
+                      />
+                      <div style={{ flex: 1 }}>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontWeight: "700",
+                            fontSize: "13px",
+                            color: "#2d3a2e",
+                          }}
+                        >
+                          {pet.name}
+                        </p>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: "10px",
+                            color: "#6a7a6c",
+                          }}
+                        >
+                          {pet.breed}
+                        </p>
+                      </div>
+                      {adoptionRequests.filter(
+                        (r) =>
+                          (r.pet?._id || r.pet) === (pet._id || pet.id) &&
+                          r.status === "pending",
+                      ).length > 0 && (
+                        <button
+                          onClick={() => setSelectedPetForAdoption(pet)}
+                          style={{
+                            backgroundColor: "#588157",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "20px",
+                            padding: "3px 8px",
+                            fontSize: "9px",
+                            fontWeight: "bold",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {
+                            adoptionRequests.filter(
+                              (r) =>
+                                (r.pet?._id || r.pet) === (pet._id || pet.id) &&
+                                r.status === "pending",
+                            ).length
+                          }{" "}
+                          Req
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             {/* My Orders */}
             <div
               style={{ ...glassCardStyle, padding: "24px" }}
@@ -1684,6 +1920,640 @@ const VetProfile = () => {
           </div>
         )}
       </div>
+      {/* ── Adoption Request Management Modals ── */}
+      {selectedPetForAdoption && (
+        <div
+          className="modal-overlay"
+          style={{
+            zIndex: 1100,
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          onClick={() => setSelectedPetForAdoption(null)}
+        >
+          <div
+            className="modal-content"
+            style={{
+              maxWidth: "500px",
+              width: "90%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "24px",
+              backgroundColor: "white",
+              borderRadius: "20px",
+              scrollbarWidth: "none",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "20px",
+              }}
+            >
+              <h3 style={{ margin: 0, color: "#3A5A40", fontWeight: 800 }}>
+                Requests for {selectedPetForAdoption.name}
+              </h3>
+              <button
+                onClick={() => setSelectedPetForAdoption(null)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <X size={20} color="#888" />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+                maxHeight: "60vh",
+                overflowY: "auto",
+                paddingRight: "4px",
+              }}
+            >
+              {adoptionRequests.filter(
+                (r) =>
+                  (r.pet?._id || r.pet) ===
+                  (selectedPetForAdoption._id || selectedPetForAdoption.id),
+              ).length === 0 ? (
+                <p
+                  style={{
+                    textAlign: "center",
+                    color: "#888",
+                    padding: "20px",
+                  }}
+                >
+                  No requests for this pet yet.
+                </p>
+              ) : (
+                adoptionRequests
+                  .filter(
+                    (r) =>
+                      (r.pet?._id || r.pet) ===
+                      (selectedPetForAdoption._id || selectedPetForAdoption.id),
+                  )
+                  .map((req) => (
+                    <div
+                      key={req._id}
+                      style={{
+                        padding: "12px 16px",
+                        backgroundColor: "#F5F2EC",
+                        borderRadius: "12px",
+                        border: "1px solid #E0DDD6",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontWeight: 700,
+                            fontSize: "14px",
+                            color: "#3A5A40",
+                          }}
+                        >
+                          {req.user?.name || "Anonymous User"}
+                        </p>
+                        <p
+                          style={{ margin: 0, fontSize: "11px", color: "#888" }}
+                        >
+                          Applied {new Date(req.createdAt).toLocaleDateString()}
+                        </p>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: "bold",
+                            color:
+                              req.status === "pending"
+                                ? "#D4830A"
+                                : req.status === "approved"
+                                  ? "#3A5A40"
+                                  : "#c0392b",
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          {req.status}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setSelectedAdoptionRequest(req)}
+                        style={{
+                          backgroundColor: "white",
+                          border: "1px solid #3A5A40",
+                          color: "#3A5A40",
+                          borderRadius: "100px",
+                          padding: "6px 14px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        View Details
+                      </button>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedAdoptionRequest && (
+        <div
+          className="modal-overlay"
+          style={{
+            zIndex: 1200,
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          onClick={() => setSelectedAdoptionRequest(null)}
+        >
+          <div
+            className="modal-content"
+            style={{
+              maxWidth: "450px",
+              width: "90%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "28px",
+              backgroundColor: "white",
+              borderRadius: "20px",
+              scrollbarWidth: "none",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "20px",
+              }}
+            >
+              <h3 style={{ margin: 0, color: "#3A5A40", fontWeight: 800 }}>
+                Adoption Application
+              </h3>
+              <button
+                onClick={() => setSelectedAdoptionRequest(null)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <X size={20} color="#888" />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "16px",
+                marginBottom: "24px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  gap: "12px",
+                  alignItems: "center",
+                  padding: "12px",
+                  backgroundColor: "#F5F2EC",
+                  borderRadius: "12px",
+                }}
+              >
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "50%",
+                    backgroundColor: "#3A5A40",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "white",
+                    fontWeight: "bold",
+                  }}
+                >
+                  {selectedAdoptionRequest.user?.name?.charAt(0) || "U"}
+                </div>
+                <div>
+                  <p style={{ margin: 0, fontWeight: 700, color: "#3A5A40" }}>
+                    {selectedAdoptionRequest.user?.name}
+                  </p>
+                  <p style={{ margin: 0, fontSize: "12px", color: "#888" }}>
+                    {selectedAdoptionRequest.user?.email}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "16px",
+                }}
+              >
+                <div
+                  style={{
+                    backgroundColor: "#F9F8F6",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Phone Number
+                  </label>
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#3A5A40",
+                    }}
+                  >
+                    {selectedAdoptionRequest.contactPhone || "N/A"}
+                  </p>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "#F9F8F6",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Pet Experience
+                  </label>
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#3A5A40",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {selectedAdoptionRequest.experience || "Beginner"}
+                  </p>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "#F9F8F6",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Home Type
+                  </label>
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#3A5A40",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {selectedAdoptionRequest.homeType || "Apartment"}
+                  </p>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "#F9F8F6",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Other Pets
+                  </label>
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#3A5A40",
+                    }}
+                  >
+                    {selectedAdoptionRequest.hasOtherPets ? "Yes" : "No"}
+                  </p>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "#F9F8F6",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Has Garden
+                  </label>
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#3A5A40",
+                    }}
+                  >
+                    {selectedAdoptionRequest.hasGarden ? "Yes" : "No"}
+                  </p>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "#F9F8F6",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Submitted
+                  </label>
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#3A5A40",
+                    }}
+                  >
+                    {new Date(
+                      selectedAdoptionRequest.createdAt,
+                    ).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+
+              {selectedAdoptionRequest.reason && (
+                <div
+                  style={{
+                    padding: "16px",
+                    backgroundColor: "#F9F8F6",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(58,90,64,0.05)",
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: "10px",
+                      color: "#888",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Other Pets Details
+                  </label>
+                  <p
+                    style={{
+                      margin: "6px 0 0",
+                      fontSize: "13px",
+                      color: "#3A5A40",
+                      lineHeight: "1.6",
+                    }}
+                  >
+                    {selectedAdoptionRequest.reason}
+                  </p>
+                </div>
+              )}
+
+              <div
+                style={{
+                  padding: "16px",
+                  backgroundColor: "#F9F8F6",
+                  borderRadius: "12px",
+                  borderLeft: "4px solid #3A5A40",
+                }}
+              >
+                <label
+                  style={{
+                    fontSize: "10px",
+                    color: "#888",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  Personal Message
+                </label>
+                <p
+                  style={{
+                    margin: "6px 0 0",
+                    fontSize: "13px",
+                    color: "#3A5A40",
+                    fontStyle: "italic",
+                    lineHeight: "1.6",
+                  }}
+                >
+                  "{selectedAdoptionRequest.message || "No message provided."}"
+                </p>
+              </div>
+
+              {selectedAdoptionRequest.status === "pending" && (
+                <div style={{ marginTop: "8px" }}>
+                  <label
+                    style={{
+                      fontSize: "11px",
+                      color: "#888",
+                      fontWeight: 700,
+                      display: "block",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    Notes / Rejection Reason
+                  </label>
+                  <textarea
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    placeholder="Provide a reason if you're rejecting this request..."
+                    rows={2}
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #DAD7CD",
+                      fontSize: "12px",
+                      resize: "none",
+                      fontFamily: "Inter, sans-serif",
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            {selectedAdoptionRequest.status === "pending" ? (
+              <div style={{ display: "flex", gap: "12px" }}>
+                <button
+                  onClick={() =>
+                    handleAdoptionAction(
+                      selectedAdoptionRequest._id,
+                      "reject",
+                      rejectionReason,
+                    )
+                  }
+                  disabled={adoptionLoading}
+                  style={{
+                    flex: 1,
+                    padding: "12px",
+                    backgroundColor: "transparent",
+                    border: "1.5px solid #c0392b",
+                    color: "#c0392b",
+                    borderRadius: "100px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    fontSize: "13px",
+                  }}
+                >
+                  Reject
+                </button>
+                <button
+                  onClick={() =>
+                    handleAdoptionAction(selectedAdoptionRequest._id, "approve")
+                  }
+                  disabled={adoptionLoading}
+                  style={{
+                    flex: 1,
+                    padding: "12px",
+                    backgroundColor: "#3A5A40",
+                    border: "none",
+                    color: "white",
+                    borderRadius: "100px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    boxShadow: "0 4px 12px rgba(58, 90, 64, 0.2)",
+                    transition: "all 0.2s ease",
+                  }}
+                  onMouseOver={(e) =>
+                    (e.currentTarget.style.transform = "translateY(-1px)")
+                  }
+                  onMouseOut={(e) =>
+                    (e.currentTarget.style.transform = "translateY(0)")
+                  }
+                >
+                  {adoptionLoading ? "Processing..." : "Approve Application"}
+                </button>
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: "14px",
+                  backgroundColor:
+                    selectedAdoptionRequest.status === "approved"
+                      ? "rgba(58,90,64,0.1)"
+                      : "rgba(192,57,43,0.1)",
+                  borderRadius: "12px",
+                  textAlign: "center",
+                  border: `1px solid ${selectedAdoptionRequest.status === "approved" ? "#3A5A40" : "#c0392b"}`,
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontWeight: 800,
+                    fontSize: "14px",
+                    color:
+                      selectedAdoptionRequest.status === "approved"
+                        ? "#3A5A40"
+                        : "#c0392b",
+                    textTransform: "uppercase",
+                    letterSpacing: "1px",
+                  }}
+                >
+                  {selectedAdoptionRequest.status === "approved"
+                    ? "✓ Application Approved"
+                    : "✗ Application Rejected"}
+                </p>
+                {selectedAdoptionRequest.rejectionReason && (
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "12px",
+                      color: "#666",
+                    }}
+                  >
+                    Reason: {selectedAdoptionRequest.rejectionReason}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

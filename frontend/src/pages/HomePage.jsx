@@ -1210,7 +1210,9 @@ const HomePage = () => {
       {/* ═══════════════════ Our Mission Section ═══════════════════ */}
       <div className="mission-section">
         <ScrollReveal animation="up">
-          <button className="mission-badge">Our Mission</button>
+          <Link to="/about">
+            <button className="mission-badge">Our Mission</button>
+          </Link>
         </ScrollReveal>
         <div className="mission-content">
           <ScrollReveal animation="left" className="mission-text">

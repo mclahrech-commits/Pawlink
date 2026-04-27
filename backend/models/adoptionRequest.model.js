@@ -46,6 +46,10 @@ const AdoptionRequestSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    hasGarden: {
+      type: Boolean,
+      default: false,
+    },
     notes: {
       type: String,
       default: "",
@@ -58,6 +62,10 @@ const AdoptionRequestSchema = new mongoose.Schema(
     reviewedAt: {
       type: Date,
       default: null,
+    },
+    rejectionReason: {
+      type: String,
+      default: "",
     },
   },
   {
