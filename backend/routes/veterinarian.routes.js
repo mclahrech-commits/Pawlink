@@ -60,6 +60,20 @@ router.put(
   auth,
   veterinarianController.cancelAppointment,
 );
+// Update appointment duration
+router.put(
+  "/:id/appointments/:appointmentId/duration",
+  auth,
+  role("veterinarian"),
+  veterinarianController.updateAppointmentDuration,
+);
+// Update appointment time/date 
+router.put(
+  "/:id/appointments/:appointmentId/time",
+  auth,
+  role("veterinarian"),
+  veterinarianController.updateAppointmentTime,
+);
 
 // ── Reviews ──
 router.use("/:id/reviews", reviewRoutes);

@@ -1544,7 +1544,7 @@ const handleSubmit = async () => {
                       placeholder="0"
                       min="0"
                       max="52"
-                      step="0.5"
+                      step="1"
                       className={`form-input ${errors.age ? "error" : ""}`}
                       style={{ paddingRight: 12 }}
                     />

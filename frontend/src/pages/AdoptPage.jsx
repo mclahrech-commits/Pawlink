@@ -185,6 +185,7 @@ useEffect(() => {
         reason: form.petDetails,
         experience: normalizeExperience(form.experience),
         hasOtherPets: String(form.hasPets).toLowerCase() === "yes",
+        hasGarden: String(form.hasGarden).toLowerCase() === "yes",
       };
 
       console.log("Adoption request payload:", requestBody);

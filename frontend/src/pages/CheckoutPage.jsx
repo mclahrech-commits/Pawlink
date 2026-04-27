@@ -1,6 +1,6 @@
 // CheckoutPage.jsx
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin, Phone, Truck, Building2, CreditCard, Banknote, ChevronDown, X, CheckCircle, Trash2 } from 'lucide-react'
 import '@fontsource/manrope'
 import '@fontsource/sail'
@@ -22,7 +22,9 @@ const WILAYAS = [
 
 const fmt = (n) => Math.round(n).toLocaleString('fr-DZ') + ' DZD'
 const itemFinalPrice = (item) => item.discount > 0 ? item.price * (1 - item.discount / 100) : item.price
+// Inside OrderDetails.jsx
 
+// if id exists → show single order, else → show all orders for current user
 
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
   const [step, setStep] = useState('form')
@@ -115,6 +117,7 @@ const CheckoutPage = () => {
   console.log("📄 CheckoutPage component rendering");
   const {user, cart, cartTotal, clearCart, removeFromCart } = useUser()
   const navigate = useNavigate()
+  const { id } = useParams();
 
   const [form, setForm] = useState({ 
     name: '', 
@@ -208,11 +211,7 @@ if (submitted) {
       navigate('/login');
       return;
     }
-    const role = user.role?.toLowerCase?.() || 'user';
-    if (role === 'admin') navigate('/admin');
-    else if (role === 'vet' || role === 'veterinarian') navigate('/vet/profile');
-    else if (role === 'shop' || role === 'petshop' || role === 'seller') navigate('/petshop/profile');
-    else navigate('/profile');
+    navigate(`/orders/${user._id}`);
   }} 
   className="btn-primary"
 >
