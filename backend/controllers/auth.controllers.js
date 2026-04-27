@@ -107,12 +107,25 @@ exports.register = async (req, res) => {
     }
 
     const verificationToken = jwt.sign(
-      { id: user._id },
+      { id: user._id, purpose: "verify" },
       process.env.JWT_SECRET,
       { expiresIn: "1d" },
     );
 
-    await sendEmail(email, verificationToken);
+    try {
+      await sendEmail(email, verificationToken);
+    } catch (emailError) {
+      console.error(
+        "Email send failed, rolling back user creation:",
+        emailError,
+      );
+      await User.findByIdAndDelete(user._id);
+      return res.status(500).json({
+        success: false,
+        message:
+          "Registration failed — could not send verification email. Please try again.",
+      });
+    }
 
     res.status(201).json({
       success: true,
@@ -237,6 +250,19 @@ exports.verifyEmail = async (req, res) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    if (decoded.purpose !== "verify") {
+      return res.status(400).send(`
+        <html>
+          <head><title>Verification Failed</title></head>
+          <body style="font-family: Arial; text-align: center; padding: 50px;">
+            <h1 style="color: #dc3545;">❌ Verification Failed</h1>
+            <p>The verification link is invalid or has expired.</p>
+            <a href="${process.env.FRONTEND_URL}/login" style="color: #007bff;">Back to Login</a>
+          </body>
+        </html>
+      `);
+    }
+
     const user = await User.findByIdAndUpdate(
       decoded.id,
       { verified: true },
@@ -328,9 +354,11 @@ exports.resendVerification = async (req, res) => {
       });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "1d",
-    });
+    const token = jwt.sign(
+      { id: user._id, purpose: "verify" },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" },
+    );
 
     await sendEmail(email, token);
 
@@ -394,12 +422,12 @@ exports.forgotPassword = async (req, res) => {
     // Pass full URL as token, and specify type
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     await sendEmail(email, resetUrl, "reset-password", user.name);
-    await createNotification(
+    createNotification(
       user._id,
       "password reset",
       "Password Reset Requested",
       `A new password reset request was received for your account.`,
-    );
+    ).catch((err) => console.error("Password reset notification failed:", err));
 
     res.json({ success: true, message: "Password reset email sent" });
   } catch (error) {
@@ -428,6 +456,12 @@ exports.resetPassword = async (req, res) => {
     }
 
     const user = await User.findById(decoded.id);
+    if (!user) {
+      return res
+        .status(400)
+        .json({ success: false, message: "User not found" });
+    }
+
     if (!user.password && user.googleId) {
       return res
         .status(400)
@@ -436,12 +470,12 @@ exports.resetPassword = async (req, res) => {
 
     user.password = await bcrypt.hash(password, 10);
     await user.save();
-    await createNotification(
+    createNotification(
       user._id,
       "reset password",
       "Password Reset Successfully",
       `Your password has been reset successfully.`,
-    );
+    ).catch((err) => console.error("Reset password notification failed:", err));
 
     res.json({ success: true, message: "Password updated successfully" });
   } catch (error) {

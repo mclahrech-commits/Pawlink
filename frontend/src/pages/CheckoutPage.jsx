@@ -27,41 +27,63 @@ const itemFinalPrice = (item) => item.discount > 0 ? item.price * (1 - item.disc
 // if id exists → show single order, else → show all orders for current user
 
 const CardPaymentModal = ({ total, onSuccess, onClose }) => {
-  const [step, setStep] = useState('form')
-  const [card, setCard] = useState({ number: '', expiry: '', cvv: '', name: '' })
+  const [step, setStep] = useState("form");
+  const [card, setCard] = useState({
+    number: "",
+    expiry: "",
+    cvv: "",
+    name: "",
+  });
 
-  const formatCardNumber = (v) => v.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim()
-  const formatExpiry = (v) => { 
-    const d = v.replace(/\D/g,'').slice(0,4); 
-    return d.length > 2 ? d.slice(0,2)+'/'+d.slice(2) : d 
-  }
-  const canPay = card.number.replace(/\s/g,'').length === 16 && card.expiry.length === 5 && card.cvv.length >= 3 && card.name.trim().length > 2
+  const formatCardNumber = (v) =>
+    v
+      .replace(/\D/g, "")
+      .slice(0, 16)
+      .replace(/(.{4})/g, "$1 ")
+      .trim();
+  const formatExpiry = (v) => {
+    const d = v.replace(/\D/g, "").slice(0, 4);
+    return d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
+  };
+  const canPay =
+    card.number.replace(/\s/g, "").length === 16 &&
+    card.expiry.length === 5 &&
+    card.cvv.length >= 3 &&
+    card.name.trim().length > 2;
 
   const handlePay = () => {
-    setStep('processing')
-    setTimeout(() => { setStep('done'); setTimeout(onSuccess, 1500) }, 2000)
-  }
+    setStep("processing");
+    setTimeout(() => {
+      setStep("done");
+      setTimeout(onSuccess, 1500);
+    }, 2000);
+  };
 
   return (
     <div onClick={onClose} className="modal-overlay">
-      <div onClick={e => e.stopPropagation()} className="modal-content card-modal">
-        {step === 'processing' && (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="modal-content card-modal"
+      >
+        {step === "processing" && (
           <div className="modal-processing">
             <div className="processing-icon">💳</div>
             <p>Processing payment…</p>
           </div>
         )}
-        {step === 'done' && (
+        {step === "done" && (
           <div className="modal-success">
-            <CheckCircle size={48} color='#3A5A40' />
+            <CheckCircle size={48} color="#3A5A40" />
             <p>Payment successful!</p>
           </div>
         )}
-        {step === 'form' && (
+        {step === "form" && (
           <>
             <div className="modal-header">
               <h3>Card Payment</h3>
-              <button onClick={onClose}><X size={18} /></button>
+              <button onClick={onClose}>
+                <X size={18} />
+              </button>
             </div>
             <div className="payment-total">
               <span>Total to pay</span>
@@ -70,36 +92,53 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
             <div className="card-form">
               <div className="form-group">
                 <label>Card Number</label>
-                <input 
-                  value={card.number} 
-                  onChange={e => setCard(p => ({ ...p, number: formatCardNumber(e.target.value) }))} 
-                  placeholder='0000 0000 0000 0000' 
+                <input
+                  value={card.number}
+                  onChange={(e) =>
+                    setCard((p) => ({
+                      ...p,
+                      number: formatCardNumber(e.target.value),
+                    }))
+                  }
+                  placeholder="0000 0000 0000 0000"
                 />
               </div>
               <div className="form-row">
                 <div className="form-group">
                   <label>Expiry</label>
-                  <input 
-                    value={card.expiry} 
-                    onChange={e => setCard(p => ({ ...p, expiry: formatExpiry(e.target.value) }))} 
-                    placeholder='MM/YY' 
+                  <input
+                    value={card.expiry}
+                    onChange={(e) =>
+                      setCard((p) => ({
+                        ...p,
+                        expiry: formatExpiry(e.target.value),
+                      }))
+                    }
+                    placeholder="MM/YY"
                   />
                 </div>
                 <div className="form-group">
                   <label>CVV</label>
-                  <input 
-                    value={card.cvv} 
-                    onChange={e => setCard(p => ({ ...p, cvv: e.target.value.replace(/\D/g,'').slice(0,4) }))} 
-                    placeholder='•••' 
+                  <input
+                    value={card.cvv}
+                    onChange={(e) =>
+                      setCard((p) => ({
+                        ...p,
+                        cvv: e.target.value.replace(/\D/g, "").slice(0, 4),
+                      }))
+                    }
+                    placeholder="•••"
                   />
                 </div>
               </div>
               <div className="form-group">
                 <label>Cardholder Name</label>
-                <input 
-                  value={card.name} 
-                  onChange={e => setCard(p => ({ ...p, name: e.target.value }))} 
-                  placeholder='Name on card' 
+                <input
+                  value={card.name}
+                  onChange={(e) =>
+                    setCard((p) => ({ ...p, name: e.target.value }))
+                  }
+                  placeholder="Name on card"
                 />
               </div>
             </div>
@@ -110,8 +149,8 @@ const CardPaymentModal = ({ total, onSuccess, onClose }) => {
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
 const CheckoutPage = () => {
   console.log("📄 CheckoutPage component rendering");
@@ -119,81 +158,106 @@ const CheckoutPage = () => {
   const navigate = useNavigate()
   const { id } = useParams();
 
-  const [form, setForm] = useState({ 
-    name: '', 
-    phone: '', 
-    wilaya: '', 
-    delivery: 'desk', 
-    address: '', 
-    payment: 'cash' 
-  })
-  const [errors, setErrors] = useState({})
-  const [showCardModal, setShowCardModal] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    wilaya: "",
+    delivery: "desk",
+    address: "",
+    payment: "cash",
+  });
+  const [errors, setErrors] = useState({});
+  const [showCardModal, setShowCardModal] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
+  const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
-  const deliveryFee = form.delivery === 'home' ? 500 : 200
-  const total = cartTotal + deliveryFee
+  const deliveryFee = form.delivery === "home" ? 500 : 200;
+  const total = cartTotal + deliveryFee;
 
   const validate = () => {
-    console.log("🔍 Validating form:", { name: form.name, phone: form.phone, wilaya: form.wilaya, delivery: form.delivery, address: form.address });
-    const e = {}
-    if (!form.name.trim()) e.name = 'Required'
-    if (form.phone.length !== 10) e.phone = 'Must be 10 digits'
-    if (!form.wilaya) e.wilaya = 'Required'
-    if (form.delivery === 'home' && !form.address.trim()) e.address = 'Required for home delivery'
+    console.log("🔍 Validating form:", {
+      name: form.name,
+      phone: form.phone,
+      wilaya: form.wilaya,
+      delivery: form.delivery,
+      address: form.address,
+    });
+    const e = {};
+    if (!form.name.trim()) e.name = "Required";
+    if (form.phone.length !== 10) e.phone = "Must be 10 digits";
+    if (!form.wilaya) e.wilaya = "Required";
+    if (form.delivery === "home" && !form.address.trim())
+      e.address = "Required for home delivery";
     console.log("❌ Validation errors:", e);
-    setErrors(e)
-    const isValid = Object.keys(e).length === 0
+    setErrors(e);
+    const isValid = Object.keys(e).length === 0;
     console.log("✅ Form valid:", isValid);
-    return isValid
-  }
+    return isValid;
+  };
 
   const handleBuy = () => {
     console.log("🛍️ handleBuy called, payment method:", form.payment);
-    if (!validate()) return
-    if (form.payment === 'card') { 
+    if (!validate()) return;
+    if (form.payment === "card") {
       console.log("💳 Opening card modal");
-      setShowCardModal(true) 
-    }
-    else {
+      setShowCardModal(true);
+    } else {
       console.log("💵 Cash payment - placing order directly");
-      placeOrder()
+      placeOrder();
     }
-  }
+  };
 
- const placeOrder = () => {
-    setSubmitted(true)   // Set this FIRST so the success flag is immediate
-    clearCart()          // Then clear the cart
-  }
+  const placeOrder = () => {
+    setSubmitted(true); // Set this FIRST so the success flag is immediate
+    clearCart(); // Then clear the cart
+  };
 
-  if (cart.length === 0 && !submitted) return (
-    <div className="checkout-page empty">
-      <div className="empty-content">
-        <p className="empty-icon">🛒</p>
-        <p className="empty-title">Your cart is empty</p>
-        <Link to='/shop'>Browse the shop →</Link>
-      </div>
-    </div>
-  )
-
-if (submitted) {
+  if (cart.length === 0 && !submitted)
     return (
-      <div className="checkout-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' , marginTop: '-70px', paddingTop: '110px'}}>
+      <div className="checkout-page empty">
+        <div className="empty-content">
+          <p className="empty-icon">🛒</p>
+          <p className="empty-title">Your cart is empty</p>
+          <Link to="/shop">Browse the shop →</Link>
+        </div>
+      </div>
+    );
+
+  if (submitted) {
+    return (
+      <div
+        className="checkout-page"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          marginTop: "-70px",
+          paddingTop: "110px",
+        }}
+      >
         <div className="success-content">
           <div className="success-icon">🎉</div>
           <h2>Order Placed!</h2>
-          <p>Your order has been sent to the shop. You will receive a confirmation soon.</p>
-          
+          <p>
+            Your order has been sent to the shop. You will receive a
+            confirmation soon.
+          </p>
+
           <div className="success-details">
             <div className="detail-row">
               <span>Delivery</span>
-              <span>{form.delivery === "home" ? `Home — ${form.wilaya}` : `Desk — ${form.wilaya}`}</span>
+              <span>
+                {form.delivery === "home"
+                  ? `Home — ${form.wilaya}`
+                  : `Desk — ${form.wilaya}`}
+              </span>
             </div>
             <div className="detail-row">
               <span>Payment</span>
-              <span>{form.payment === "card" ? "Paid by card" : "Cash on delivery"}</span>
+              <span>
+                {form.payment === "card" ? "Paid by card" : "Cash on delivery"}
+              </span>
             </div>
             <div className="detail-row">
               <span>Total</span>
@@ -221,8 +285,12 @@ if (submitted) {
         </div>
       </div>
     );
-  }   return (
-    <div className="checkout-page" style={{ marginTop: '-70px', paddingTop: '110px'}}>
+  }
+  return (
+    <div
+      className="checkout-page"
+      style={{ marginTop: "-70px", paddingTop: "110px" }}
+    >
       <style>{`
         .checkout-page {
         
@@ -958,15 +1026,18 @@ if (submitted) {
       `}</style>
 
       {showCardModal && (
-        <CardPaymentModal 
-          total={total} 
-          onClose={() => setShowCardModal(false)} 
-          onSuccess={() => { setShowCardModal(false); placeOrder() }} 
+        <CardPaymentModal
+          total={total}
+          onClose={() => setShowCardModal(false)}
+          onSuccess={() => {
+            setShowCardModal(false);
+            placeOrder();
+          }}
         />
       )}
 
       <div className="checkout-container">
-        <button onClick={() => navigate('/shop')} className="back-button">
+        <button onClick={() => navigate("/shop")} className="back-button">
           <ArrowLeft size={15} /> Back to Shop
         </button>
 
@@ -981,11 +1052,11 @@ if (submitted) {
               <div className="form-row">
                 <div className="form-group">
                   <label className="field-label">Full Name</label>
-                  <input 
-                    value={form.name} 
-                    onChange={e => set('name', e.target.value)} 
-                    placeholder='Your full name' 
-                    className={`form-input ${errors.name ? 'error' : ''}`}
+                  <input
+                    value={form.name}
+                    onChange={(e) => set("name", e.target.value)}
+                    placeholder="Your full name"
+                    className={`form-input ${errors.name ? "error" : ""}`}
                   />
                   {errors.name && <p className="error-text">{errors.name}</p>}
                 </div>
@@ -993,12 +1064,17 @@ if (submitted) {
                   <label className="field-label">Phone Number</label>
                   <div className="input-with-icon">
                     <Phone size={13} className="icon-left" />
-                    <input 
-                      value={form.phone} 
-                      onChange={e => set('phone', e.target.value.replace(/\D/g,'').slice(0,10))} 
-                      placeholder='0xxxxxxxxx' 
-                      inputMode='numeric'
-                      className={`form-input ${errors.phone ? 'error' : ''}`}
+                    <input
+                      value={form.phone}
+                      onChange={(e) =>
+                        set(
+                          "phone",
+                          e.target.value.replace(/\D/g, "").slice(0, 10),
+                        )
+                      }
+                      placeholder="0xxxxxxxxx"
+                      inputMode="numeric"
+                      className={`form-input ${errors.phone ? "error" : ""}`}
                     />
                   </div>
                   {errors.phone && <p className="error-text">{errors.phone}</p>}
@@ -1010,14 +1086,14 @@ if (submitted) {
 
               <div className="form-group">
                 <label className="field-label">Wilaya</label>
-                <CustomDropdown 
-                  value={form.wilaya} 
-                  onChange={v => set('wilaya', v)} 
-                  options={WILAYAS} 
-                  hasSearch={true} 
-                  error={errors.wilaya} 
-                  placeholder="Select wilaya…" 
-                  icon={<MapPin size={13} color='#aaa' />} 
+                <CustomDropdown
+                  value={form.wilaya}
+                  onChange={(v) => set("wilaya", v)}
+                  options={WILAYAS}
+                  hasSearch={true}
+                  error={errors.wilaya}
+                  placeholder="Select wilaya…"
+                  icon={<MapPin size={13} color="#aaa" />}
                 />
                 {errors.wilaya && <p className="error-text">{errors.wilaya}</p>}
               </div>
@@ -1026,13 +1102,23 @@ if (submitted) {
                 <label className="field-label">Delivery Method</label>
                 <div className="options-grid">
                   {[
-                    { value: 'desk', icon: <Building2 size={16} />, label: 'Desk Pickup', sub: '200 DZD' },
-                    { value: 'home', icon: <Truck size={16} />, label: 'Home Delivery', sub: '500 DZD' },
-                  ].map(opt => (
-                    <button 
-                      key={opt.value} 
-                      className={`option-btn ${form.delivery === opt.value ? 'selected' : ''}`}
-                      onClick={() => set('delivery', opt.value)}
+                    {
+                      value: "desk",
+                      icon: <Building2 size={16} />,
+                      label: "Desk Pickup",
+                      sub: "200 DZD",
+                    },
+                    {
+                      value: "home",
+                      icon: <Truck size={16} />,
+                      label: "Home Delivery",
+                      sub: "500 DZD",
+                    },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      className={`option-btn ${form.delivery === opt.value ? "selected" : ""}`}
+                      onClick={() => set("delivery", opt.value)}
                     >
                       <div className="icon">{opt.icon}</div>
                       <div>
@@ -1044,17 +1130,19 @@ if (submitted) {
                 </div>
               </div>
 
-              {form.delivery === 'home' && (
+              {form.delivery === "home" && (
                 <div className="form-group">
                   <label className="field-label">Street Address</label>
-                  <textarea 
-                    value={form.address} 
-                    onChange={e => set('address', e.target.value)} 
-                    rows={2} 
-                    placeholder='Street, building, apartment…'
-                    className={`form-input ${errors.address ? 'error' : ''}`}
+                  <textarea
+                    value={form.address}
+                    onChange={(e) => set("address", e.target.value)}
+                    rows={2}
+                    placeholder="Street, building, apartment…"
+                    className={`form-input ${errors.address ? "error" : ""}`}
                   />
-                  {errors.address && <p className="error-text">{errors.address}</p>}
+                  {errors.address && (
+                    <p className="error-text">{errors.address}</p>
+                  )}
                 </div>
               )}
 
@@ -1062,13 +1150,23 @@ if (submitted) {
                 <label className="field-label">Payment Method</label>
                 <div className="options-grid">
                   {[
-                    { value: 'cash', icon: <Banknote size={16} />, label: 'Cash', sub: 'Pay on delivery' },
-                    { value: 'card', icon: <CreditCard size={16} />, label: 'Card', sub: 'Pay now online' },
-                  ].map(opt => (
-                    <button 
-                      key={opt.value} 
-                      className={`option-btn ${form.payment === opt.value ? 'selected' : ''}`}
-                      onClick={() => set('payment', opt.value)}
+                    {
+                      value: "cash",
+                      icon: <Banknote size={16} />,
+                      label: "Cash",
+                      sub: "Pay on delivery",
+                    },
+                    {
+                      value: "card",
+                      icon: <CreditCard size={16} />,
+                      label: "Card",
+                      sub: "Pay now online",
+                    },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      className={`option-btn ${form.payment === opt.value ? "selected" : ""}`}
+                      onClick={() => set("payment", opt.value)}
                     >
                       <div className="icon">{opt.icon}</div>
                       <div>
@@ -1086,31 +1184,36 @@ if (submitted) {
           <div className="summary-section">
             <div className="summary-card">
               <h3 className="summary-title">
-                Order Summary ({cart.reduce((s,i) => s+i.qty,0)} items)
+                Order Summary ({cart.reduce((s, i) => s + i.qty, 0)} items)
               </h3>
               <div className="cart-items">
-                {cart.map(item => {
-                  const fp = itemFinalPrice(item)
+                {cart.map((item) => {
+                  const fp = itemFinalPrice(item);
                   return (
                     <div key={item.id} className="cart-item">
                       <div className="item-image">
-                        <img src={getImageUrl(item.image) || '/placeholder.jpg'} alt={item.name} />
+                        <img
+                          src={getImageUrl(item.image) || "/placeholder.jpg"}
+                          alt={item.name}
+                        />
                       </div>
                       <div className="item-details">
                         <p className="item-name">{item.name}</p>
-                        <p className="item-meta">×{item.qty} · {fmt(fp)} each</p>
+                        <p className="item-meta">
+                          ×{item.qty} · {fmt(fp)} each
+                        </p>
                       </div>
                       <div className="item-actions">
                         <span className="item-price">{fmt(fp * item.qty)}</span>
-                        <button 
-                          onClick={() => removeFromCart(item.id)} 
+                        <button
+                          onClick={() => removeFromCart(item.id)}
                           className="remove-btn"
                         >
                           <Trash2 size={13} />
                         </button>
                       </div>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -1132,8 +1235,10 @@ if (submitted) {
               </div>
 
               <button onClick={handleBuy} className="checkout-btn">
-                {form.payment === 'card' ? (
-                  <><CreditCard size={16} /> Pay {fmt(total)}</>
+                {form.payment === "card" ? (
+                  <>
+                    <CreditCard size={16} /> Pay {fmt(total)}
+                  </>
                 ) : (
                   <>Place Order — {fmt(total)}</>
                 )}
@@ -1143,7 +1248,7 @@ if (submitted) {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default CheckoutPage
+export default CheckoutPage;
