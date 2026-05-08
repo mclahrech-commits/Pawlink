@@ -1,80 +1,158 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Search, MapPin, ChevronRight, ChevronDown, Star, SlidersHorizontal, Clock, ShieldCheck } from 'lucide-react'
-import '@fontsource/manrope'
-import { getUserAvatar } from '../utils/getImageUrl'
-import CustomDropdown from '../components/CustomDropdown'
-
-const MOCK_VETS = [
-  { _id: 1, name: 'Dr. Sarah Chen', specialty: 'Small Animal Medicine', rating: 4.9, totalReviews: 128, address: 'Algiers', image: '/vet1.jpg', verificationStatus: 'approved' },
-  { _id: 2, name: 'Dr. Ahmed Benali', specialty: 'Surgery', rating: 4.7, totalReviews: 89, address: 'Oran', image: '/vet2.jpg', verificationStatus: 'approved' },
-  { _id: 3, name: 'Dr. Maria Santos', specialty: 'Dermatology', rating: 4.8, totalReviews: 156, address: 'Algiers', image: '/vet3.jpg', verificationStatus: 'approved' },
-]
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Search,
+  MapPin,
+  ChevronRight,
+  ChevronDown,
+  Star,
+  SlidersHorizontal,
+  Clock,
+  ShieldCheck,
+} from "lucide-react";
+import "@fontsource/manrope";
+import { getUserAvatar } from "../utils/getImageUrl";
+import CustomDropdown from "../components/CustomDropdown";
 
 const WILAYAS = [
-  'Adrar','Chlef','Laghouat','Oum El Bouaghi','Batna','Béjaïa','Biskra','Béchar',
-  'Blida','Bouira','Tamanrasset','Tébessa','Tlemcen','Tiaret','Tizi Ouzou','Alger',
-  'Djelfa','Jijel','Sétif','Saïda','Skikda','Sidi Bel Abbès','Annaba','Guelma',
-  'Constantine','Médéa','Mostaganem','M\'Sila','Mascara','Ouargla','Oran','El Bayadh',
-  'Illizi','Bordj Bou Arréridj','Boumerdès','El Tarf','Tindouf','Tissemsilt',
-  'El Oued','Khenchela','Souk Ahras','Tipaza','Mila','Aïn Defla','Naâma',
-  'Aïn Témouchent','Ghardaïa','Relizane','Timimoun','Bordj Badji Mokhtar',
-  'Ouled Djellal','Béni Abbès','In Salah','In Guezzam','Touggourt','Djanet',
-  'El M\'Ghair','El Meniaa',
-]
+  "Adrar",
+  "Chlef",
+  "Laghouat",
+  "Oum El Bouaghi",
+  "Batna",
+  "Béjaïa",
+  "Biskra",
+  "Béchar",
+  "Blida",
+  "Bouira",
+  "Tamanrasset",
+  "Tébessa",
+  "Tlemcen",
+  "Tiaret",
+  "Tizi Ouzou",
+  "Alger",
+  "Djelfa",
+  "Jijel",
+  "Sétif",
+  "Saïda",
+  "Skikda",
+  "Sidi Bel Abbès",
+  "Annaba",
+  "Guelma",
+  "Constantine",
+  "Médéa",
+  "Mostaganem",
+  "M'Sila",
+  "Mascara",
+  "Ouargla",
+  "Oran",
+  "El Bayadh",
+  "Illizi",
+  "Bordj Bou Arréridj",
+  "Boumerdès",
+  "El Tarf",
+  "Tindouf",
+  "Tissemsilt",
+  "El Oued",
+  "Khenchela",
+  "Souk Ahras",
+  "Tipaza",
+  "Mila",
+  "Aïn Defla",
+  "Naâma",
+  "Aïn Témouchent",
+  "Ghardaïa",
+  "Relizane",
+  "Timimoun",
+  "Bordj Badji Mokhtar",
+  "Ouled Djellal",
+  "Béni Abbès",
+  "In Salah",
+  "In Guezzam",
+  "Touggourt",
+  "Djanet",
+  "El M'Ghair",
+  "El Meniaa",
+];
 
 const SPECIALTIES = [
-  'All', 'General Practice', 'Surgery', 'Dermatology', 'Cardiology', 
-  'Orthopedics', 'Emergency Care', 'Exotic Animals', 'Small Animal Medicine'
-]
+  "All",
+  "General Practice",
+  "Surgery",
+  "Dermatology",
+  "Cardiology",
+  "Orthopedics",
+  "Emergency Care",
+  "Exotic Animals",
+  "Small Animal Medicine",
+];
 
 const RATING_OPTIONS = [
-  { label: 'All Ratings', value: 0 },
-  { label: '4.5+ Stars', value: 4.5 },
-  { label: '4.0+ Stars', value: 4.0 },
-  { label: '3.5+ Stars', value: 3.5 },
-]
+  { label: "All Ratings", value: 0 },
+  { label: "4.5+ Stars", value: 4.5 },
+  { label: "4.0+ Stars", value: 4.0 },
+  { label: "3.5+ Stars", value: 3.5 },
+];
 
 const FilterSection = ({ label, children, defaultOpen = true }) => {
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="filter-section">
-      <button onClick={() => setOpen(o => !o)} className="filter-section-toggle">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="filter-section-toggle"
+      >
         <span className="filter-section-label">{label}</span>
-        <ChevronDown size={14} color='#aaa' className={`filter-section-chevron ${open ? 'open' : ''}`} />
+        <ChevronDown
+          size={14}
+          color="#aaa"
+          className={`filter-section-chevron ${open ? "open" : ""}`}
+        />
       </button>
       {open && <div className="filter-section-content">{children}</div>}
     </div>
-  )
-}
-
+  );
+};
 
 const StarRating = ({ rating, totalReviews }) => (
   <div className="star-rating-display">
     <div className="star-rating-stars">
       {[1, 2, 3, 4, 5].map((star) => (
-        <Star key={star} size={12} fill={star <= Math.round(rating) ? '#D4830A' : 'none'} color={star <= Math.round(rating) ? '#D4830A' : '#ddd'} />
+        <Star
+          key={star}
+          size={12}
+          fill={star <= Math.round(rating) ? "#D4830A" : "none"}
+          color={star <= Math.round(rating) ? "#D4830A" : "#ddd"}
+        />
       ))}
     </div>
     <span className="star-rating-value">{rating.toFixed(1)}</span>
     <span className="star-rating-count">({totalReviews} reviews)</span>
   </div>
-)
+);
 
 const VetCard = ({ vet }) => {
-  const navigate = useNavigate()
-  const isApproved = vet.verificationStatus === 'approved'
+  const navigate = useNavigate();
+  const isApproved = vet.verificationStatus === "approved";
 
   return (
     <div onClick={() => navigate(`/vet/${vet._id}`)} className="vet-card">
       {!isApproved ? (
-        <div className="vet-badge pending"><Clock size={10} /> Pending</div>
+        <div className="vet-badge pending">
+          <Clock size={10} /> Pending
+        </div>
       ) : (
-        <div className="vet-badge verified"><ShieldCheck size={10} /> Verified</div>
+        <div className="vet-badge verified">
+          <ShieldCheck size={10} /> Verified
+        </div>
       )}
 
       <div className="vet-card-image-container">
-        <img src={getUserAvatar(vet)} alt={vet.name} className="vet-card-image" />
+        <img
+          src={getUserAvatar(vet)}
+          alt={vet.name}
+          className="vet-card-image"
+        />
         <div className="vet-card-gradient" />
         <div className="vet-card-info">
           <h3>{vet.name}</h3>
@@ -83,66 +161,90 @@ const VetCard = ({ vet }) => {
       </div>
 
       <div className="vet-card-content">
-        <StarRating rating={vet.rating || 0} totalReviews={vet.totalReviews || 0} />
+        <StarRating
+          rating={vet.rating || 0}
+          totalReviews={vet.totalReviews || 0}
+        />
         <div className="vet-card-meta">
-          <div><MapPin size={13} color='#888' /> <span>{vet.address || 'Location not set'}</span></div>
-          {vet.totalPatients > 0 && <div><ShieldCheck size={13} color='#888' /> <span>{vet.totalPatients} patients treated</span></div>}
+          <div>
+            <MapPin size={13} color="#888" />{" "}
+            <span>{vet.address || "Location not set"}</span>
+          </div>
+          {vet.totalPatients > 0 && (
+            <div>
+              <ShieldCheck size={13} color="#888" />{" "}
+              <span>{vet.totalPatients} patients treated</span>
+            </div>
+          )}
         </div>
-        <button onClick={(e) => { e.stopPropagation(); navigate(`/book/${vet._id}`) }} disabled={!isApproved} className={`vet-card-btn ${isApproved ? '' : 'disabled'}`}>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/book/${vet._id}`);
+          }}
+          disabled={!isApproved}
+          className={`vet-card-btn ${isApproved ? "" : "disabled"}`}
+        >
           Book Appointment {!isApproved && <span>(Pending)</span>}
           {isApproved && <ChevronRight size={14} />}
         </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
 const VetsPage = () => {
-  const [vets, setVets] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [selectedWilaya, setSelectedWilaya] = useState('')
-  const [selectedSpecialty, setSelectedSpecialty] = useState('All')
-  const [minRating, setMinRating] = useState(0)
+  const [vets, setVets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedWilaya, setSelectedWilaya] = useState("");
+  const [selectedSpecialty, setSelectedSpecialty] = useState("All");
+  const [minRating, setMinRating] = useState(0);
 
   useEffect(() => {
     const fetchVets = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const res = await fetch('http://localhost:3000/api/veterinarians', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        })
-        const data = await res.json()
-        if (data.success) setVets(data.data)
+        const token = localStorage.getItem("token");
+        const res = await fetch("http://localhost:3000/api/veterinarians", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = await res.json();
+        if (data.success) setVets(data.data);
       } catch (err) {
-        console.error('Failed to fetch veterinarians:', err)
-        setVets(MOCK_VETS)
+        console.error("Failed to fetch veterinarians:", err);
+        setVets(MOCK_VETS);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    fetchVets()
-  }, [])
+    };
+    fetchVets();
+  }, []);
 
-  const filtered = vets.filter(vet => {
-    const matchSearch = !searchQuery || 
+  const filtered = vets.filter((vet) => {
+    const matchSearch =
+      !searchQuery ||
       vet.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      vet.specialty?.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchWilaya = !selectedWilaya || vet.address === selectedWilaya
-    const matchSpecialty = selectedSpecialty === 'All' || vet.specialty === selectedSpecialty
-    const matchRating = (vet.rating || 0) >= minRating
-    return matchSearch && matchWilaya && matchSpecialty && matchRating
-  })
+      vet.specialty?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchWilaya = !selectedWilaya || vet.address === selectedWilaya;
+    const matchSpecialty =
+      selectedSpecialty === "All" || vet.specialty === selectedSpecialty;
+    const matchRating = (vet.rating || 0) >= minRating;
+    return matchSearch && matchWilaya && matchSpecialty && matchRating;
+  });
 
-  const hasActiveFilters = selectedWilaya || selectedSpecialty !== 'All' || minRating > 0 || searchQuery
+  const hasActiveFilters =
+    selectedWilaya ||
+    selectedSpecialty !== "All" ||
+    minRating > 0 ||
+    searchQuery;
 
   const clearAll = () => {
-    setSearchQuery('')
-    setSelectedWilaya('')
-    setSelectedSpecialty('All')
-    setMinRating(0)
-  }
+    setSearchQuery("");
+    setSelectedWilaya("");
+    setSelectedSpecialty("All");
+    setMinRating(0);
+  };
 
   return (
     <div className="vets-page">
@@ -838,72 +940,102 @@ const VetsPage = () => {
           <p className="vets-header-subtitle">Professional Care</p>
           <h1>Veterinarians</h1>
           <p className="vets-header-count">
-            {loading ? 'Loading specialists...' : `${filtered.length} specialist${filtered.length !== 1 ? 's' : ''} available`}
+            {loading
+              ? "Loading specialists..."
+              : `${filtered.length} specialist${filtered.length !== 1 ? "s" : ""} available`}
           </p>
         </div>
 
         <div className="vets-search-container">
           <div className="vets-search-wrapper">
-            <Search size={16} color='#aaa' className="vets-search-icon" />
+            <Search size={16} color="#aaa" className="vets-search-icon" />
             <input
-              type='text'
+              type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder='Search by vet name or specialty…'
+              placeholder="Search by vet name or specialty…"
               className="vets-search-input"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="vets-search-clear">
+              <button
+                onClick={() => setSearchQuery("")}
+                className="vets-search-clear"
+              >
                 ×
               </button>
             )}
           </div>
         </div>
 
-        <button className="mobile-filter-toggle" onClick={() => setMobileFiltersOpen(true)}>
+        <button
+          className="mobile-filter-toggle"
+          onClick={() => setMobileFiltersOpen(true)}
+        >
           <SlidersHorizontal size={16} />
-          Filters {hasActiveFilters && <span style={{ color: '#D4830A' }}>•</span>}
+          Filters{" "}
+          {hasActiveFilters && <span style={{ color: "#D4830A" }}>•</span>}
         </button>
 
-        <div className={`filters-overlay ${mobileFiltersOpen ? 'open' : ''}`} onClick={() => setMobileFiltersOpen(false)} />
+        <div
+          className={`filters-overlay ${mobileFiltersOpen ? "open" : ""}`}
+          onClick={() => setMobileFiltersOpen(false)}
+        />
 
         <div className="vets-layout">
-          <div className={`filters-sidebar ${mobileFiltersOpen ? 'open' : ''}`}>
+          <div className={`filters-sidebar ${mobileFiltersOpen ? "open" : ""}`}>
             <div className="filters-header">
               <div className="filters-header-row">
                 <h3 className="filters-title">
-                  <SlidersHorizontal size={14} color='#3A5A40' />
+                  <SlidersHorizontal size={14} color="#3A5A40" />
                   Filters
                 </h3>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div
+                  style={{ display: "flex", gap: "8px", alignItems: "center" }}
+                >
                   {hasActiveFilters && (
-                    <button onClick={() => { clearAll(); setMobileFiltersOpen(false); }} className="filters-clear-btn">
+                    <button
+                      onClick={() => {
+                        clearAll();
+                        setMobileFiltersOpen(false);
+                      }}
+                      className="filters-clear-btn"
+                    >
                       Clear all
                     </button>
                   )}
-                  <button className="filters-close-btn" onClick={() => setMobileFiltersOpen(false)}>
-                    <ChevronDown size={20} style={{ transform: 'rotate(90deg)' }} />
+                  <button
+                    className="filters-close-btn"
+                    onClick={() => setMobileFiltersOpen(false)}
+                  >
+                    <ChevronDown
+                      size={20}
+                      style={{ transform: "rotate(90deg)" }}
+                    />
                   </button>
                 </div>
               </div>
             </div>
 
             <div className="filters-content">
-              <FilterSection label='Location (Wilaya)'>
-                <CustomDropdown 
-                  value={selectedWilaya} 
-                  onChange={setSelectedWilaya} 
-                  options={WILAYAS} 
-                  hasSearch={true} 
-                  placeholder="Select wilaya…" 
-                  icon={<MapPin size={13} color='#aaa' />} 
+              <FilterSection label="Location (Wilaya)">
+                <CustomDropdown
+                  value={selectedWilaya}
+                  onChange={setSelectedWilaya}
+                  options={WILAYAS}
+                  hasSearch={true}
+                  placeholder="Select wilaya…"
+                  icon={<MapPin size={13} color="#aaa" />}
                 />
               </FilterSection>
 
-              <FilterSection label='Specialty'>
+              <FilterSection label="Specialty">
                 <div className="filter-options-list">
-                  {SPECIALTIES.map(s => (
-                    <button key={s} onClick={() => setSelectedSpecialty(s)} className={`filter-option-btn ${selectedSpecialty === s ? 'active' : ''}`}>
+                  {SPECIALTIES.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSpecialty(s)}
+                      className={`filter-option-btn ${selectedSpecialty === s ? "active" : ""}`}
+                    >
                       {s}
                       {selectedSpecialty === s && <span>✓</span>}
                     </button>
@@ -911,15 +1043,35 @@ const VetsPage = () => {
                 </div>
               </FilterSection>
 
-              <FilterSection label='Minimum Rating'>
+              <FilterSection label="Minimum Rating">
                 <div className="filter-options-list">
-                  {RATING_OPTIONS.map(option => (
-                    <button key={option.value} onClick={() => setMinRating(option.value)} className={`filter-option-btn ${minRating === option.value ? 'active' : ''}`}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {RATING_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      onClick={() => setMinRating(option.value)}
+                      className={`filter-option-btn ${minRating === option.value ? "active" : ""}`}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
                         {option.value > 0 && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '1px' }}>
-                            <Star size={10} fill='#D4830A' color='#D4830A' />
-                            <span style={{ fontSize: '11px', marginLeft: '2px' }}>{option.value}+</span>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "1px",
+                            }}
+                          >
+                            <Star size={10} fill="#D4830A" color="#D4830A" />
+                            <span
+                              style={{ fontSize: "11px", marginLeft: "2px" }}
+                            >
+                              {option.value}+
+                            </span>
                           </div>
                         )}
                         <span>{option.label}</span>
@@ -931,11 +1083,15 @@ const VetsPage = () => {
               </FilterSection>
 
               {!selectedWilaya && (
-                <div style={{ marginTop: '8px' }}>
+                <div style={{ marginTop: "8px" }}>
                   <p className="quick-tags-title">Popular Locations</p>
                   <div className="quick-tags">
-                    {['Algiers', 'Oran', 'Constantine', 'Blida'].map(w => (
-                      <button key={w} onClick={() => setSelectedWilaya(w)} className="quick-tag">
+                    {["Algiers", "Oran", "Constantine", "Blida"].map((w) => (
+                      <button
+                        key={w}
+                        onClick={() => setSelectedWilaya(w)}
+                        className="quick-tag"
+                      >
                         {w}
                       </button>
                     ))}
@@ -945,9 +1101,9 @@ const VetsPage = () => {
             </div>
           </div>
 
-          <div className={`vets-grid ${loading ? 'loading' : ''}`}>
+          <div className={`vets-grid ${loading ? "loading" : ""}`}>
             {loading ? (
-              [1, 2, 3, 4].map(i => (
+              [1, 2, 3, 4].map((i) => (
                 <div key={i} className="vet-skeleton">
                   <div className="vet-skeleton-image" />
                   <div className="vet-skeleton-content">
@@ -960,17 +1116,21 @@ const VetsPage = () => {
               <div className="empty-state">
                 <div className="empty-state-icon">🩺</div>
                 <p className="empty-state-title">No veterinarians found</p>
-                <p className="empty-state-text">Try adjusting your filters or search query</p>
-                <button onClick={clearAll} className="empty-state-btn">Clear all filters</button>
+                <p className="empty-state-text">
+                  Try adjusting your filters or search query
+                </p>
+                <button onClick={clearAll} className="empty-state-btn">
+                  Clear all filters
+                </button>
               </div>
-            ) : filtered.map(vet => (
-              <VetCard key={vet._id} vet={vet} />
-            ))}
+            ) : (
+              filtered.map((vet) => <VetCard key={vet._id} vet={vet} />)
+            )}
           </div>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default VetsPage
+export default VetsPage;

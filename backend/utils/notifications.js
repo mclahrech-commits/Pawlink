@@ -1,7 +1,8 @@
 const Notification = require("../models/Notification.model");
 
-// Create notification
-const createNotification = async (userId, _type, title, message, _data = {}, _icon = "", _link = "") => {
+// FIX: removed unused _data, _icon, _link params — type is now actually stored
+// Add icon and link back to the signature when your Notification model supports them
+const createNotification = async (userId, type, title, message) => {
   try {
     if (!userId || !title || !message) {
       return null;
@@ -9,10 +10,10 @@ const createNotification = async (userId, _type, title, message, _data = {}, _ic
 
     const notification = await Notification.create({
       user: userId,
+      type,
       title,
       message,
     });
-
 
     return notification;
   } catch (error) {
@@ -21,34 +22,32 @@ const createNotification = async (userId, _type, title, message, _data = {}, _ic
   }
 };
 
-// Get unread count
 const getUnreadCount = async (userId) => {
   return await Notification.countDocuments({ user: userId, isRead: false });
 };
 
-// Mark as read
 const markAsRead = async (notificationId, userId) => {
   return await Notification.findOneAndUpdate(
     { _id: notificationId, user: userId },
     { isRead: true, readAt: new Date() },
-    { new: true }
+    { new: true },
   );
 };
 
-// Mark all as read
 const markAllAsRead = async (userId) => {
   return await Notification.updateMany(
     { user: userId, isRead: false },
-    { isRead: true, readAt: new Date() }
+    { isRead: true, readAt: new Date() },
   );
 };
 
-// Delete notification
 const deleteNotification = async (notificationId, userId) => {
-  return await Notification.findOneAndDelete({ _id: notificationId, user: userId });
+  return await Notification.findOneAndDelete({
+    _id: notificationId,
+    user: userId,
+  });
 };
 
-// Delete all notifications
 const deleteAllNotifications = async (userId) => {
   return await Notification.deleteMany({ user: userId });
 };
