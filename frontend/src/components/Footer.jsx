@@ -198,7 +198,7 @@ const Footer = () => {
           <p>© 2025 Pawlink. All rights reserved.</p>
 
           <div className="footer-socials">
-            <a href='https://www.instagram.com/pawlink769/' target='_blank' rel='noreferrer'>
+            <a href='https://www.instagram.com/pawlink_5/' target='_blank' rel='noreferrer'>
               <img src='/Instagram--S.svg' alt='Instagram' />
             </a>
             <a href='https://www.facebook.com/profile.php?id=61588447770248' target='_blank' rel='noreferrer'>

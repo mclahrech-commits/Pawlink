@@ -585,23 +585,28 @@ const PetsPage = () => {
         ? current.filter((id) => String(id) !== String(petId))
         : [...current, petId];
       updateUser({ wishlist: next });
+      console.log("PetsPage - Toggling wishlist for pet:", petId, "from:", current, "to:", next);
 
+      // Sync with backend in the background
       try {
         if (isWishlisted) {
           await fetchWithAuth(`${API_URL}/wishlist/animal/${petId}`, {
             method: "DELETE",
           });
+          console.log("PetsPage - Successfully removed from wishlist:", petId);
         } else {
           await fetchWithAuth(`${API_URL}/wishlist/animal`, {
             method: "POST",
             body: JSON.stringify({ animalId: petId }),
           });
+          console.log("PetsPage - Successfully added to wishlist:", petId);
         }
       } catch (err) {
-        // Rollback to original state on failure
-        updateUser({ wishlist: current });
+        // Don't rollback - keep the optimistic update
+        // The UI will stay in the updated state
         console.error("Toggle wishlist error:", err);
-        showAlert("Failed to update wishlist", { title: "Error", variant: "error" });
+        // Optionally show a non-blocking notification
+        // showAlert("Failed to update wishlist", { title: "Error", variant: "error" });
       }
     },
     [user, updateUser, fetchWithAuth, navigate],

@@ -291,7 +291,11 @@ const rejectAdoptionRequest = async (req, res) => {
     }
 
     adoptionRequest.status = "rejected";
-    adoptionRequest.rejectionReason = req.body.rejectionReason || req.body.reason || "";
+    const reason = req.body.rejectionReason || req.body.reason;
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ success: false, message: "A reason is required to reject an adoption request" });
+    }
+    adoptionRequest.rejectionReason = reason;
     adoptionRequest.notes = req.body.notes || adoptionRequest.notes;
     adoptionRequest.reviewedBy = req.user.id;
     adoptionRequest.reviewedAt = new Date();

@@ -20,18 +20,18 @@ const orderSchema = new mongoose.Schema(
       type: String,
       required: [true, "Shipping address is required"],
     },
-    
+
     // ADD THESE HERE (root level):
-    cancellationReason: { 
-      type: String, 
-      default: null 
+    cancellationReason: {
+      type: String,
+      default: null
     },
-    cancelledBy: { 
-      type: mongoose.Schema.Types.ObjectId, 
-      ref: "User", 
-      default: null 
+    cancelledBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
     },
-    
+
     products: [
       {
         product: {
