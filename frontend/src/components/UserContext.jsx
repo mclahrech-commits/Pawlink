@@ -12,6 +12,7 @@ export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const didInitAuth = useRef(false);
+  const wishlistLoadedRef = useRef(false);
 
   useEffect(() => {
     if (didInitAuth.current) return;
@@ -31,12 +32,9 @@ export const UserProvider = ({ children }) => {
         return;
       }
 
-      // Skip network call for obviously invalid/expired tokens.
       try {
         const tokenParts = token.split(".");
-        if (tokenParts.length !== 3) {
-          throw new Error("Malformed token");
-        }
+        if (tokenParts.length !== 3) throw new Error("Malformed token");
 
         const payload = JSON.parse(decodeBase64Url(tokenParts[1]));
         if (payload?.exp && Date.now() >= payload.exp * 1000) {
@@ -54,6 +52,7 @@ export const UserProvider = ({ children }) => {
         return;
       }
 
+      // Seed state from localStorage first so UI is instant
       if (stored) {
         try {
           setUser(JSON.parse(stored));
@@ -61,6 +60,7 @@ export const UserProvider = ({ children }) => {
           console.error("Failed to parse stored user:", err);
         }
       }
+
       try {
         const res = await fetch("http://localhost:3000/api/auth/me", {
           headers: { Authorization: `Bearer ${token}` },
@@ -68,8 +68,22 @@ export const UserProvider = ({ children }) => {
         if (res.ok) {
           const data = await res.json();
           if (data.success && data.user) {
-            setUser(data.user);
-            localStorage.setItem("user", JSON.stringify(data.user));
+            // ✅ MERGE: never overwrite wishlist with an empty array from /auth/me
+            // Use /auth/me wishlist if it returned items, otherwise keep
+            // whatever is already in state (from localStorage or loadWishlist)
+            setUser((prev) => {
+              const merged = {
+                ...data.user,
+                wishlist: data.user.wishlist?.length
+                  ? data.user.wishlist
+                  : prev?.wishlist || [],
+                productWishlist: data.user.productWishlist?.length
+                  ? data.user.productWishlist
+                  : prev?.productWishlist || [],
+              };
+              localStorage.setItem("user", JSON.stringify(merged));
+              return merged;
+            });
           }
         } else if (res.status === 401) {
           localStorage.removeItem("token");
@@ -82,6 +96,7 @@ export const UserProvider = ({ children }) => {
         setLoading(false);
       }
     };
+
     init();
   }, []);
 
@@ -100,7 +115,13 @@ export const UserProvider = ({ children }) => {
     const token = getToken();
     const userId = user?._id;
     const userRole = user?.role;
+
     if (!userId || !token || userRole !== "user") return;
+
+    // Only load wishlist once per session — prevents stale API responses
+    // from overwriting optimistic heart toggle updates
+    if (wishlistLoadedRef.current) return;
+    wishlistLoadedRef.current = true;
 
     const loadWishlist = async () => {
       try {
@@ -115,13 +136,10 @@ export const UserProvider = ({ children }) => {
         const wishlist = [];
 
         data.data.forEach((item) => {
-          if (item.type === "product") {
-            // item._id is the animal/product _id because backend spreads it
-            if (item._id) productWishlist.push(String(item._id));
-          }
-          if (item.type === "animal") {
-            if (item._id) wishlist.push(String(item._id));
-          }
+          if (item.type === "product" && item._id)
+            productWishlist.push(String(item._id));
+          if (item.type === "animal" && item._id)
+            wishlist.push(String(item._id));
         });
 
         updateUser({ productWishlist, wishlist });
@@ -206,11 +224,12 @@ export const UserProvider = ({ children }) => {
 
   const syncWishlist = async (action, productId) => {
     const token = getToken();
-    if (!token) return;
+    if (!token) throw new Error("No authentication token available");
 
     try {
+      let response;
       if (action === "add") {
-        await fetch(`${BASE_URL}/wishlist/product`, {
+        response = await fetch(`${BASE_URL}/wishlist/product`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -219,28 +238,38 @@ export const UserProvider = ({ children }) => {
           body: JSON.stringify({ productId }),
         });
       } else if (action === "remove") {
-        await fetch(`${BASE_URL}/wishlist/product/${productId}`, {
+        response = await fetch(`${BASE_URL}/wishlist/product/${productId}`, {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
         });
       }
+
+      if (!response?.ok) {
+        const errorData = await response?.text().catch(() => "");
+        throw new Error(
+          `HTTP error! status: ${response?.status}, body: ${errorData}`
+        );
+      }
+
+      return await response.json();
     } catch (err) {
       console.error("Wishlist sync error:", err);
+      throw err;
     }
   };
+
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
 
   const addToCart = async (product) => {
     const existing = cart.find((i) => i.id === product._id);
-    const previousCart = [...cart]; // Save for rollback
+    const previousCart = [...cart];
 
-    // Optimistic update first
     setCart((prev) => {
       const ex = prev.find((i) => i.id === product._id);
       if (ex) {
         return prev.map((i) =>
-          i.id === product._id ? { ...i, qty: i.qty + 1 } : i,
+          i.id === product._id ? { ...i, qty: i.qty + 1 } : i
         );
       }
       return [
@@ -258,7 +287,6 @@ export const UserProvider = ({ children }) => {
     });
     setCartOpen(true);
 
-    // Then sync with server
     try {
       if (existing) {
         await syncCart("update", product._id, existing.qty + 1);
@@ -266,7 +294,6 @@ export const UserProvider = ({ children }) => {
         await syncCart("add", product._id, 1);
       }
     } catch (err) {
-      // Rollback on error
       console.error("Cart sync failed, rolling back:", err);
       setCart(previousCart);
       alert("Failed to add item to cart. Please try again.");
@@ -295,7 +322,7 @@ export const UserProvider = ({ children }) => {
     try {
       await syncCart("update", productId, qty);
       setCart((prev) =>
-        prev.map((i) => (i.id === productId ? { ...i, qty } : i)),
+        prev.map((i) => (i.id === productId ? { ...i, qty } : i))
       );
     } catch (err) {
       console.error("Failed to update cart quantity:", err);
@@ -319,6 +346,7 @@ export const UserProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     clearCart();
+    wishlistLoadedRef.current = false;
     localStorage.removeItem("token");
     localStorage.removeItem("user");
   };

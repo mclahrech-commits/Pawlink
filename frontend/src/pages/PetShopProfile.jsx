@@ -459,8 +459,76 @@ const PetShopProfile = () => {
     }
   };
 
-  const isAdmin =
-    user?.role === "Admin" || !!localStorage.getItem("adminToken");
+const isAdmin =
+    user?.role?.toLowerCase() === "admin" ||
+    user?.isAdmin === true ||
+    !!localStorage.getItem("adminToken");
+
+  const refreshAllOrders = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      // Fetch incoming adoption requests for my pets
+      const adoptionRes = await fetch("http://localhost:3000/api/adoption-requests", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const adoptionData = await adoptionRes.json();
+      let adoptions = [];
+      if (adoptionData.success) {
+        setAdoptionRequests(adoptionData.data);
+        adoptions = adoptionData.data.map(r => ({
+          id: r._id,
+          ref: r._id.slice(-6).toUpperCase(),
+          type: r.pet?.name ? `Adoption: ${r.pet.name}` : 'Adoption Request',
+          status: r.status.charAt(0).toUpperCase() + r.status.slice(1),
+          time: new Date(r.createdAt).toLocaleDateString(),
+          createdAt: r.createdAt,
+          isAdoption: true,
+          requester: {
+            id: r.user?._id,
+            name: r.user?.name,
+            photo: r.user?.image || r.user?.photo,
+            location: r.address || 'Unknown',
+            memberSince: r.user?.createdAt ? new Date(r.user.createdAt).getFullYear() : '2024'
+          },
+          statusBg: r.status.toLowerCase() === 'pending' ? 'rgba(212,131,10,0.1)' : 
+                    r.status.toLowerCase() === 'approved' ? 'rgba(58,90,64,0.1)' : 'rgba(0,0,0,0.05)',
+          statusColor: r.status.toLowerCase() === 'pending' ? '#D4830A' : 
+                       r.status.toLowerCase() === 'approved' ? '#3A5A40' : '#888'
+        }));
+      }
+
+      // Fetch incoming product orders
+      const incomingOrdersRes = await fetch('http://localhost:3000/api/orders/shop-orders', {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      let productOrders = [];
+      if (incomingOrdersRes.ok) {
+        const incomingData = await incomingOrdersRes.json()
+        if (incomingData.success) {
+          productOrders = incomingData.data.map(o => ({
+            ...o,
+            id: o._id,
+            ref: o._id.slice(-6).toUpperCase(),
+            type: o.products.map(p => p.product?.name).filter(Boolean).join(', ') || 'Product Order',
+            status: o.status.charAt(0).toUpperCase() + o.status.slice(1),
+            time: new Date(o.createdAt).toLocaleDateString(),
+            isAdoption: false,
+            statusBg: o.status.toLowerCase() === 'pending' ? 'rgba(212,131,10,0.1)' : 
+                      o.status.toLowerCase() === 'shipped' ? 'rgba(58,90,64,0.1)' : 'rgba(0,0,0,0.05)',
+            statusColor: o.status.toLowerCase() === 'pending' ? '#D4830A' : 
+                         o.status.toLowerCase() === 'shipped' ? '#3A5A40' : '#888'
+          }));
+        }
+      }
+
+      const combined = [...adoptions, ...productOrders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setOrders(combined);
+    } catch (err) {
+      console.error("Failed to refresh orders:", err);
+    }
+  };
 
   // ========== MAIN DATA LOADING ==========
   // ========== MAIN DATA LOADING ==========
@@ -611,23 +679,7 @@ const PetShopProfile = () => {
           const petsData = await petsRes.json();
           if (petsData.success) setPets(petsData.data);
 
-          // Fetch incoming adoption requests for my pets
-          const adoptionRes = await fetch("http://localhost:3000/api/adoption-requests", {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          const adoptionData = await adoptionRes.json();
-          if (adoptionData.success) {
-            setAdoptionRequests(adoptionData.data);
-          }
-
-          // Fetch incoming product orders
-          const incomingOrdersRes = await fetch('http://localhost:3000/api/orders/shop-orders', {
-            headers: { Authorization: `Bearer ${token}` }
-          })
-          if (incomingOrdersRes.ok) {
-            const incomingData = await incomingOrdersRes.json()
-            if (incomingData.success) setOrders(incomingData.data)
-          }
+          await refreshAllOrders();
 
           // Fetch personal orders & wishlist for own profile (outgoing)
           const ordersRes = await fetch('http://localhost:3000/api/orders/my-orders', {
@@ -709,7 +761,7 @@ const PetShopProfile = () => {
       const data = await res.json();
 
       if (data.success) {
-        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+        await refreshAllOrders();
 
         await showAlert("Order accepted successfully!", {
           title: "Success",
@@ -733,7 +785,11 @@ const PetShopProfile = () => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const reason = await showPrompt("Reason for declining (optional):", { title: "Decline Order", placeholder: "Enter reason..." }) || "";
+    const reason = await showPrompt("Reason for declining (required):", { title: "Decline Order", placeholder: "Enter reason..." });
+    if (!reason || !reason.trim()) {
+      await showAlert("A reason is required to decline an order.", { title: "Error", variant: "error" });
+      return;
+    }
 
     setSubmitting(true);
 
@@ -753,7 +809,7 @@ const PetShopProfile = () => {
       const data = await res.json();
 
       if (data.success) {
-        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+        await refreshAllOrders();
 
         await showAlert(
           "Order declined successfully. Stock has been restored.",
@@ -775,6 +831,10 @@ const PetShopProfile = () => {
   };
 
   const handleAdoptionAction = async (requestId, action, reason = "") => {
+    if (action === 'reject' && (!reason || !reason.trim())) {
+      showAlert("Error", "A reason is required to reject an adoption request", { variant: 'error' });
+      return;
+    }
     setAdoptionLoading(true);
     try {
       const token = localStorage.getItem("token");
@@ -789,20 +849,7 @@ const PetShopProfile = () => {
       });
       const data = await res.json();
       if (data.success) {
-        // Refresh requests
-        const adoptionRes = await fetch("http://localhost:3000/api/adoption-requests", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const adoptionData = await adoptionRes.json();
-        if (adoptionData.success) setAdoptionRequests(adoptionData.data);
-
-        // Refresh pets list
-        const userId = user?._id || user?.id;
-        const petsRes = await fetch(`http://localhost:3000/api/animals?owner=${userId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const petsData = await petsRes.json();
-        if (petsData.success) setPets(petsData.data);
+        await refreshAllOrders();
 
         showAlert("Success", `Request ${action === 'approve' ? 'approved' : 'rejected'} successfully`, { variant: 'success' });
         setSelectedAdoptionRequest(null);
@@ -3138,38 +3185,67 @@ const PetShopProfile = () => {
                             </span>
                           </div>
 
-                          {order.isAdoption &&
-                            order.status === "Pending" &&
-                            order.requester && (
+                          {order.status === "Pending" && (
                               <div className="order-actions">
-                                <div className="requester-info">
-                                  <img
-                                    src={
-                                      order.requester.photo
-                                        ? getImageUrl(order.requester.photo)
-                                        : DEFAULT_AVATAR
-                                    }
-                                    alt={order.requester.name}
-                                  />
-                                  <div className="requester-details">
-                                    <a
-                                      href={`/profile/${order.requester.id}`}
-                                      className="requester-name"
-                                    >
-                                      {order.requester.name}
-                                    </a>
-                                    <div className="requester-meta">
-                                      <span>
-                                        <MapPin size={10} />{" "}
-                                        {order.requester.location}
-                                      </span>
-                                      <span>
-                                        <Calendar size={10} /> Since{" "}
-                                        {order.requester.memberSince}
-                                      </span>
+                                {order.isAdoption && order.requester ? (
+                                  <div className="requester-info">
+                                    <img
+                                      src={
+                                        order.requester.photo
+                                          ? getImageUrl(order.requester.photo)
+                                          : DEFAULT_AVATAR
+                                      }
+                                      alt={order.requester.name}
+                                    />
+                                    <div className="requester-details">
+                                      <a
+                                        href={`/profile/${order.requester.id}`}
+                                        className="requester-name"
+                                      >
+                                        {order.requester.name}
+                                      </a>
+                                      <div className="requester-meta">
+                                        <span>
+                                          <MapPin size={10} />{" "}
+                                          {order.requester.location}
+                                        </span>
+                                        <span>
+                                          <Calendar size={10} /> Since{" "}
+                                          {order.requester.memberSince}
+                                        </span>
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
+                                ) : order.user && (
+                                  <div className="requester-info">
+                                    <div style={{ 
+                                      width: '36px', 
+                                      height: '36px', 
+                                      borderRadius: '50%', 
+                                      backgroundColor: 'rgba(58,90,64,0.1)', 
+                                      display: 'flex', 
+                                      alignItems: 'center', 
+                                      justifyContent: 'center',
+                                      color: '#3A5A40',
+                                      fontWeight: '700',
+                                      fontSize: '14px',
+                                      flexShrink: 0,
+                                      border: '2px solid white'
+                                    }}>
+                                      {order.user.name?.charAt(0) || 'U'}
+                                    </div>
+                                    <div className="requester-details">
+                                      <span className="requester-name">
+                                        {order.user.name}
+                                      </span>
+                                      <div className="requester-meta">
+                                        <span>
+                                          <ShieldCheck size={10} /> {order.user.email}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
                                 <div className="action-buttons-row">
                                   <button
                                     onClick={(e) => {
@@ -3242,9 +3318,9 @@ const PetShopProfile = () => {
                   ) : (
                     <>
                       {visibleUserOrders.map((order, i) => (
-                        <a
-                          key={i}
-                          href={`/order/${order._id || order.id}`}
+                        <a 
+                          key={i} 
+                          href={`/orders/${order._id || order.id}`}
                           className="order-card-personal"
                         >
                           <div className="order-card-icon">
@@ -3499,7 +3575,7 @@ const PetShopProfile = () => {
                   <textarea 
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
-                    placeholder="Provide a reason if you're rejecting this request..."
+                    placeholder="Provide a reason (required for rejection)..."
                     rows={2}
                     style={{
                       width: '100%',

@@ -220,7 +220,8 @@ const bookAppointment = async (req, res) => {
           healthInfo: animal.healthInfo || "",
           vaccinated: animal.vaccinated === true || animal.vaccinated === "true",
           neutered: animal.neutered === true || animal.neutered === "true",
-          status: "Available",
+          status: "Adopted",
+          isPublished: false,
         });
         animalId = newAnimal._id;
       } else {
@@ -574,6 +575,6 @@ module.exports = {
   declineAppointment,
   cancelAppointment,
   getMyAppointments,
-  updateAppointmentDuration,  
+  updateAppointmentDuration,
   updateAppointmentTime,
 };

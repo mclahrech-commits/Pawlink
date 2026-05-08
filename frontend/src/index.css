@@ -1,12 +1,14 @@
 @import 'tailwindcss' layer(utilities);
 
-html, body, #root {
+html,
+body,
+#root {
   min-height: 100vh;
 }
 
 body {
-  margin: 0; 
+  margin: 0;
   padding: 0;
-  background-color: #DAD7CD; 
+  background-color: #DAD7CD;
   font-family: sans-serif;
 }

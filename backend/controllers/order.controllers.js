@@ -30,7 +30,7 @@ const getMyOrders = async (req, res) => {
 const getShopOrders = async (req, res) => {
   try {
     const userId = req.user.id;
-    
+
     const orders = await Order.find()
       .populate({
         path: "products.product",
@@ -47,8 +47,8 @@ const getShopOrders = async (req, res) => {
     });
 
     const formattedOrders = shopOrders.map(order => {
-      const shopProducts = order.products.filter(item => 
-        item.product && item.product.owner && 
+      const shopProducts = order.products.filter(item =>
+        item.product && item.product.owner &&
         item.product.owner.toString() === userId
       );
 
@@ -92,10 +92,10 @@ const getOrderById = async (req, res) => {
 
     // Only owner or admin can view
     if (
-  order.user._id.toString() !== req.user.id &&
-  req.user.role !== "admin" &&
-  req.user.role !== "petshop"
-) {
+      order.user._id.toString() !== req.user.id &&
+      req.user.role !== "admin" &&
+      req.user.role !== "petshop"
+    ) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
@@ -129,7 +129,7 @@ const createOrder = async (req, res) => {
         .status(400)
         .json({ success: false, message: "Your cart is empty" });
     }
-    
+
 
     // Validate stock and build order products
     const orderProducts = [];
@@ -286,11 +286,11 @@ const updateOrderStatus = async (req, res) => {
         .json({ success: false, message: "Order not found" });
 
     await createNotification(
-        order.user,
-        "order",
-        "Order Status Updated",
-        `Your order status has been updated to "${status}".`
-      );
+      order.user,
+      "order",
+      "Order Status Updated",
+      `Your order status has been updated to "${status}".`
+    );
 
     res.status(200).json({ success: true, data: order });
   } catch (err) {
@@ -314,8 +314,8 @@ const acceptOrder = async (req, res) => {
     }
 
     // Verify this shop owns at least one product in the order
-    const hasShopProduct = order.products.some(item => 
-      item.product && item.product.owner && 
+    const hasShopProduct = order.products.some(item =>
+      item.product && item.product.owner &&
       item.product.owner.toString() === userId
     );
 
@@ -327,16 +327,16 @@ const acceptOrder = async (req, res) => {
     order.status = "shipped";
     await order.save();
     await createNotification(
-        order.user,
-        "order", 
-        "Order Accepted",
-        `Your order ${order._id} has been accepted and marked as shipped.`
-      );
+      order.user,
+      "order",
+      "Order Accepted",
+      `Your order ${order._id} has been accepted and marked as shipped.`
+    );
 
-    res.status(200).json({ 
-      success: true, 
+    res.status(200).json({
+      success: true,
       message: "Order accepted and marked as shipped",
-      data: order 
+      data: order
     });
   } catch (err) {
     console.error("acceptOrder error:", err);
@@ -349,7 +349,10 @@ const declineOrder = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
-    const { reason } = req.body; // Optional decline reason
+    const { reason } = req.body;
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ success: false, message: "A reason is required to decline an order" });
+    }
 
     const order = await Order.findById(id)
       .populate({
@@ -362,8 +365,8 @@ const declineOrder = async (req, res) => {
     }
 
     // Verify this shop owns at least one product in the order
-    const hasShopProduct = order.products.some(item => 
-      item.product && item.product.owner && 
+    const hasShopProduct = order.products.some(item =>
+      item.product && item.product.owner &&
       item.product.owner.toString() === userId
     );
 
@@ -373,8 +376,8 @@ const declineOrder = async (req, res) => {
 
     // Restore stock for this shop's products only
     for (const item of order.products) {
-      if (item.product && item.product.owner && 
-          item.product.owner.toString() === userId) {
+      if (item.product && item.product.owner &&
+        item.product.owner.toString() === userId) {
         const product = await Product.findById(item.product._id);
         if (product) {
           product.quantity += item.quantity;
@@ -389,16 +392,16 @@ const declineOrder = async (req, res) => {
     order.cancelledBy = userId;
     await order.save();
     await createNotification(
-        order.user,
-        "order",
-        "Order Declined",
-        `Your order ${order._id} has been declined.`
-      );
+      order.user,
+      "order",
+      "Order Declined",
+      `Your order ${order._id} has been declined.`
+    );
 
-    res.status(200).json({ 
-      success: true, 
+    res.status(200).json({
+      success: true,
       message: "Order declined and stock restored",
-      data: order 
+      data: order
     });
   } catch (err) {
     console.error("declineOrder error:", err);
@@ -413,6 +416,6 @@ module.exports = {
   createOrder,
   cancelOrder,
   updateOrderStatus,
-  acceptOrder,   
-  declineOrder,  
+  acceptOrder,
+  declineOrder,
 };

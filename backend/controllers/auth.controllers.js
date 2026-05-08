@@ -23,10 +23,8 @@ exports.register = async (req, res) => {
     const normalizedLicenseNumber =
       typeof licenseNumber === "string" ? licenseNumber.trim() : "";
 
-    //  combine firstName + lastName
     const name = `${firstName || ""} ${lastName || ""}`.trim();
 
-    // map frontend role values to backend values
     const roleMap = {
       Vet: "veterinarian",
       User: "user",
@@ -37,7 +35,6 @@ exports.register = async (req, res) => {
     };
     const mappedRole = roleMap[role] || "user";
 
-    // contact removed from required
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -45,7 +42,6 @@ exports.register = async (req, res) => {
       });
     }
 
-    // Validate role
     const allowedRoles = ["user", "veterinarian", "petshop"];
     if (mappedRole && !allowedRoles.includes(mappedRole)) {
       return res.status(400).json({
@@ -72,18 +68,16 @@ exports.register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const photos = req.files?.map((f) => f.path) || [];
 
-    // Build the user object based on role
     const userData = {
       name,
       email,
       password: hashedPassword,
-      contact: contact || "", //  contact optional
+      contact: contact || "",
       role: mappedRole,
       image: photos[0] || "",
       verified: false,
     };
 
-    // Pick the right model based on role
     let user;
     if (mappedRole === "veterinarian") {
       user = await Veterinarian.create({
@@ -184,7 +178,6 @@ exports.login = async (req, res) => {
       });
     }
 
-    // Step 5: Block banned users — checked after verification, before password
     if (user.isBanned) {
       return res.status(403).json({
         success: false,
@@ -229,6 +222,7 @@ exports.login = async (req, res) => {
         verificationStatus: user.verificationStatus ?? null,
       },
     });
+
     await createNotification(
       user._id,
       "login",
@@ -419,7 +413,6 @@ exports.forgotPassword = async (req, res) => {
       { expiresIn: "30m" },
     );
 
-    // Pass full URL as token, and specify type
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     await sendEmail(email, resetUrl, "reset-password", user.name);
     createNotification(
@@ -504,13 +497,17 @@ exports.getMe = async (req, res) => {
     } else if (role === "veterinarian") {
       user = await Veterinarian.findById(id).select("-password");
     } else {
-      user = await User.findById(id).select("-password");
+      // ✅ FIX: populate wishlist so .product and .animal are actual ObjectIds,
+      // not undefined subdocument fields — this was causing empty arrays on refresh
+      user = await User.findById(id)
+        .select("-password")
+        .populate("wishlist.product", "_id")
+        .populate("wishlist.animal", "_id");
     }
 
-    if (!user)
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
 
     const responseUser = {
       id: user._id,
@@ -524,20 +521,20 @@ exports.getMe = async (req, res) => {
     };
 
     if (user.role === "user") {
+      // ✅ FIX: after populate, item.product and item.animal are objects with ._id
+      // so we use ?._id ?? item.product to handle both populated and raw ObjectId forms
       responseUser.productWishlist = (user.wishlist || [])
         .filter((item) => item.product)
-        .map((item) => item.product.toString());
+        .map((item) => (item.product?._id ?? item.product).toString());
 
       responseUser.wishlist = (user.wishlist || [])
         .filter((item) => item.animal)
-        .map((item) => item.animal.toString());
+        .map((item) => (item.animal?._id ?? item.animal).toString());
     }
 
-    res.json({
-      success: true,
-      user: responseUser,
-    });
+    res.json({ success: true, user: responseUser });
   } catch (error) {
+    console.error("getMe error:", error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

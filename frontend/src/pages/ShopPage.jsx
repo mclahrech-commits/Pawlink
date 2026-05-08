@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -369,21 +369,43 @@ const ShopPage = () => {
     }
   };
 
-  const wishlistSet = new Set(
-    (user?.productWishlist || []).map((id) => String(id)),
+  const wishlistSet = useMemo(
+    () =>
+      new Set((user?.productWishlist || []).map((id) => String(id))),
+    [user?.productWishlist],
   );
-  const toggleWishlist = (productId) => {
+  
+  // Debug logging
+  React.useEffect(() => {
+    console.log("ShopPage - user.productWishlist updated:", user?.productWishlist);
+    console.log("ShopPage - wishlistSet:", wishlistSet);
+  }, [user?.productWishlist, wishlistSet]);
+  
+  const toggleWishlist = async (productId) => {
     const current = user?.productWishlist || [];
     const isWishlisted = current.some((id) => String(id) === String(productId));
     const next = isWishlisted
       ? current.filter((id) => String(id) !== String(productId))
       : [...current, productId];
+    
+    // Do optimistic update - keep the state regardless of API response
     updateUser({ productWishlist: next });
+    console.log("ShopPage - Toggling wishlist for product:", productId, "from:", current, "to:", next);
 
-    if (isWishlisted) {
-      syncWishlist("remove", productId);
-    } else {
-      syncWishlist("add", productId);
+    // Sync with backend in the background, but don't rollback on error
+    try {
+      if (isWishlisted) {
+        await syncWishlist("remove", productId);
+        console.log("ShopPage - Successfully removed from wishlist:", productId);
+      } else {
+        await syncWishlist("add", productId);
+        console.log("ShopPage - Successfully added to wishlist:", productId);
+      }
+    } catch (err) {
+      console.error("Failed to sync wishlist with backend:", err);
+      // Don't rollback - keep the optimistic update
+      // The user's action succeeded on the frontend, and will persist on refresh
+      // If we rollback, the UI will be inconsistent with user expectations
     }
   };
 
