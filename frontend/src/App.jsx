@@ -33,7 +33,7 @@ import AnimalUploadForm from "./pages/AnimalUploadForm";
 import MyAdoptionRequestsPage from "./pages/MyAdoptionRequestsPage";
 import AboutPage from "./pages/AboutPage";
 import ResetPassword from "./pages/ResetPassword";
-
+import ProtectedRoutes from "./components/ProtectedRoutes";
 
 
 const App = () => {
@@ -45,35 +45,40 @@ const App = () => {
           {/* Pages WITH navbar and footer */}
           <Route path="/" element={<MainLayout />}>
             <Route index element={<HomePage />} />
-            <Route path="/profile" element={<UserProfile />} />
+            <Route element={<ProtectedRoutes allowedRoles={['user']} />}>
+              <Route path="/profile" element={<UserProfile />} />
+              <Route path="/orders" element={<OrderDetails />} />
+              <Route path="/edit" element={<EditProfile />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/CreateAdoption" element={<AnimalUploadForm />} />
+              <Route path="/my-adoption-requests" element={<MyAdoptionRequestsPage />} />
+              <Route path="/my-adoption-requests/:requestId" element={<MyAdoptionRequestsPage />} />
+            </Route>
+            <Route element={<ProtectedRoutes allowedRoles={['petshop']} />}>
+              <Route path="/petshop/profile" element={<PetShopProfile />} />
+              <Route path="/productUpload" element={<ProductUploadForm />} />
+            </Route>
+            <Route element={<ProtectedRoutes allowedRoles={['vet']} />}>
+              <Route path="/vet/profile" element={<VetProfile />} />
+              <Route path="/vet/reviews" element={<VetReviews />} />
+              <Route path="/vet/schedule" element={<VetSchedule />} />
+              <Route path="/vet/patients" element={<VetPatients />} />
+            </Route>
+            <Route element={<ProtectedRoutes />}>
+              <Route path="/adopt/:id" element={<AdoptPage />} />
+              <Route path="/product/:id" element={<ProductPage />} />
+              <Route path="/orders/:id" element={<OrderDetails />} />
+              <Route path="/book/:vetId" element={<BookAppointment />} />
+              <Route path="/petshop/reviews" element={<PetShopReviews />} />
+            </Route>
             <Route path="/profile/:id" element={<UserProfile />} />
-            <Route path="/orders" element={<OrderDetails />} />
-            <Route path="/edit" element={<EditProfile />} />
             <Route path="/pets" element={<PetsPage />} />
-            <Route path="/adopt/:id" element={<AdoptPage />} />
             <Route path="/shop" element={<ShopPage />} />
-            <Route path="/product/:id" element={<ProductPage />} />
-            <Route path="/orders/:id" element={<OrderDetails />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/CreateAdoption" element={<AnimalUploadForm />} />
-            <Route path="/my-adoption-requests" element={<MyAdoptionRequestsPage />} />
-            <Route path="/my-adoption-requests/:requestId" element={<MyAdoptionRequestsPage />} />
             <Route path="/about" element={<AboutPage />} />
-            {/* PetShop routes */}
-            <Route path="/petshop/profile" element={<PetShopProfile />} />
             <Route path="/petshop/:id" element={<PetShopProfile />} />
-            <Route path="/petshop/reviews" element={<PetShopReviews />} />
             <Route path="/petshop/:id/reviews" element={<PetShopReviews />} />
-            <Route path="/productUpload" element={<ProductUploadForm />} />
-
-            {/* Vet routes */}
-            <Route path="/vet/profile" element={<VetProfile />} />
-            <Route path="/vet/reviews" element={<VetReviews />} />
-            <Route path="/vet/schedule" element={<VetSchedule />} />
-            <Route path="/vet/patients" element={<VetPatients />} />
             <Route path="/vet/:id" element={<VetProfile />} />
             <Route path="/vet/:id/reviews" element={<VetReviews />} />
-            <Route path="/book/:vetId" element={<BookAppointment />} />
             <Route path="/vets" element={<Vets />} />
           </Route>
 
@@ -88,11 +93,13 @@ const App = () => {
 
           {/* Admin */}
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/verification" element={<ReportsManagement />} />
-          <Route path="/admin/users" element={<UserManagement />} />
-          <Route path="/admin/profile" element={<EditProfile />} />
-          <Route path="/admin/reports" element={<AdminReports />} />
+          <Route element={<AdminGuard />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/verification" element={<ReportsManagement />} />
+            <Route path="/admin/users" element={<UserManagement />} />
+            <Route path="/admin/profile" element={<EditProfile />} />
+            <Route path="/admin/reports" element={<AdminReports />} />
+          </Route>
         </Routes>
       </UserProvider>
       </AppModalProvider>

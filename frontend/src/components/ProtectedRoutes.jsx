@@ -1,6 +1,6 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 
-const ProtectedRoute = ({ children, allowedRoles }) => {
+const ProtectedRoute = ({ allowedRoles }) => {
   const token = localStorage.getItem('token')
 
   if (!token) return <Navigate to='/login' replace />
@@ -8,7 +8,8 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (allowedRoles) {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]))
-      if (!allowedRoles.includes(payload.role)) {
+      const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles]
+      if (!roles.includes(payload.role)) {
         return <Navigate to='/' replace />
       }
     } catch (e) {
@@ -16,7 +17,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     }
   }
 
-  return children
+  return <Outlet />
 }
 
 export default ProtectedRoute
