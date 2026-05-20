@@ -1,6 +1,6 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 
-const AdminGuard = ({ children }) => {
+const AdminGuard = () => {
   // ── Use regular token — admins use same login as everyone else ──
   const token = localStorage.getItem('token')
   const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
@@ -10,7 +10,7 @@ const AdminGuard = ({ children }) => {
     return <Navigate to='/admin/login' replace />
   }
 
-  return children
+  return <Outlet />
 }
 
 export default AdminGuard
